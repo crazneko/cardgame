@@ -217,6 +217,21 @@
   #modal-result .big.lose { color: var(--red); }
   #modal-result .detail { color: var(--muted); font-size: 14px; margin-bottom: 20px; line-height: 1.8; }
 
+  /* ===== 비트 동조 (BGM에 맞춘 흔들림/움찔) ===== */
+  body.beat #screen-game { animation: beat-shake .16s ease-out; }
+  @keyframes beat-shake {
+    0% { transform: translate(0, 0); }
+    30% { transform: translate(-3px, 2px) rotate(-0.2deg); }
+    60% { transform: translate(3px, -2px) rotate(0.2deg); }
+    100% { transform: translate(0, 0); }
+  }
+  .card.jolt { animation: card-jolt .16s ease-out; }
+  @keyframes card-jolt {
+    0% { transform: translateY(0); }
+    35% { transform: translateY(-7px); }
+    100% { transform: translateY(0); }
+  }
+
   @media (max-width: 720px) {
     #status { flex-direction: column; }
     .card { width: 120px; height: 170px; }
@@ -378,8 +393,30 @@ function applyVol() {
   $('#btn-mute').textContent = MUTED ? '🔇' : '🔊';
 }
 function bgmRange(diff) { return diff <= 3 ? '1~3' : diff <= 6 ? '4~6' : diff <= 9 ? '7~9' : '10~12'; }
-function playBgm(diff) { BGM.src = `음악/${bgmRange(diff)}.mp3`; BGM.play().catch(() => {}); }
-function stopBgm() { BGM.pause(); }
+// BGM 구간별 시각 비트 동조 BPM (1~3:125, 4~6:96, 7~9:150, 10~12:128)
+function bpmFor(diff) { return diff <= 3 ? 125 : diff <= 6 ? 96 : diff <= 9 ? 150 : 128; }
+let beatTimer = null;
+function stopBeatSync() {
+  if (beatTimer) { clearInterval(beatTimer); beatTimer = null; }
+  document.body.classList.remove('beat');
+}
+function startBeatSync(bpm) {
+  stopBeatSync();
+  const interval = 60000 / bpm;
+  beatTimer = setInterval(() => {
+    // 화면 흔들림 + 카드 움찔 (애니메이션 재시작을 위해 클래스 토글)
+    document.body.classList.remove('beat');
+    void document.body.offsetWidth;
+    document.body.classList.add('beat');
+    document.querySelectorAll('#cards .card').forEach(el => {
+      el.classList.remove('jolt');
+      void el.offsetWidth;
+      el.classList.add('jolt');
+    });
+  }, interval);
+}
+function playBgm(diff) { BGM.src = `음악/${bgmRange(diff)}.mp3`; BGM.play().catch(() => {}); startBeatSync(bpmFor(diff)); }
+function stopBgm() { BGM.pause(); stopBeatSync(); }
 
 function makeItem(name) {
   const it = { iid: ++S.iidSeq, name };
