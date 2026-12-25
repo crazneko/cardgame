@@ -44,6 +44,25 @@
   button.primary:hover:not(:disabled) { background: #5a7bf0; }
   button.danger { background: #7a3535; border-color: var(--red); }
 
+  /* ===== 메뉴 ===== */
+  #screen-menu {
+    max-width: 760px; margin: 0 auto; padding: 48px 20px; text-align: center;
+  }
+  #screen-menu h1 { font-size: 34px; margin-bottom: 6px; }
+  #screen-menu .subtitle { color: var(--muted); margin-bottom: 34px; }
+  #diff-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;
+  }
+  .diff-btn { padding: 14px 6px; font-size: 15px; }
+  .diff-btn b { display: block; font-size: 20px; margin-bottom: 4px; }
+  .diff-btn span { color: var(--muted); font-size: 12px; }
+  .rules-box {
+    margin-top: 36px; text-align: left; background: var(--panel);
+    border: 1px solid var(--border); border-radius: 12px; padding: 18px 22px;
+    font-size: 13px; color: var(--muted); line-height: 1.7;
+  }
+  .rules-box b { color: var(--text); }
+
   /* ===== 게임 레이아웃 ===== */
   #screen-game {
     max-width: 1720px; margin: 0 auto; padding: 18px 28px 32px;
@@ -234,11 +253,24 @@
 
   @media (max-width: 720px) {
     #status { flex-direction: column; }
+    #diff-grid { grid-template-columns: repeat(3, 1fr); }
     .card { width: 120px; height: 170px; }
   }
 </style>
 </head>
 <body>
+
+<!-- ================= 메뉴 ================= -->
+<section id="screen-menu">
+  <h1>🎴 버스트 카드 게임</h1>
+  <p class="subtitle">플레이어 vs 봇 1:1 대전 — 상한을 초과하면 패배!</p>
+  <div id="diff-grid"></div>
+  <div class="rules-box">
+    <b>기본 규칙:</b> 매 라운드 카드 3장 중 1장을 가져가고(투 핸드 시 2장), 봇이 나머지를 가져갑니다.
+    누적 점수가 내 상한(플레이어 60점) <b>이상</b>이면 패배. 같은 턴 동시 초과 시 <b>재대결</b>(점수 초기화).
+    봇 상한은 난이도별 표(1:6 ~ 12:168)를 적용. 아이템은 플레이어만 사용하며 <b>현재 점수가 필요 점수 이상</b>이어야 사용 가능합니다.
+  </div>
+</section>
 
 <!-- ================= 게임 ================= -->
 <section id="screen-game" class="hidden">
@@ -431,6 +463,7 @@ function startGame(diff, carryHand) {
   const prevIid = S ? S.iidSeq : 0;
   S = newState(diff);
   if (carryHand) { S.hand = carryHand; S.iidSeq = prevIid; } // 난이도 넘어갈 때 아이템 유지
+  $('#screen-menu').classList.add('hidden');
   $('#screen-game').classList.remove('hidden');
   playBgm(diff);
   newRound();
@@ -824,10 +857,20 @@ function gameOver(win) {
           ? `봇이 상한(${S.bCap}점)을 초과했습니다!<br>생존 라운드: <b>${S.round}</b>턴 / 내 최종 점수: <b>${S.pScore}점</b> / 봇: ${S.bScore}점`
           : `내 점수(${S.pScore}점)가 상한(${S.pCap}점)에 도달했습니다.<br>생존 라운드: <b>${S.round}</b>턴 / 봇 점수: ${S.bScore}점 (상한 ${S.bCap}점)`}
       </div>
-      <button class="primary" id="modal-restart">재시작</button>
+      <button class="primary" id="modal-restart">재시작 (메뉴로)</button>
     </div>`;
   $('#modal-overlay').classList.remove('hidden');
-  $('#modal-restart').onclick = () => { closeModal(); startGame(1); };
+  $('#modal-restart').onclick = backToMenu;
+}
+
+function backToMenu() {
+  if (S && S.autoResolveTimer) clearTimeout(S.autoResolveTimer);
+  if (S && S.flowTimer) clearTimeout(S.flowTimer);
+  stopBgm();
+  closeModal();
+  $('#screen-game').classList.add('hidden');
+  $('#screen-menu').classList.remove('hidden');
+  S = null;
 }
 
 function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
@@ -1083,12 +1126,22 @@ function renderHand() {
 }
 
 /* =========================================================
- *  이벤트 바인딩
+ *  메뉴 구성 / 이벤트 바인딩
  * ========================================================= */
+function buildMenu() {
+  const grid = $('#diff-grid');
+  for (let d = 1; d <= 12; d++) {
+    const btn = document.createElement('button');
+    btn.className = 'diff-btn';
+    btn.innerHTML = `<b>난이도 ${d}</b><span>봇 상한 ${BOT_CAPS[d - 1]}점</span>`;
+    btn.onclick = () => startGame(d);
+    grid.appendChild(btn);
+  }
+}
 $('#btn-restart').addEventListener('click', () => {
-  if (confirm('게임을 난이도 1부터 새로 시작할까요?')) startGame(1);
+  if (confirm('게임을 재시작하고 메뉴로 돌아갈까요?')) backToMenu();
 });
-startGame(1);
+buildMenu();
 
 /* ===== 볼륨 컨트롤 ===== */
 $('#btn-mute').addEventListener('click', () => {
