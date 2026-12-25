@@ -106,7 +106,9 @@
   .stat.bust .hint { color: var(--red); font-weight: 700; }
 
   /* ===== 테이블/카드 ===== */
+  #mid { display: flex; gap: 16px; align-items: stretch; }
   #table {
+    flex: 1;
     background: var(--panel); border: 1px solid var(--border);
     border-radius: 14px; padding: 20px; min-height: 300px;
     display: flex; flex-direction: column; align-items: center; gap: 18px;
@@ -176,23 +178,26 @@
   #controls { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
   #controls .note { font-size: 12px; color: var(--muted); align-self: center; }
 
-  /* ===== 아이템 손패 ===== */
-  #hand-area { margin-top: 16px; }
-  #hand-area h3 { font-size: 16px; margin-bottom: 10px; color: var(--muted); }
+  /* ===== 아이템 손패 (세로 리스트, 대형 이미지) ===== */
+  #hand-area {
+    width: 250px; flex-shrink: 0;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+    padding: 14px; display: flex; flex-direction: column;
+  }
+  #hand-area h3 { font-size: 14px; margin-bottom: 10px; color: var(--muted); }
   #hand-area h3 #hand-count.count-warn { color: var(--red); font-weight: 800; }
-  #hand { display: flex; gap: 8px; flex-wrap: wrap; min-height: 40px; }
+  #hand { display: flex; flex-direction: column; gap: 8px; overflow-y: auto; flex: 1; }
   .item-chip {
     position: relative; background: var(--panel2); border: 1px solid var(--border);
-    border-radius: 12px; padding: 12px 18px; font-size: 16px;
-    display: flex; flex-direction: column; gap: 4px; min-width: 150px;
+    border-radius: 12px; padding: 8px 10px; font-size: 13px;
+    display: flex; flex-direction: row; align-items: center; gap: 12px;
     transition: border-color .15s, transform .1s;
   }
-  .item-chip .chip-head { display: flex; align-items: center; gap: 10px; }
-  .item-chip .chip-icon { width: 44px; height: 44px; object-fit: contain; border-radius: 6px; }
-  .item-chip .chip-name { font-weight: 800; font-size: 18px; }
+  .item-chip .chip-icon { width: 88px; height: 88px; object-fit: contain; border-radius: 8px; flex-shrink: 0; }
+  .item-chip .chip-meta { display: flex; flex-direction: column; gap: 2px; }
   .item-chip .chip-sub { font-size: 13px; color: var(--muted); }
-  .item-chip .chip-sub.need-ok { color: var(--green); }
-  .item-chip .chip-sub.need-no { color: var(--red); }
+  .item-chip .chip-sub.need-ok { color: var(--green); font-weight: 700; }
+  .item-chip .chip-sub.need-no { color: var(--red); font-weight: 700; }
   .item-chip .chip-turns { font-size: 13px; color: var(--gold); font-weight: 700; }
   .item-chip.usable { cursor: pointer; border-color: var(--accent); }
   .item-chip.usable:hover { transform: translateY(-3px); background: #323a52; }
@@ -287,16 +292,18 @@
     </div>
   </div>
 
-  <div id="table">
-    <div id="phase-title"></div>
-    <div id="phase-desc"></div>
-    <div id="cards"></div>
-    <div id="controls"></div>
-  </div>
+  <div id="mid">
+    <div id="table">
+      <div id="phase-title"></div>
+      <div id="phase-desc"></div>
+      <div id="cards"></div>
+      <div id="controls"></div>
+    </div>
 
-  <div id="hand-area">
-    <h3>보유 아이템 (<span id="hand-count">0</span>/12) — 클릭하여 사용</h3>
-    <div id="hand"></div>
+    <div id="hand-area">
+      <h3>보유 아이템 (<span id="hand-count">0</span>/12)</h3>
+      <div id="hand"></div>
+    </div>
   </div>
 
 </section>
@@ -441,6 +448,16 @@ function newRound() {
       blessed: 0, changed: false,
       owner: null, torn: false,
     };
+  });
+  render();
+}
+
+/* 카드 3장 재추첨 (같은 라운드 유지) */
+function redealCards() {
+  if (S.phase !== 'reveal' && !(S.phase === 'select' && !S.targeting && !S.autoResolveTimer && !S.busy && S.sel.length === 0)) return;
+  S.cards = [0, 1, 2].map(() => {
+    const def = pick(CARD_POOL);
+    return { uid: ++S.uidSeq, def, score: def.score, faceDown: false, revealed: false, blessed: 0, changed: false, owner: null, torn: false };
   });
   render();
 }
@@ -898,6 +915,10 @@ function renderTable() {
     btn.textContent = '확정';
     btn.onclick = onConfirm;
     controls.appendChild(btn);
+    const re = document.createElement('button');
+    re.textContent = '카드 재설정';
+    re.onclick = redealCards;
+    controls.appendChild(re);
   } else if (S.phase === 'confirm') {
     title.textContent = '🔀 확정 · 셔플 중...';
     desc.textContent = '카드가 뒷면으로 전환되고 있습니다.';
@@ -928,6 +949,12 @@ function renderTable() {
       note.className = 'note';
       note.textContent = `선택 ${S.sel.length}/${quota} — ${quota - S.sel.length}장 남음 (취소: 선택한 카드 재클릭)`;
       controls.appendChild(note);
+    }
+    if (!S.targeting && !S.autoResolveTimer && !S.busy && S.sel.length === 0) {
+      const re = document.createElement('button');
+      re.textContent = '카드 재설정';
+      re.onclick = redealCards;
+      controls.appendChild(re);
     }
   } else if (S.phase === 'botpick') {
     title.textContent = '🤖 봇 선택';
@@ -1032,8 +1059,8 @@ function elChip(it, interactive) {
   }
   const turns = it.name === '악마의 간' ? `<span class="chip-turns">남은 턴: ${it.turns}</span>` : '';
   const iconFile = it.name.replace(/[ ·]/g, '_');
-  chip.innerHTML = `<span class="chip-head"><img class="chip-icon" src="아이템/${iconFile}.png" alt="" onerror="this.remove()">` +
-    `<span class="chip-name">${it.name}</span></span>${sub}${turns}`;
+  chip.innerHTML = `<img class="chip-icon" src="아이템/${iconFile}.png" alt="${it.name}" onerror="this.remove()">` +
+    `<span class="chip-meta">${sub}${turns}</span>`;
   return chip;
 }
 
