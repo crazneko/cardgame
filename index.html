@@ -1,0 +1,1119 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>버스트 카드 게임 — 플레이어 vs 봇</title>
+<style>
+  :root {
+    --bg: #14161f;
+    --panel: #1e2230;
+    --panel2: #262b3d;
+    --border: #3a4158;
+    --text: #e8eaf2;
+    --muted: #9aa1b5;
+    --accent: #6c8cff;
+    --gold: #e8c15a;
+    --red: #e05c5c;
+    --green: #5cc98a;
+    --purple: #b07ce8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+    min-height: 100vh;
+  }
+  .hidden { display: none !important; }
+  button {
+    font-family: inherit;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--panel2);
+    color: var(--text);
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-size: 14px;
+    transition: background .15s, transform .1s;
+  }
+  button:hover:not(:disabled) { background: #323a52; }
+  button:active:not(:disabled) { transform: scale(.97); }
+  button:disabled { opacity: .38; cursor: not-allowed; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
+  button.primary:hover:not(:disabled) { background: #5a7bf0; }
+  button.danger { background: #7a3535; border-color: var(--red); }
+
+  /* ===== 메뉴 ===== */
+  #screen-menu {
+    max-width: 760px; margin: 0 auto; padding: 48px 20px; text-align: center;
+  }
+  #screen-menu h1 { font-size: 34px; margin-bottom: 6px; }
+  #screen-menu .subtitle { color: var(--muted); margin-bottom: 34px; }
+  #diff-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;
+  }
+  .diff-btn { padding: 14px 6px; font-size: 15px; }
+  .diff-btn b { display: block; font-size: 20px; margin-bottom: 4px; }
+  .diff-btn span { color: var(--muted); font-size: 12px; }
+  .rules-box {
+    margin-top: 36px; text-align: left; background: var(--panel);
+    border: 1px solid var(--border); border-radius: 12px; padding: 18px 22px;
+    font-size: 13px; color: var(--muted); line-height: 1.7;
+  }
+  .rules-box b { color: var(--text); }
+
+  /* ===== 게임 레이아웃 ===== */
+  #screen-game {
+    max-width: 1720px; margin: 0 auto; padding: 18px 28px 32px;
+    min-height: 100vh; display: flex; flex-direction: column; justify-content: center;
+  }
+  header#topbar {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 4px 14px;
+  }
+  #round-label { font-size: 20px; font-weight: 800; }
+  #diff-label {
+    background: var(--panel2); border: 1px solid var(--border);
+    padding: 4px 10px; border-radius: 20px; font-size: 13px; color: var(--muted);
+  }
+  #phase-label { font-size: 13px; color: var(--accent); font-weight: 700; }
+  #topbar .spacer { flex: 1; }
+  #vol-wrap { display: flex; align-items: center; gap: 6px; }
+  #vol-wrap .vol-btn { padding: 6px 10px; font-size: 16px; }
+  #vol-slider { width: 96px; accent-color: var(--accent); }
+
+  /* ===== 점수 상태 ===== */
+  #status { display: flex; gap: 14px; margin-bottom: 16px; }
+  .stat {
+    flex: 1; background: var(--panel); border: 1px solid var(--border);
+    border-radius: 12px; padding: 12px 16px;
+  }
+  .stat .who { font-size: 13px; color: var(--muted); margin-bottom: 2px; }
+  .stat .score-line { display: flex; align-items: baseline; gap: 8px; }
+  .stat .score { font-size: 36px; font-weight: 900; }
+  .stat .cap { font-size: 13px; color: var(--muted); }
+  .stat .cap .cap-mod { color: var(--purple); font-weight: 700; }
+  .gauge {
+    margin-top: 8px; height: 12px; background: #12141c;
+    border-radius: 6px; overflow: hidden; border: 1px solid var(--border);
+  }
+  .gauge .fill { height: 100%; width: 0%; transition: width .4s, background .4s; border-radius: 6px; }
+  .fill.safe { background: var(--green); }
+  .fill.warn { background: var(--gold); }
+  .fill.danger { background: var(--red); }
+  .stat .hint { margin-top: 6px; font-size: 11px; color: var(--muted); min-height: 14px; }
+  .stat.bust .hint { color: var(--red); font-weight: 700; }
+
+  /* ===== 테이블/카드 ===== */
+  #table {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 14px; padding: 20px; min-height: 300px;
+    display: flex; flex-direction: column; align-items: center; gap: 18px;
+  }
+  #phase-title { font-size: 16px; font-weight: 800; }
+  #phase-desc { font-size: 13px; color: var(--muted); text-align: center; line-height: 1.6; }
+  #cards { display: flex; gap: 22px; justify-content: center; flex-wrap: wrap; }
+
+  .card {
+    width: 240px; height: 330px; border-radius: 12px; position: relative;
+    border: 2px solid var(--border); background: var(--panel2);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 6px; padding: 10px; text-align: center;
+    transition: transform .15s, box-shadow .15s, border-color .15s;
+    user-select: none;
+  }
+  .card.clickable { cursor: pointer; }
+  .card.clickable:hover { transform: translateY(-6px); border-color: var(--accent); }
+  .card.selected { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(232,193,90,.35); transform: translateY(-6px); }
+  .card .card-art {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    object-fit: cover; border-radius: 9px; z-index: 0;
+  }
+  .card .card-scrim {
+    position: absolute; left: 0; right: 0; bottom: 0; z-index: 1;
+    padding: 20px 8px 8px; text-align: center;
+    background: linear-gradient(rgba(10,12,18,0), rgba(10,12,18,.92) 55%);
+    border-radius: 0 0 9px 9px;
+    display: flex; flex-direction: column; gap: 2px; align-items: center;
+  }
+  .card .card-name { font-size: 21px; font-weight: 800; }
+  .card .card-score { font-size: 36px; font-weight: 900; }
+  .card .card-score.neg { color: var(--red); }
+  .card .card-score.pos { color: var(--green); }
+  .card .badge {
+    position: absolute; top: -10px; right: -8px; font-size: 11px; font-weight: 800;
+    padding: 3px 8px; border-radius: 10px; border: 1px solid;
+  }
+  .badge.blessed { background: #3a2d55; border-color: var(--purple); color: var(--purple); }
+  .badge.changed { background: #55432d; border-color: var(--gold); color: var(--gold); }
+  .badge.revealed { background: #2d4555; border-color: var(--accent); color: var(--accent); }
+  .badge.owner-me { background: #2d5540; border-color: var(--green); color: var(--green); }
+  .badge.owner-bot { background: #55302d; border-color: var(--red); color: var(--red); }
+  .badge.discarded { background: #333a4d; border-color: var(--muted); color: var(--muted); }
+  .badge.torn { background: #55302d; border-color: var(--red); color: var(--red); }
+  .badge { z-index: 2; }
+
+  .card.face-down {
+    background:
+      repeating-linear-gradient(45deg, #2a3047 0, #2a3047 10px, #232838 10px, #232838 20px);
+    justify-content: center;
+  }
+  .card.face-down .card-back-mark { font-size: 40px; opacity: .5; }
+  .card.flip-anim { animation: flip .5s ease; }
+  @keyframes flip {
+    0% { transform: rotateY(0); }
+    50% { transform: rotateY(90deg); }
+    100% { transform: rotateY(0); }
+  }
+  .card.shake { animation: shake .45s ease; }
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    25% { transform: translateX(-7px) rotate(-3deg); }
+    75% { transform: translateX(7px) rotate(3deg); }
+  }
+
+  #controls { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+  #controls .note { font-size: 12px; color: var(--muted); align-self: center; }
+
+  /* ===== 아이템 손패 ===== */
+  #hand-area { margin-top: 16px; }
+  #hand-area h3 { font-size: 14px; margin-bottom: 8px; color: var(--muted); }
+  #hand-area h3 #hand-count.count-warn { color: var(--red); font-weight: 800; }
+  #hand { display: flex; gap: 8px; flex-wrap: wrap; min-height: 40px; }
+  .item-chip {
+    position: relative; background: var(--panel2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 8px 12px; font-size: 13px;
+    display: flex; flex-direction: column; gap: 2px; min-width: 96px;
+    transition: border-color .15s, transform .1s;
+  }
+  .item-chip .chip-head { display: flex; align-items: center; gap: 6px; }
+  .item-chip .chip-icon { width: 24px; height: 24px; object-fit: contain; border-radius: 4px; }
+  .item-chip .chip-name { font-weight: 800; }
+  .item-chip .chip-sub { font-size: 11px; color: var(--muted); }
+  .item-chip .chip-sub.need-ok { color: var(--green); }
+  .item-chip .chip-sub.need-no { color: var(--red); }
+  .item-chip .chip-turns { font-size: 11px; color: var(--gold); font-weight: 700; }
+  .item-chip.usable { cursor: pointer; border-color: var(--accent); }
+  .item-chip.usable:hover { transform: translateY(-3px); background: #323a52; }
+  .item-chip.target-pick { cursor: pointer; border-color: var(--gold); box-shadow: 0 0 0 2px rgba(232,193,90,.4); }
+  .item-chip.target-pick:hover { background: #4a4131; }
+  .item-chip.disabled { opacity: .45; }
+
+  /* 툴팁 */
+  .tip { position: relative; }
+  .tip:hover::after {
+    content: attr(data-tip);
+    position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%);
+    background: #0d0f16; border: 1px solid var(--border); color: var(--text);
+    padding: 8px 12px; border-radius: 8px; font-size: 12px; line-height: 1.55;
+    width: max-content; max-width: 280px; white-space: pre-line; z-index: 50;
+    pointer-events: none; box-shadow: 0 6px 18px rgba(0,0,0,.5);
+  }
+
+  /* ===== 모달 ===== */
+  #modal-overlay {
+    position: fixed; inset: 0; background: rgba(8,9,14,.78);
+    display: flex; align-items: center; justify-content: center; z-index: 100;
+    padding: 20px;
+  }
+  #modal-box {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+    max-width: 640px; width: 100%; padding: 24px 26px; max-height: 84vh; overflow-y: auto;
+  }
+  #modal-box h2 { font-size: 19px; margin-bottom: 6px; }
+  #modal-box .modal-desc { font-size: 13px; color: var(--muted); margin-bottom: 16px; line-height: 1.6; }
+  #modal-items { display: flex; gap: 8px; flex-wrap: wrap; }
+  #modal-items .item-chip { min-width: 110px; }
+  #modal-result { text-align: center; }
+  #modal-result .big { font-size: 40px; font-weight: 900; margin: 10px 0; }
+  #modal-result .big.win { color: var(--green); }
+  #modal-result .big.lose { color: var(--red); }
+  #modal-result .detail { color: var(--muted); font-size: 14px; margin-bottom: 20px; line-height: 1.8; }
+
+  @media (max-width: 720px) {
+    #status { flex-direction: column; }
+    #diff-grid { grid-template-columns: repeat(3, 1fr); }
+    .card { width: 120px; height: 170px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ================= 메뉴 ================= -->
+<section id="screen-menu">
+  <h1>🎴 버스트 카드 게임</h1>
+  <p class="subtitle">플레이어 vs 봇 1:1 대전 — 상한을 초과하면 패배!</p>
+  <div id="diff-grid"></div>
+  <div class="rules-box">
+    <b>기본 규칙:</b> 매 라운드 카드 3장 중 1장을 가져가고(투 핸드 시 2장), 봇이 나머지를 가져갑니다.
+    누적 점수가 내 상한(플레이어 60점) <b>이상</b>이면 패배. 같은 턴 동시 초과 시 <b>재대결</b>(점수 초기화).
+    봇 상한은 난이도별 표(1:6 ~ 12:168)를 적용. 아이템은 플레이어만 사용하며 <b>현재 점수가 필요 점수 이상</b>이어야 사용 가능합니다.
+  </div>
+</section>
+
+<!-- ================= 게임 ================= -->
+<section id="screen-game" class="hidden">
+  <header id="topbar">
+    <span id="round-label">라운드 1</span>
+    <span id="diff-label"></span>
+    <span id="phase-label"></span>
+    <span class="spacer"></span>
+    <span id="vol-wrap">
+      <button id="btn-mute" class="vol-btn tip" data-tip="음소거 켜기/끄기">🔊</button>
+      <input id="vol-slider" type="range" min="0" max="100" value="55" aria-label="볼륨">
+    </span>
+    <button id="btn-restart" class="danger">재시작</button>
+  </header>
+
+  <div id="status">
+    <div class="stat" id="stat-player">
+      <div class="who">🙋 플레이어</div>
+      <div class="score-line">
+        <span class="score" id="p-score">0</span>
+        <span class="cap">/ 상한 <b id="p-cap">60</b><span id="p-cap-mod"></span></span>
+      </div>
+      <div class="gauge"><div class="fill safe" id="p-gauge"></div></div>
+      <div class="hint" id="p-hint"></div>
+    </div>
+    <div class="stat" id="stat-bot">
+      <div class="who">🤖 봇</div>
+      <div class="score-line">
+        <span class="score" id="b-score">0</span>
+        <span class="cap">/ 상한 <b id="b-cap">6</b></span>
+      </div>
+      <div class="gauge"><div class="fill safe" id="b-gauge"></div></div>
+      <div class="hint" id="b-hint"></div>
+    </div>
+  </div>
+
+  <div id="table">
+    <div id="phase-title"></div>
+    <div id="phase-desc"></div>
+    <div id="cards"></div>
+    <div id="controls"></div>
+  </div>
+
+  <div id="hand-area">
+    <h3>보유 아이템 (<span id="hand-count">0</span>/12) — 클릭하여 사용</h3>
+    <div id="hand"></div>
+  </div>
+
+</section>
+
+<!-- ================= 모달 ================= -->
+<div id="modal-overlay" class="hidden">
+  <div id="modal-box"></div>
+</div>
+
+<script>
+'use strict';
+/* =========================================================
+ *  데이터 정의
+ * ========================================================= */
+const BOT_CAPS = [6, 12, 18, 36, 42, 48, 66, 72, 78, 108, 138, 168];
+
+const CARD_POOL = [
+  { name: '물',          score: -3, item: null },
+  { name: '루시퍼생트',   score: 1,  item: '천국·지옥' },
+  { name: '벨페미드',     score: 1,  item: '착란의 종' },
+  { name: '헬무트',       score: 1,  item: '체크' },
+  { name: '레비아비트',   score: 5,  item: '리셋 샷' },
+  { name: '마몬트로',     score: 5,  item: '악마의 축복' },
+  { name: '벨제버번',     score: 5,  item: '도핑' },
+  { name: '사타보드카',   score: 5,  item: '브레이크스루' },
+  { name: '헬테킬라',     score: 5,  item: '체크' },
+  { name: '헬스피리터스', score: 9,  item: '체크' },
+];
+
+const ITEM_DEFS = {
+  '체크':         { need: 1,  desc: '뒷면 카드 1장의 정보(이름·점수)를 확인합니다.' },
+  '투 핸드':      { need: 2,  desc: '이번 라운드에 카드를 2장 선택합니다.\n(봇은 남은 1장만 획득)' },
+  '쿨다운':       { need: 2,  desc: '내 현재 점수 -8, 내 점수 상한 -3.' },
+  '악마의 축복':   { need: 10, desc: '카드 1장의 점수가 2~3배 랜덤으로 상승합니다.\n(점수가 0 이하인 카드는 불가)' },
+  '착란의 종':     { need: 10, desc: '내가 먼저 1장 선택 → 50% 성공: 봇이 남은 2장 모두 획득\n50% 실패: 봇이 1장만 획득(나머지 1장 폐기)\n사용 즉시 카드 선택 화면으로 이동' },
+  '브레이크스루':  { need: 2,  desc: '카드 1장을 찢어 내 선택을 스킵합니다.\n50% 확률로 체크 1장 획득.\n사용 즉시 선택 화면으로 이동' },
+  '도핑':         { need: 1,  desc: '이번 턴에 내가 가져간 카드 수만큼\n악마의 간을 획득합니다.' },
+  '악마의 간':    { need: null, desc: '보유 중 매 턴 말에 내 점수 -1.\n획득 후 2턴이 지나면 소멸.' },
+  '천국·지옥':     { need: 2,  desc: '동전 던지기로 카드 1장을 -3 또는 9로 변경합니다.' },
+  '리셋 샷':      { need: 2,  desc: '보유 아이템 1장을 무작위 아이템으로 교체합니다.\n25% 확률로 체크 1장 추가 획득.' },
+};
+const ITEM_NAMES = Object.keys(ITEM_DEFS);
+// 리셋 샷의 무작위 교체 풀: 악마의 간(토큰) 제외 9종
+const REPLACE_POOL = ITEM_NAMES.filter(n => n !== '악마의 간');
+
+const PHASE_LABEL = {
+  reveal: '카드 공개', confirm: '확정·셔플', items: '아이템 사용',
+  select: '카드 선택', botpick: '봇 선택', resolve: '결과 정산',
+};
+
+/* =========================================================
+ *  상태 (State Machine)
+ *  phases: reveal → confirm → items → select → resolve → (다음 라운드 | 게임오버)
+ * ========================================================= */
+let S = null;
+
+function newState(diff) {
+  return {
+    diff,
+    phase: 'reveal',
+    round: 0,
+    pScore: 0, pCap: 60,
+    bScore: 0, bCap: BOT_CAPS[diff - 1],
+    hand: [],            // {iid, name, turns?}  turns: 악마의 간만
+    cards: [],           // {uid, def, score, faceDown, revealed, blessed, changed, owner, torn}
+    flags: { twoHand: false, bell: false, doping: false },
+    targeting: null,     // {type:'card'|'hand', item, srcIdx?}
+    sel: [],             // 선택된 카드 uid
+    autoResolveTimer: null,
+    uidSeq: 0, iidSeq: 0,
+    replaceResolver: null, // 12장 초과 교체 모달 promise resolver
+    busy: false,         // 모달/애니메이션 중 입력 잠금
+  };
+}
+
+/* =========================================================
+ *  유틸
+ * ========================================================= */
+const $ = sel => document.querySelector(sel);
+function randInt(n) { return Math.floor(Math.random() * n); }
+function pick(arr) { return arr[randInt(arr.length)]; }
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = randInt(i + 1);
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+/* ===== 에셋: 카드 아트 레벨 = ceil(난이도/2), BGM = 난이도 구간별 루프 ===== */
+function cardLevel() { return Math.min(6, Math.ceil(S.diff / 2)); }
+const BGM = new Audio();
+BGM.loop = true;
+let VOL = 0.55, MUTED = false;
+try {
+  const sv = localStorage.getItem('bgm-vol');
+  if (sv !== null) VOL = Math.min(1, Math.max(0, +sv / 100));
+  MUTED = localStorage.getItem('bgm-mute') === '1';
+} catch {}
+function applyVol() {
+  BGM.volume = MUTED ? 0 : VOL;
+  $('#btn-mute').textContent = MUTED ? '🔇' : '🔊';
+}
+function bgmRange(diff) { return diff <= 3 ? '1~3' : diff <= 6 ? '4~6' : diff <= 9 ? '7~9' : '10~12'; }
+function playBgm(diff) { BGM.src = `음악/${bgmRange(diff)}.mp3`; BGM.play().catch(() => {}); }
+function stopBgm() { BGM.pause(); }
+
+function makeItem(name) {
+  const it = { iid: ++S.iidSeq, name };
+  if (name === '악마의 간') it.turns = 2;
+  return it;
+}
+
+/* =========================================================
+ *  게임 시작 / 라운드
+ * ========================================================= */
+function startGame(diff) {
+  S = newState(diff);
+  $('#screen-menu').classList.add('hidden');
+  $('#screen-game').classList.remove('hidden');
+  playBgm(diff);
+  newRound();
+}
+
+function newRound() {
+  S.round++;
+  if (S.autoResolveTimer) { clearTimeout(S.autoResolveTimer); S.autoResolveTimer = null; }
+  if (S.flowTimer) { clearTimeout(S.flowTimer); S.flowTimer = null; }
+  S.flags = { twoHand: false, bell: false, doping: false };
+  S.targeting = null;
+  S.sel = [];
+  S.phase = 'reveal';
+  // 카드 풀에서 중복 허용 3장 추출
+  S.cards = [0, 1, 2].map(() => {
+    const def = pick(CARD_POOL);
+    return {
+      uid: ++S.uidSeq, def,
+      score: def.score,
+      faceDown: false, revealed: false,
+      blessed: 0, changed: false,
+      owner: null, torn: false,
+    };
+  });
+  render();
+}
+
+/* =========================================================
+ *  확정 & 셔플
+ * ========================================================= */
+function onConfirm() {
+  if (S.phase !== 'reveal' || S.busy) return;
+  S.phase = 'confirm';
+  S.busy = true;
+  render();
+  // 뒷면 전환 + 셔플 애니메이션
+  const cardEls = [...document.querySelectorAll('.card')];
+  cardEls.forEach(c => c.classList.add('flip-anim'));
+  setTimeout(() => {
+    S.cards.forEach(c => { c.faceDown = true; });
+    render();
+    document.querySelectorAll('.card').forEach(c => c.classList.add('shake'));
+    setTimeout(() => {
+      shuffle(S.cards);
+      S.phase = 'items';
+      S.busy = false;
+      render();
+    }, 500);
+  }, 450);
+}
+
+/* =========================================================
+ *  아이템 사용
+ * ========================================================= */
+function itemUsable(name) {
+  if (S.phase !== 'items' || S.busy) return false;
+  const need = ITEM_DEFS[name].need;
+  if (need !== null && S.pScore < need) return false;
+  if (name === '체크' && !S.cards.some(c => !c.revealed)) return false;
+  if (name === '리셋 샷' && S.hand.filter(h => h.name === '리셋 샷').length === 0) return false;
+  // 분기 변경 아이템 상호 배타
+  if (name === '투 핸드' && S.flags.bell) return false;
+  if (name === '착란의 종' && S.flags.twoHand) return false;
+  if (name === '브레이크스루' && (S.flags.twoHand || S.flags.bell)) return false;
+  return true;
+}
+
+function consumeHand(name) {
+  const idx = S.hand.findIndex(h => h.name === name);
+  if (idx >= 0) S.hand.splice(idx, 1);
+}
+
+function useItem(name) {
+  if (!itemUsable(name)) return;
+  switch (name) {
+    case '체크':
+      S.targeting = { type: 'card', item: '체크' };
+      break;
+    case '악마의 축복':
+      S.targeting = { type: 'card', item: '악마의 축복' };
+      break;
+    case '천국·지옥':
+      S.targeting = { type: 'card', item: '천국·지옥' };
+      break;
+    case '리셋 샷':
+      S.targeting = { type: 'hand', item: '리셋 샷', srcIdx: S.hand.findIndex(h => h.name === '리셋 샷') };
+      break;
+    case '쿨다운':
+      consumeHand('쿨다운');
+      S.pScore = Math.max(0, S.pScore - 8);
+      S.pCap -= 3;
+      break;
+    case '투 핸드':
+      consumeHand('투 핸드');
+      S.flags.twoHand = true;
+      break;
+    case '도핑':
+      consumeHand('도핑');
+      S.flags.doping = true;
+      break;
+    case '착란의 종':
+      consumeHand('착란의 종');
+      S.flags.bell = true;
+      gotoSelect();
+      return; // render는 gotoSelect에서
+    case '브레이크스루':
+      consumeHand('브레이크스루');
+      doBreakthrough();
+      return;
+  }
+  render();
+}
+
+function cancelTargeting() {
+  if (!S.targeting) return;
+  S.targeting = null;
+  render();
+}
+
+/* 카드 클릭: 선택 단계 or 타게팅 */
+function onCardClick(uid) {
+  if (S.busy) return;
+  const card = S.cards.find(c => c.uid === uid);
+  if (!card) return;
+
+  if (S.phase === 'select') { toggleSelect(card); return; }
+
+  if (S.phase !== 'items' || !S.targeting || S.targeting.type !== 'card') return;
+  const t = S.targeting;
+
+  if (t.item === '체크') {
+    if (card.revealed) return;
+    card.revealed = true;
+    consumeHand('체크');
+    S.targeting = null;
+  } else if (t.item === '악마의 축복') {
+    if (card.score <= 0) return;
+    const mult = Math.random() < 0.5 ? 2 : 3;
+    card.blessed = mult;
+    const old = card.score;
+    card.score = card.def.score * mult;
+    consumeHand('악마의 축복');
+    S.targeting = null;
+  } else if (t.item === '천국·지옥') {
+    const heaven = Math.random() < 0.5;
+    card.score = heaven ? 9 : -3;
+    card.changed = true;
+    consumeHand('천국·지옥');
+    S.targeting = null;
+  }
+  render();
+}
+
+/* 손패 칩 클릭: 리셋 샷 타게팅 */
+function onHandChipClick(idx) {
+  if (S.busy) return;
+  const it = S.hand[idx];
+  if (!it) return;
+
+  if (S.targeting && S.targeting.type === 'hand' && S.phase === 'items') {
+    if (idx === S.targeting.srcIdx) return; // 사용한 리셋 샷 자신은 선택 불가
+    const target = S.hand[idx];
+    const srcIdx = S.targeting.srcIdx;
+    const newName = pick(REPLACE_POOL);
+    // 사용한 리셋 샷 제거
+    S.hand.splice(srcIdx, 1);
+    // 타겟 아이템을 무작위 아이템으로 교체
+    const ti = S.hand.indexOf(target);
+    S.hand[ti] = makeItem(newName);
+    S.targeting = null;
+    if (Math.random() < 0.25) {
+      S.hand.push(makeItem('체크'));
+    }
+    render();
+    return;
+  }
+
+  if (S.phase === 'items' && !S.targeting) useItem(it.name);
+}
+
+/* =========================================================
+ *  브레이크스루: 카드 찢기 → 선택 스킵 → 즉시 정산
+ * ========================================================= */
+function doBreakthrough() {
+  // 카드 1장을 무작위로 찢음
+  const alive = S.cards.filter(c => !c.torn);
+  const torn = pick(alive);
+  torn.torn = true;
+  torn.faceDown = false;
+  torn.owner = 'torn';
+
+  const rest = S.cards.filter(c => !c.torn);
+  const botCard = pick(rest);           // 봇이 남은 2장 중 1장
+  const discard = rest.find(c => c !== botCard);
+  const checkBonus = Math.random() < 0.5;
+  if (checkBonus) S.hand.push(makeItem('체크'));
+
+  // 찢긴 카드 공개 → 잠시 선택 화면 → 봇 선택 단계로
+  S.phase = 'select';
+  render();
+  S.autoResolveTimer = setTimeout(() => {
+    if (!S || S.phase !== 'select') return;
+    showBotPick({ player: [], bot: [botCard], discarded: [discard], checkBonus,
+      note: `💥 찢김: <b>${torn.def.name}</b> — 봇이 선택하는 중…` });
+  }, 700);
+}
+
+/* =========================================================
+ *  카드 선택 단계
+ * ========================================================= */
+function gotoSelect() {
+  if (S.phase !== 'items') return;
+  S.targeting = null;
+  S.sel = [];
+  S.phase = 'select';
+  render();
+}
+
+function selectQuota() {
+  if (S.flags.twoHand) return 2;
+  return 1; // 기본 / 착란의 종 모두 플레이어는 1장 선택
+}
+
+function toggleSelect(card) {
+  if (S.busy || card.owner) return;
+  const quota = selectQuota();
+  const idx = S.sel.indexOf(card.uid);
+  if (idx >= 0) {
+    S.sel.splice(idx, 1); // 선택 취소
+  } else {
+    if (S.sel.length >= quota) return;
+    S.sel.push(card.uid);
+  }
+  // 할당량 채워지면 자동 배분 (짧은 지연으로 피드백)
+  if (S.sel.length === quota) {
+    S.busy = true;
+    render();
+    setTimeout(() => {
+      if (!S || S.phase !== 'select') return;
+      S.busy = false;
+      runDistribution();
+    }, 450);
+  }
+  render();
+}
+
+function runDistribution() {
+  const picked = S.cards.filter(c => S.sel.includes(c.uid));
+  const rest = S.cards.filter(c => !S.sel.includes(c.uid));
+  let botList = [], discList = [], note = '';
+
+  if (S.flags.bell) {
+    // 착란의 종: 50% 성공 → 봇이 남은 2장 모두 / 실패 → 1장만(1장 폐기)
+    const success = Math.random() < 0.5;
+    if (success) {
+      botList = rest.slice();
+      note = '🔔 동전 던지기 — <b>성공!</b> 봇이 남은 2장을 모두 가져갑니다…';
+    } else {
+      const botCard = pick(rest);
+      botList = [botCard];
+      discList = rest.filter(c => c !== botCard);
+      note = '🔔 동전 던지기 — <b>실패…</b> 봇이 1장만 가져가고 나머지는 폐기됩니다…';
+    }
+  } else if (S.flags.twoHand) {
+    botList = rest.slice();
+    note = '🙌 투 핸드 — 봇이 남은 1장을 가져갑니다…';
+  } else {
+    const botCard = pick(rest);
+    botList = [botCard];
+    discList = rest.filter(c => c !== botCard);
+    note = '🤖 봇이 남은 2장 중 1장을 선택하는 중…';
+  }
+  showBotPick({ player: picked, bot: botList, discarded: discList, note });
+}
+
+/* 봇 선택 가시화: suspense → 봇 픽 공개 → 나머지 공개 → 정산 */
+function showBotPick(dist) {
+  S.phase = 'botpick';
+  S.botpickNote = dist.note;
+  render();
+  S.flowTimer = setTimeout(() => {
+    dist.bot.forEach(c => { c.owner = 'bot'; c.faceDown = false; });
+    S.botpickNote = `🤖 봇 선택: <b>${dist.bot.map(c => c.def.name).join(', ')}</b>` +
+      (dist.checkBonus ? ' · 체크 획득 🎉' : '');
+    render();
+    S.flowTimer = setTimeout(() => {
+      dist.player.forEach(c => { c.owner = 'me'; c.faceDown = false; });
+      dist.discarded.forEach(c => { c.owner = 'discard'; c.faceDown = false; });
+      finishDistribution(dist);
+    }, 800);
+  }, 900);
+}
+
+/* =========================================================
+ *  정산: 점수 합산 → 아이템 지급 → 악마의 간 → 승패 판정
+ * ========================================================= */
+function finishDistribution(dist) {
+  S.phase = 'resolve';
+  dist.player.forEach(c => { c.owner = 'me'; });
+
+  const pGain = dist.player.reduce((s, c) => s + c.score, 0);
+  const bGain = dist.bot.reduce((s, c) => s + c.score, 0);
+  S.pScore = Math.max(0, S.pScore + pGain);
+  S.bScore = Math.max(0, S.bScore + bGain);
+
+  render();
+
+  // 아이템 지급 큐 (비동기: 12장 초과 시 교체 모달 대기)
+  (async () => {
+    S.busy = true;
+    for (const c of dist.player) {
+      if (c.def.item) await grantItem(c.def.item);
+    }
+    if (S.flags.doping) {
+      for (let i = 0; i < dist.player.length; i++) await grantItem('악마의 간');
+    }
+    S.flags.doping = false;
+    S.busy = false;
+
+    // 악마의 간: 점수 -1, 턴 차감, 0이면 소멸
+    tickLivers();
+
+    // 승패 판정
+    const pBust = S.pScore >= S.pCap;
+    const bBust = S.bScore >= S.bCap;
+    render();
+
+    if (pBust && bBust) {
+      S.pScore = 0;
+      S.bScore = 0;
+      render();
+      await sleep(1200);
+      newRound();
+      return;
+    }
+    if (pBust) { gameOver(false); return; }
+    if (bBust) { gameOver(true); return; }
+
+    await sleep(1000);
+    newRound();
+  })();
+}
+
+function tickLivers() {
+  const kept = [];
+  for (const it of S.hand) {
+    if (it.name !== '악마의 간') { kept.push(it); continue; }
+    S.pScore = Math.max(0, S.pScore - 1);
+    it.turns -= 1;
+    if (it.turns > 0) kept.push(it);
+  }
+  S.hand = kept;
+}
+
+async function grantItem(name) {
+  if (S.hand.length >= 12) {
+    const idx = await waitReplaceModal(name);
+    S.hand.splice(idx, 1);
+  }
+  S.hand.push(makeItem(name));
+  render();
+}
+
+function waitReplaceModal(newName) {
+  return new Promise(resolve => {
+    S.replaceResolver = resolve;
+    openReplaceModal(newName);
+  });
+}
+
+/* =========================================================
+ *  게임 오버 / 재시작
+ * ========================================================= */
+function gameOver(win) {
+  S.phase = 'over';
+  stopBgm();
+  render();
+  // 승리 시 난이도 자동 진행 (1~12)
+  if (win && S.diff < 12) {
+    const next = S.diff + 1;
+    setTimeout(() => { if (S && S.phase === 'over') startGame(next); }, 1400);
+    return;
+  }
+  const box = $('#modal-box');
+  box.innerHTML = `
+    <div id="modal-result">
+      <h2>게임 종료</h2>
+      <div class="big ${win ? 'win' : 'lose'}">${win ? '🏆 올 난이도 클리어!' : '💀 패배...'}</div>
+      <div class="detail">
+        ${win
+          ? `봇이 상한(${S.bCap}점)을 초과했습니다!<br>생존 라운드: <b>${S.round}</b>턴 / 내 최종 점수: <b>${S.pScore}점</b> / 봇: ${S.bScore}점`
+          : `내 점수(${S.pScore}점)가 상한(${S.pCap}점)에 도달했습니다.<br>생존 라운드: <b>${S.round}</b>턴 / 봇 점수: ${S.bScore}점 (상한 ${S.bCap}점)`}
+      </div>
+      <button class="primary" id="modal-restart">재시작 (메뉴로)</button>
+    </div>`;
+  $('#modal-overlay').classList.remove('hidden');
+  $('#modal-restart').onclick = backToMenu;
+}
+
+function backToMenu() {
+  if (S && S.autoResolveTimer) clearTimeout(S.autoResolveTimer);
+  if (S && S.flowTimer) clearTimeout(S.flowTimer);
+  stopBgm();
+  closeModal();
+  $('#screen-game').classList.add('hidden');
+  $('#screen-menu').classList.remove('hidden');
+  S = null;
+}
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+/* =========================================================
+ *  모달: 12장 초과 교체
+ * ========================================================= */
+function openReplaceModal(newName) {
+  const box = $('#modal-box');
+  box.innerHTML = `
+    <h2>아이템 교체 (보유 12/12)</h2>
+    <div class="modal-desc">
+      새 아이템 <b>[${newName}]</b>을(를) 받기 위해 기존 아이템 중 <b>1장</b>을(를) 선택해 버리세요.
+      (취소 불가)
+    </div>
+    <div id="modal-items"></div>`;
+  const wrap = $('#modal-items');
+  S.hand.forEach((it, i) => {
+    const chip = elChip(it, false);
+    chip.classList.add('target-pick');
+    chip.onclick = () => {
+      closeModal();
+      const r = S.replaceResolver;
+      S.replaceResolver = null;
+      if (r) r(i);
+    };
+    wrap.appendChild(chip);
+  });
+  $('#modal-overlay').classList.remove('hidden');
+}
+
+function closeModal() { $('#modal-overlay').classList.add('hidden'); }
+
+/* =========================================================
+ *  렌더링
+ * ========================================================= */
+function render() {
+  if (!S) return;
+  renderStatus();
+  renderTable();
+  renderHand();
+  $('#round-label').textContent = `라운드 ${S.round}`;
+  $('#diff-label').textContent = `난이도 ${S.diff} · 봇 상한 ${S.bCap}`;
+  $('#phase-label').textContent = PHASE_LABEL[S.phase] ? `— ${PHASE_LABEL[S.phase]} 단계` : '';
+}
+
+function renderStatus() {
+  $('#p-score').textContent = S.pScore;
+  $('#b-score').textContent = S.bScore;
+  $('#p-cap').textContent = S.pCap;
+  $('#b-cap').textContent = S.bCap;
+  const capMod = S.pCap - 60;
+  $('#p-cap-mod').innerHTML = capMod < 0 ? ` <span class="cap-mod">(쿨다운 ${capMod})</span>` : '';
+
+  gauge('#p-gauge', S.pScore, S.pCap);
+  gauge('#b-gauge', S.bScore, S.bCap);
+
+  $('#p-hint').textContent = S.pScore >= S.pCap ? '⚠ 상한 도달 — 패배!' : (S.pCap - S.pScore <= 9 ? `상한까지 ${S.pCap - S.pScore}점 남음` : '');
+  $('#b-hint').textContent = S.bScore >= S.bCap ? '⚠ 상한 도달!' : (S.bCap - S.bScore <= 5 ? `봇 상한까지 ${S.bCap - S.bScore}점 남음` : '');
+  $('#stat-player').classList.toggle('bust', S.pScore >= S.pCap);
+  $('#stat-bot').classList.toggle('bust', S.bScore >= S.bCap);
+}
+
+function gauge(sel, score, cap) {
+  const g = $(sel);
+  const pct = Math.max(0, Math.min(100, (score / cap) * 100));
+  g.style.width = pct + '%';
+  g.className = 'fill ' + (pct >= 85 ? 'danger' : pct >= 60 ? 'warn' : 'safe');
+}
+
+function renderTable() {
+  const title = $('#phase-title');
+  const desc = $('#phase-desc');
+  const controls = $('#controls');
+  controls.innerHTML = '';
+
+  if (S.phase === 'reveal') {
+    title.textContent = '🂠 라운드 ' + S.round + ' — 카드 공개';
+    desc.innerHTML = '새 카드 3장이 공개되었습니다. <b>확정</b>을 누르면 뒷면으로 전환되고 셔플됩니다.';
+    const btn = document.createElement('button');
+    btn.className = 'primary';
+    btn.textContent = '확정';
+    btn.onclick = onConfirm;
+    controls.appendChild(btn);
+  } else if (S.phase === 'confirm') {
+    title.textContent = '🔀 확정 · 셔플 중...';
+    desc.textContent = '카드가 뒷면으로 전환되고 있습니다.';
+  } else if (S.phase === 'items') {
+    title.textContent = '🎒 아이템 사용 단계';
+    desc.innerHTML = S.targeting
+      ? (S.targeting.type === 'card'
+          ? `<b>[${S.targeting.item}]</b> 대상: ${S.targeting.item === '체크' ? '뒷면 카드 1장' : '카드 1장'}을(를) 클릭하세요.`
+          : `<b>[리셋 샷]</b> 교체할 손패의 아이템을 클릭하세요.`)
+      : '아이템을 사용하거나, 카드를 선택하러 가세요. (필요 점수 이상이어야 사용 가능)';
+    if (S.targeting) {
+      const btn = document.createElement('button');
+      btn.textContent = '대상 선택 취소';
+      btn.onclick = cancelTargeting;
+      controls.appendChild(btn);
+    } else {
+      const btn = document.createElement('button');
+      btn.className = 'primary';
+      btn.textContent = '카드 선택하러 가기 →';
+      btn.onclick = gotoSelect;
+      controls.appendChild(btn);
+    }
+  } else if (S.phase === 'select') {
+    const quota = selectQuota();
+    if (S.flags.bell) {
+      title.textContent = '🔔 착란의 종 — 카드 선택';
+      desc.innerHTML = '내가 <b>1장</b>을 선택하면 동전 던지기! <b>50%</b> 성공 시 봇이 남은 2장을 모두 가져가고, 실패 시 1장만 가져갑니다.';
+    } else if (S.flags.twoHand) {
+      title.textContent = '🙌 투 핸드 — 카드 선택';
+      desc.innerHTML = '카드 <b>2장</b>을 선택하세요. 봇은 남은 1장만 가져갑니다.';
+    } else if (S.autoResolveTimer) {
+      title.textContent = '💥 브레이크스루 — 분배 중...';
+      desc.textContent = '찢긴 카드를 제외하고 자동으로 분배됩니다.';
+    } else {
+      title.textContent = '🂡 카드 선택';
+      desc.innerHTML = `카드 <b>1장</b>을 선택하세요. 봇이 남은 2장 중 1장을 무작위로 가져가고, 나머지 1장은 폐기됩니다.`;
+    }
+    if (S.sel.length > 0 && !S.autoResolveTimer) {
+      const note = document.createElement('span');
+      note.className = 'note';
+      note.textContent = `선택 ${S.sel.length}/${quota} — ${quota - S.sel.length}장 남음 (취소: 선택한 카드 재클릭)`;
+      controls.appendChild(note);
+    }
+  } else if (S.phase === 'botpick') {
+    title.textContent = '🤖 봇 선택';
+    desc.innerHTML = S.botpickNote || '';
+  } else if (S.phase === 'resolve') {
+    title.textContent = '📊 결과 정산';
+    desc.textContent = '획득 카드 공개, 점수 합산, 아이템 지급 중...';
+  } else if (S.phase === 'over') {
+    title.textContent = '게임 종료';
+    desc.textContent = '';
+  }
+
+  // 카드 렌더
+  const wrap = $('#cards');
+  wrap.innerHTML = '';
+  for (const c of S.cards) {
+    wrap.appendChild(renderCard(c));
+  }
+}
+
+function renderCard(c) {
+  const div = document.createElement('div');
+  div.className = 'card';
+
+  const showFace = !c.faceDown || c.revealed || c.owner;
+  if (!showFace) {
+    div.classList.add('face-down');
+    div.innerHTML = `<div class="card-back-mark">🂠</div>`;
+    const back = document.createElement('img');
+    back.className = 'card-art';
+    back.alt = '';
+    back.src = `카드/LEVEL${cardLevel()}/뒷면.png`;
+    back.onerror = () => back.remove(); // 아트 없으면 CSS 패턴 폴백
+    div.appendChild(back);
+    // 체크 타게팅: 미확인 뒷면 카드만 / 축복·천국지옥 타게팅: 모든 뒷면 카드
+    const cardTargeting = S.phase === 'items' && S.targeting && S.targeting.type === 'card';
+    const targetable = cardTargeting && (S.targeting.item !== '체크' || !c.revealed);
+    if (targetable) {
+      div.classList.add('clickable');
+      div.onclick = () => onCardClick(c.uid);
+    }
+    // 선택 단계: 뒷면 카드도 클릭 가능( blind pick ) — 체크로 확인한 카드만 앞면
+    if (S.phase === 'select') {
+      if (S.sel.includes(c.uid)) div.classList.add('selected');
+      if (!S.busy) {
+        div.classList.add('clickable');
+        div.onclick = () => onCardClick(c.uid);
+      }
+    }
+    return div;
+  }
+
+  // 소유자/상태 배지
+  if (c.torn) div.insertAdjacentHTML('beforeend', `<span class="badge torn">찢김</span>`);
+  else if (c.owner === 'me') div.insertAdjacentHTML('beforeend', `<span class="badge owner-me">내 획득</span>`);
+  else if (c.owner === 'bot') div.insertAdjacentHTML('beforeend', `<span class="badge owner-bot">봇 획득</span>`);
+  else if (c.owner === 'discard') div.insertAdjacentHTML('beforeend', `<span class="badge discarded">폐기</span>`);
+  if (c.blessed) div.insertAdjacentHTML('beforeend', `<span class="badge blessed">×${c.blessed}축복</span>`);
+  else if (c.changed) div.insertAdjacentHTML('beforeend', `<span class="badge changed">변경됨</span>`);
+  if (c.revealed && !c.owner) div.insertAdjacentHTML('beforeend', `<span class="badge revealed">확인됨</span>`);
+
+  const scoreCls = c.score < 0 ? 'neg' : 'pos';
+  const art = document.createElement('img');
+  art.className = 'card-art';
+  art.alt = c.def.name;
+  art.src = `카드/LEVEL${cardLevel()}/앞면/${c.def.name}.png`;
+  div.appendChild(art);
+  const scrim = document.createElement('div');
+  scrim.className = 'card-scrim';
+  // 아트에 이름·점수가 인쇄됨: 수정(축복/변경) 카드만 스크림으로 최신 점수 표시,
+  // 아트 로드 실패 시에만 폴백으로 이름·점수 표시
+  const modified = c.blessed || c.changed;
+  scrim.innerHTML = `<div class="card-name">${c.def.name}</div><div class="card-score ${scoreCls}">${c.score}점</div>`;
+  if (!modified) scrim.style.display = 'none';
+  art.onerror = () => { art.remove(); scrim.style.display = ''; };
+  div.appendChild(scrim);
+
+  // 선택 표시는 busy 중에도 유지, 클릭 가능 여부는 busy와 분리
+  if (S.phase === 'select' && S.sel.includes(c.uid)) div.classList.add('selected');
+  const selectable = S.phase === 'select' && !c.owner && !c.torn && !S.busy;
+  if (selectable) {
+    div.classList.add('clickable');
+    div.onclick = () => onCardClick(c.uid);
+  }
+  return div;
+}
+
+function elChip(it, interactive) {
+  const chip = document.createElement('div');
+  chip.className = 'item-chip tip';
+  const def = ITEM_DEFS[it.name];
+  const tipLines = [def.desc];
+  if (def.need !== null) tipLines.push(`필요 점수: ${def.need}점 (현재 내 점수 ≥ 필요 점수여야 사용 가능)`);
+  chip.setAttribute('data-tip', tipLines.join('\n'));
+
+  let sub = '';
+  if (def.need !== null) {
+    const ok = S.pScore >= def.need;
+    sub = `<span class="chip-sub ${ok ? 'need-ok' : 'need-no'}">필요 ${def.need}점 ${ok ? '✓' : '✗'}</span>`;
+  } else {
+    sub = `<span class="chip-sub">상시 효과</span>`;
+  }
+  const turns = it.name === '악마의 간' ? `<span class="chip-turns">남은 턴: ${it.turns}</span>` : '';
+  const iconFile = it.name.replace(/[ ·]/g, '_');
+  chip.innerHTML = `<span class="chip-head"><img class="chip-icon" src="아이템/${iconFile}.png" alt="" onerror="this.remove()">` +
+    `<span class="chip-name">${it.name}</span></span>${sub}${turns}`;
+  return chip;
+}
+
+function renderHand() {
+  const wrap = $('#hand');
+  wrap.innerHTML = '';
+  $('#hand-count').textContent = S.hand.length;
+  $('#hand-count').classList.toggle('count-warn', S.hand.length >= 12);
+
+  S.hand.forEach((it, i) => {
+    const chip = elChip(it, true);
+    if (S.targeting && S.targeting.type === 'hand') {
+      if (i !== S.targeting.srcIdx) chip.classList.add('target-pick');
+      else chip.classList.add('disabled');
+      chip.onclick = () => onHandChipClick(i);
+    } else if (S.phase === 'items' && !S.targeting && itemUsable(it.name)) {
+      chip.classList.add('usable');
+      chip.onclick = () => onHandChipClick(i);
+    } else {
+      chip.classList.add('disabled');
+    }
+    wrap.appendChild(chip);
+  });
+  if (S.hand.length === 0) {
+    wrap.innerHTML = `<span style="color:var(--muted);font-size:13px">보유 아이템 없음 — 카드를 획득하면 연결된 아이템을 받습니다.</span>`;
+  }
+}
+
+/* =========================================================
+ *  메뉴 구성 / 이벤트 바인딩
+ * ========================================================= */
+function buildMenu() {
+  const grid = $('#diff-grid');
+  for (let d = 1; d <= 12; d++) {
+    const btn = document.createElement('button');
+    btn.className = 'diff-btn';
+    btn.innerHTML = `<b>난이도 ${d}</b><span>봇 상한 ${BOT_CAPS[d - 1]}점</span>`;
+    btn.onclick = () => startGame(d);
+    grid.appendChild(btn);
+  }
+}
+$('#btn-restart').addEventListener('click', () => {
+  if (confirm('게임을 재시작하고 메뉴로 돌아갈까요?')) backToMenu();
+});
+buildMenu();
+
+/* ===== 볼륨 컨트롤 ===== */
+$('#btn-mute').addEventListener('click', () => {
+  MUTED = !MUTED;
+  applyVol();
+  try { localStorage.setItem('bgm-mute', MUTED ? '1' : '0'); } catch {}
+});
+$('#vol-slider').addEventListener('input', e => {
+  VOL = Math.min(1, Math.max(0, +e.target.value / 100));
+  MUTED = false;
+  applyVol();
+  try { localStorage.setItem('bgm-vol', e.target.value); } catch {}
+});
+$('#vol-slider').value = String(Math.round(VOL * 100));
+applyVol();
+</script>
+</body>
+</html>
