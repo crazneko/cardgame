@@ -1217,6 +1217,7 @@ function finishDistribution(dist) {
       S.bScore = 0;
       render();
       await sleep(T_RESOLVE);
+      await awaitScoreSettled();
       newRound();
       return;
     }
@@ -1224,8 +1225,23 @@ function finishDistribution(dist) {
     if (bBust) { gameOver(true); return; }
 
     await sleep(T_RESOLVE);
+    await awaitScoreSettled();
     newRound();
   })();
+}
+
+/* 점수 롤 완료 대기: 게이트 만료+모든 롤 종료까지 폴링 */
+function awaitScoreSettled() {
+  return new Promise(res => {
+    const chk = () => {
+      const p = scoreAnim['#p-score'], b = scoreAnim['#b-score'];
+      const gateOk = !S.scoreGate || Date.now() >= S.scoreGate + 200;
+      const idle = a => !a || (!a.timer && a.cur === a.target);
+      if (gateOk && idle(p) && idle(b)) res();
+      else setTimeout(chk, 60);
+    };
+    chk();
+  });
 }
 
 function tickLivers() {
