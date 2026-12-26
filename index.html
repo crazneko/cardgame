@@ -263,6 +263,23 @@
   .item-chip.target-pick:hover { background: #4a4131; }
   .item-chip.disabled { opacity: .45; }
 
+  /* 로비 오버레이 컬럼: 배지 + 버튼 + 도감 + 설정 */
+  .lobby-col { display: flex; flex-direction: column; align-items: center; gap: 14px; pointer-events: auto; }
+  .lobby-badges { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+  .badge-chip { background: #3a2d18; border: 1px solid var(--gold); color: var(--gold); border-radius: 999px; padding: 3px 10px; font-size: 13px; font-weight: 700; }
+  .badge-empty { color: var(--muted); font-size: 12px; }
+  .lobby-codex { background: rgba(13,15,22,.82); border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px; max-width: 560px; }
+  .lobby-codex h4 { font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+  .codex-row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+  .codex-chip { display: flex; align-items: center; gap: 6px; background: #1a1d29; border: 1px solid var(--border); border-radius: 8px; padding: 4px 8px; font-size: 12px; }
+  .codex-chip img { width: 22px; height: 22px; object-fit: contain; }
+  .lobby-set { position: relative; }
+  .gear-btn { background: none; border: 1px solid var(--border); color: var(--muted); border-radius: 8px; padding: 4px 10px; font-size: 12px; }
+  #set-panel { position: absolute; top: calc(100% + 8px); left: 50%; transform: translateX(-50%); background: #0d0f16; border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; display: flex; flex-direction: column; gap: 6px; font-size: 12px; white-space: nowrap; z-index: 7; }
+  #set-panel label { display: flex; gap: 6px; align-items: center; }
+  @keyframes tap-pulse { 0% { filter: brightness(1); } 40% { filter: brightness(1.35); } 100% { filter: brightness(1); } }
+  #table.tap-bounce { animation: tap-pulse .25s ease-out; }
+
   /* 툴팁 */
   .tip { position: relative; }
   .tip:hover::after {
@@ -490,6 +507,7 @@
   <h1>🎴 버스트 카드 게임</h1>
   <p class="subtitle">플레이어 vs 봇 1:1 대전 — 상한을 초과하면 패배!</p>
   <div id="diff-grid"></div>
+  <button id="btn-reset-badges" class="danger">클리어 배지 초기화</button>
   <div class="rules-box">
     <b>기본 규칙:</b> 매 라운드 카드 3장 중 1장을 가져가고(투 핸드 시 2장), 봇이 나머지를 가져갑니다.
     누적 점수가 내 상한(플레이어 60점) <b>이상</b>이면 패배. 같은 턴 동시 초과 시 <b>재대결</b>(점수 초기화).
@@ -798,11 +816,23 @@ function pendImpulse() {
 }
 function imp0() { return (Math.random() < 0.5 ? -1 : 1) * (0.4 + Math.random() * 0.3); }
 
-/* 트랙 재생(루프): bpm 주면 비트 동조, 없으면 정지 */
+/* 로컬 저장: 클리어 배지 + 설정(재방문 유지) */
+function loadLS(key, fb) { try { return JSON.parse(localStorage.getItem(key)) ?? fb; } catch (e) { return fb; } }
+function saveLS(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); } catch (e) {} }
+function getBadges() { return loadLS('burst.badges', []); }
+function markBadge(d) {
+  const b = getBadges();
+  if (!b.includes(d)) { b.push(d); b.sort((x, y) => x - y); saveLS('burst.badges', b); }
+}
+function resetBadges() { saveLS('burst.badges', []); }
+function getSettings() { return loadLS('burst.settings', { shake: true, tapSfx: true }); }
+function setSettings(p) { saveLS('burst.settings', { ...getSettings(), ...p }); }
+
+/* 트랙 재생(루프): bpm 주면 비트 동조(설정 켜짐일 때만), 없으면 정지 */
 function playTrack(file, bpm) {
   BGM.src = `음악/${file}.mp3`;
   BGM.play().catch(() => {});
-  bpm ? startBeatSync(bpm) : stopBeatSync();
+  bpm && getSettings().shake ? startBeatSync(bpm) : stopBeatSync();
 }
 function playBgm(diff) { playTrack(diff, bpmFor(diff)); }
 function playMenuMusic() { playTrack('난이도 선택'); }
@@ -1325,6 +1355,7 @@ function gameOver(win) {
   if (win) {
     setTimeout(() => {
       if (!S || S.phase !== 'over') return; // 중도 이탈 가드
+      markBadge(S.diff);
       playSfx('끝');
       enterLobby(S.diff);
     }, 1500);
@@ -1446,13 +1477,36 @@ function render() {
     : S.phase === 'prep' ? '라운드 준비'
     : S.phase === 'review' ? '되돌아보기'
     : `라운드 ${S.round}`;
-  // 로비/라운드 준비 오버레이 버튼
+  // 로비/라운드 준비 오버레이: 로비=배지+버튼+도감+설정, 준비=버튼만
   const ov = $('#stage-overlay');
   const stage = S.phase === 'lobby' || S.phase === 'prep';
   ov.classList.toggle('hidden', !stage);
-  if (stage) {
-    ov.innerHTML = `<button class="primary" id="stage-btn">${S.phase === 'lobby' ? '다음 라운드 준비' : '게임 시작'}</button>`;
-    $('#stage-btn').onclick = () => (S.phase === 'lobby' ? enterPrep() : startRound());
+  if (S.phase === 'lobby') {
+    const badges = getBadges().map(d => `<span class="badge-chip">🏆 ${d}</span>`).join('') || '<span class="badge-empty">클리어 배지 없음</span>';
+    const counts = {};
+    S.hand.forEach(it => { counts[it.name] = (counts[it.name] || 0) + 1; });
+    const codex = Object.entries(counts).map(([name, n]) =>
+      `<div class="codex-chip tip" data-tip="${ITEM_DEFS[name].desc}"><img src="아이템/${name.replace(/[ ·]/g, '_')}.png" alt="${name}" onerror="this.remove()"><span>${name} ×${n}</span></div>`
+    ).join('') || '<span class="badge-empty">보유 아이템 없음</span>';
+    const st = getSettings();
+    ov.innerHTML = `<div class="lobby-col">
+      <div class="lobby-badges">${badges}</div>
+      <button class="primary" id="stage-btn">다음 라운드 준비</button>
+      <div class="lobby-codex"><h4>보유 아이템 도감 (${S.hand.length})</h4><div class="codex-row">${codex}</div></div>
+      <div class="lobby-set"><button class="gear-btn" id="gear-btn">⚙ 설정</button>
+        <div id="set-panel" class="hidden">
+          <label><input type="checkbox" id="set-shake" ${st.shake ? 'checked' : ''}> 화면 흔들림/비트 동조</label>
+          <label><input type="checkbox" id="set-tapsfx" ${st.tapSfx ? 'checked' : ''}> 테이블 인터랙션 소리</label>
+        </div>
+      </div>
+    </div>`;
+    $('#stage-btn').onclick = enterPrep;
+    $('#gear-btn').onclick = () => $('#set-panel').classList.toggle('hidden');
+    $('#set-shake').onchange = e => setSettings({ shake: e.target.checked });
+    $('#set-tapsfx').onchange = e => setSettings({ tapSfx: e.target.checked });
+  } else if (S.phase === 'prep') {
+    ov.innerHTML = `<button class="primary" id="stage-btn">게임 시작</button>`;
+    $('#stage-btn').onclick = startRound;
   }
   $('#diff-label').textContent = `난이도 ${S.diff} · 봇 상한 ${S.bCap}`;
   $('#phase-label').textContent = PHASE_LABEL[S.phase] ? `— ${PHASE_LABEL[S.phase]} 단계` : '';
@@ -1765,6 +1819,30 @@ $('#btn-restart').addEventListener('click', () => {
 });
 buildMenu();
 playMenuMusic();
+/* 메뉴: 배지 초기화 버튼 */
+$('#btn-reset-badges').onclick = () => {
+  if (!confirm('클리어 배지를 모두 초기화할까요?')) return;
+  resetBadges();
+  const b = $('#btn-reset-badges');
+  const old = b.textContent;
+  b.textContent = '배지 초기화 완료 ✓';
+  setTimeout(() => { b.textContent = old; }, 1200);
+};
+/* 로비 테이블 인터랙션: 클릭 시 플러버 대사 + 효과음 + 펄스 */
+const LOBBY_LINES = [
+  '🂠 테이블이 톡, 톡...',
+  '봇이 구경 중...',
+  '카드들이 속삭인다: 다음 라운드가 기대된다...',
+  '덱이 조용히 진동 중이다...',
+  '음식 냄새가 난다...',
+];
+$('#table').addEventListener('click', () => {
+  if (!S || (S.phase !== 'lobby' && S.phase !== 'prep')) return;
+  if (getSettings().tapSfx) playSfx('버튼_클릭');
+  showToast(LOBBY_LINES[randInt(LOBBY_LINES.length)]);
+  const t = $('#table');
+  t.classList.remove('tap-bounce'); void t.offsetWidth; t.classList.add('tap-bounce');
+});
 // 첫 사용자 제스처까지 autoplay 차단 -> 그 시점에 현재 트랙 재시도
 document.addEventListener('pointerdown', () => { BGM.play().catch(() => {}); }, { capture: true, once: true });
 
