@@ -302,14 +302,6 @@
     transform-style: preserve-3d;
   }
   #cards .slot.hanging .hangwrap { transform-origin: 50% 0%; }
-  #cards .slot.hanging .hangwrap.jolt { animation: hang-sway .5s ease-out; }
-  @keyframes hang-sway {
-    0% { transform: rotate(0deg); }
-    22% { transform: rotate(2.4deg); }
-    48% { transform: rotate(-1.6deg); }
-    74% { transform: rotate(.8deg); }
-    100% { transform: rotate(0deg); }
-  }
 
   @media (max-width: 720px) {
     #status { flex-direction: column; }
@@ -661,15 +653,46 @@ function startBeatSync(bpm) {
     document.body.classList.remove('beat');
     void document.body.offsetWidth;
     document.body.classList.add('beat');
+    pendImpulse(); // 매달린 카드는 중력 진자에 임펄스(톡톡침)
     document.querySelectorAll('#cards .slot').forEach(sl => {
-      // 매달림=행랩퍼 스웨이, 안착=카드 움찔
-      const el = sl.classList.contains('hanging') ? sl.querySelector('.hangwrap') : sl.querySelector('.card');
+      if (sl.classList.contains('hanging')) return; // 매달림=진자 물리가 담당
+      const el = sl.querySelector('.card');
       el.classList.remove('jolt');
       void el.offsetWidth;
       el.classList.add('jolt');
     });
   }, interval);
 }
+/* ===== 중력 진자: 매달린 카드(사슬 꼭대기 기준) =====
+ * 복원 토큥 -(g/L)sinθ + 감쇠 -cω; 비트 임펄스로 ω 가감 */
+const PEND = { g: 61, damp: 9 };
+let pendRAF = null, pendPrev = 0;
+function pendTick(now) {
+  const dt = Math.min(0.033, (now - pendPrev) / 1000);
+  pendPrev = now;
+  document.querySelectorAll('#cards .slot.hanging .hangwrap').forEach(el => {
+    let th = el._th || 0, om = el._om || 0;
+    om += (-PEND.g * Math.sin(th) - PEND.damp * om) * dt;
+    th += om * dt;
+    el._th = th; el._om = om;
+    el.style.transform = `rotate(${th.toFixed(4)}rad)`;
+  });
+  pendRAF = requestAnimationFrame(pendTick);
+}
+function pendStart() {
+  if (pendRAF) return;
+  pendPrev = performance.now();
+  pendRAF = requestAnimationFrame(pendTick);
+}
+function pendStop() {
+  if (pendRAF) { cancelAnimationFrame(pendRAF); pendRAF = null; }
+}
+function pendImpulse() {
+  document.querySelectorAll('#cards .slot.hanging .hangwrap').forEach(el => {
+    el._om = (el._om || 0) + (Math.random() < 0.5 ? -1 : 1) * (0.7 + Math.random() * 0.5);
+  });
+}
+
 function playBgm(diff) { BGM.src = `음악/${diff}.mp3`; BGM.play().catch(() => {}); startBeatSync(bpmFor(diff)); }
 function stopBgm() { BGM.pause(); stopBeatSync(); }
 
@@ -1251,6 +1274,8 @@ function renderTable() {
   const sceneEl = $('#scene');
   sceneEl.classList.toggle('view-top', S.phase === 'reveal');
   sceneEl.classList.toggle('view-hang', S.phase !== 'reveal');
+  // 매달림(공개/확정) 구간만 진자 물리 가동
+  (S.phase === 'reveal' || S.phase === 'confirm') ? pendStart() : pendStop();
 
   // 카드 렌더
   const wrap = $('#cards');
