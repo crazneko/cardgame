@@ -107,15 +107,40 @@
 
   /* ===== 테이블/카드 ===== */
   #mid { display: flex; gap: 16px; align-items: stretch; }
-  #table {
-    flex: 1;
-    background: var(--panel); border: 1px solid var(--border);
-    border-radius: 14px; padding: 20px; min-height: 300px;
-    display: flex; flex-direction: column; align-items: center; gap: 18px;
+  /* ===== 3D 무대: 드래그 궤도 회전, 플레이트 테이블, 눕는 카드 ===== */
+  #scene { position: relative; flex: 1; min-height: 620px; perspective: 1600px; }
+  #world {
+    position: absolute; inset: 0; transform-style: preserve-3d;
+    transform: rotateX(var(--wx, 38deg)) rotateY(var(--wy, 0deg));
+    transform-origin: 50% 55%;
   }
+  #table {
+    position: absolute; left: 50%; top: 50%; width: 1000px; height: 470px;
+    margin: -235px 0 0 -500px; transform-style: preserve-3d;
+    background:
+      radial-gradient(80% 60% at 50% 40%, rgba(108,140,255,.08), transparent 70%),
+      linear-gradient(180deg, #232a3c, #171c29);
+    border: 1px solid var(--border); border-radius: 18px;
+    box-shadow: 0 1px 0 rgba(255,255,255,.07) inset, 0 34px 80px rgba(0,0,0,.6);
+  }
+  #table::before { /* 전면 두께 면 */
+    content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 36px;
+    transform-origin: 50% 100%; transform: rotateX(-86deg);
+    background: linear-gradient(180deg, #131824, #0a0d13);
+    border-radius: 0 0 16px 16px;
+  }
+  #hud {
+    position: absolute; inset: 0; pointer-events: none; z-index: 6;
+    display: flex; flex-direction: column; align-items: center;
+    justify-content: space-between; padding: 12px 0;
+  }
+  #hud > div { pointer-events: auto; display: flex; flex-direction: column; align-items: center; gap: 6px; }
   #phase-title { font-size: 16px; font-weight: 800; }
   #phase-desc { font-size: 13px; color: var(--muted); text-align: center; line-height: 1.6; }
-  #cards { display: flex; gap: 22px; justify-content: center; flex-wrap: wrap; }
+  #cards {
+    position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%);
+    display: flex; gap: 26px; justify-content: center; transform-style: preserve-3d;
+  }
 
   .card {
     width: 240px; height: 330px; border-radius: 12px; position: relative;
@@ -279,15 +304,6 @@
   button.danger { background: linear-gradient(180deg, #8d4040, #6d2f2f); }
   button:active:not(:disabled) { transform: translateY(1px) scale(.99); }
   .diff-btn:hover { transform: translateY(-2px); box-shadow: 0 10px 22px rgba(0,0,0,.45); }
-  #mid { perspective: 1500px; }
-  #table {
-    background:
-      radial-gradient(90% 70% at 50% 30%, rgba(108,140,255,.06), transparent 70%),
-      linear-gradient(180deg, #242a3c, #191e2b);
-    box-shadow: 0 1px 0 rgba(255,255,255,.07) inset, 0 24px 60px rgba(0,0,0,.5);
-    transform: rotateX(5deg);
-    transform-origin: 50% 0%;
-  }
   #hand-area {
     background: linear-gradient(180deg, #242a3c, #191e2b);
     box-shadow: 0 1px 0 rgba(255,255,255,.07) inset, 0 18px 44px rgba(0,0,0,.45);
@@ -295,7 +311,6 @@
     transform-origin: 50% 0%;
   }
   .stat { box-shadow: 0 1px 0 rgba(255,255,255,.06) inset, 0 12px 30px rgba(0,0,0,.4); }
-  #cards { transform-style: preserve-3d; }
   .card {
     transform: translateY(var(--lift, 0px)) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
     box-shadow: 0 1px 0 rgba(255,255,255,.07) inset, 0 14px 30px rgba(0,0,0,.5), 0 3px 8px rgba(0,0,0,.4);
@@ -323,7 +338,9 @@
   #status { flex-direction: column; margin-bottom: 0; }
   #hand-area { width: auto; }
   #bot-seat {
-    display: flex; align-items: center; gap: 10px; align-self: center;
+    position: absolute; top: 10px; left: 50%;
+    transform: translateX(-50%) rotateX(-90deg); transform-origin: 50% 100%;
+    display: flex; align-items: center; gap: 10px;
     padding: 6px 16px 6px 8px; border-radius: 999px;
     background: linear-gradient(180deg, #2b3145, #20263a);
     border: 1px solid var(--border);
@@ -339,6 +356,7 @@
   #cards .slot { display: flex; flex-direction: column; align-items: center; }
   #cards .slot .chain {
     width: 8px; height: 110px; margin-bottom: -10px; z-index: 4;
+    transform: rotateX(-90deg); transform-origin: 50% 100%;
     background: repeating-linear-gradient(180deg, #97a0b8 0 7px, #2c3242 7px 14px);
     border-radius: 4px; box-shadow: 0 0 6px rgba(0,0,0,.6);
   }
@@ -390,13 +408,23 @@
   </header>
 
   <div id="mid">
-    <div id="table">
-      <div id="bot-seat"><span class="ava">🤖</span><span>봇</span></div>
-      <div id="phase-title"></div>
-      <div id="phase-desc"></div>
-      <div id="toast"></div>
-      <div id="cards"></div>
-      <div id="controls"></div>
+    <div id="scene">
+      <div id="world">
+        <div id="table">
+          <div id="bot-seat"><span class="ava">🤖</span><span>봇</span></div>
+          <div id="cards"></div>
+        </div>
+      </div>
+      <div id="hud">
+        <div id="hud-top">
+          <div id="phase-title"></div>
+          <div id="phase-desc"></div>
+        </div>
+        <div id="hud-bottom">
+          <div id="toast"></div>
+          <div id="controls"></div>
+        </div>
+      </div>
     </div>
 
     <div id="side">
@@ -1276,6 +1304,30 @@ $('#btn-restart').addEventListener('click', () => {
   if (confirm('게임을 재시작하고 메뉴로 돌아갈까요?')) backToMenu();
 });
 buildMenu();
+
+/* ===== 3D 궤도 회전 (연출 전용): 테이블 빈 영역 드래그 ===== */
+const ORBIT = { wx: 38, wy: 0 };
+(() => {
+  const scene = $('#scene');
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  let drag = null;
+  const apply = () => {
+    scene.style.setProperty('--wx', ORBIT.wx + 'deg');
+    scene.style.setProperty('--wy', ORBIT.wy + 'deg');
+  };
+  scene.addEventListener('mousedown', e => {
+    if (e.target.closest('.card') || e.target.closest('#hud')) return;
+    drag = { x: e.clientX, y: e.clientY, wx: ORBIT.wx, wy: ORBIT.wy };
+  });
+  window.addEventListener('mousemove', e => {
+    if (!drag) return;
+    ORBIT.wy = clamp(drag.wy + (e.clientX - drag.x) * 0.12, -30, 30);
+    ORBIT.wx = clamp(drag.wx - (e.clientY - drag.y) * 0.10, 22, 62);
+    apply();
+  });
+  window.addEventListener('mouseup', () => { drag = null; });
+  apply();
+})();
 
 /* ===== 2.5D 틸트 (연출 전용) ===== */
 $('#cards').addEventListener('mousemove', e => {
