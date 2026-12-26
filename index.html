@@ -1320,7 +1320,7 @@ function animDigits(sel, target) {
     if (a.cur === a.target) { clearInterval(a.timer); a.timer = 0; return; }
     a.cur += a.target > a.cur ? 1 : -1;
     digits(sel, a.cur);
-  }, 100);
+  }, 180);
 }
 // 게임 시작 등: 롤링 없이 즉시 맞춤
 function scoreSnap() {
