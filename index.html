@@ -1409,6 +1409,9 @@ function animDigits(sel, target, onDone) {
   if (a.cur === null) { a.cur = target; digits(sel, target); return; }
   if (a.cur === a.target || a.timer) return;
   const dir = target > a.cur ? 1 : -1;
+  // 롤 간격: 적게 오르면 천천히, 많이 오르면 빠르게(총 시간 유사화)
+  const delta = Math.abs(target - a.cur);
+  const stepMs = Math.max(90, Math.min(360, Math.round(360 / delta)));
   a.step = 0;
   a.timer = setInterval(() => {
     if (a.cur === a.target) {
@@ -1422,7 +1425,7 @@ function animDigits(sel, target, onDone) {
     digits(sel, a.cur);
     // 1점마다 업1~업9 / 다운1~다운9, 9 초과분은 9 반복
     playSfx(`${dir > 0 ? '업' : '다운'}${Math.min(a.step, 9)}`);
-  }, 180);
+  }, stepMs);
 }
 // 게임 시작 등: 롤링 없이 즉시 맞춤
 function scoreSnap() {
