@@ -991,12 +991,27 @@ function onCardClick(uid) {
   toggleSelect(card);
 }
 
-/* 손패 칩 클릭: 리셋 샷 타게팅 */
+/* 손패 칩 클릭: 사용 가능하면 사용, 아니면 사유 토스트 */
 function onHandChipClick(idx) {
   if (S.busy) return;
   const it = S.hand[idx];
   if (!it) return;
-  if (S.phase === 'select' && !S.targeting) useItem(it.name);
+  if (S.phase !== 'select' || S.targeting) return;
+  if (!itemUsable(it.name)) { showToast(`❌ [${it.name}] ${unusableReason(it.name)}`); return; }
+  useItem(it.name);
+}
+
+// 아이템 사용 불가 사유(토스트용)
+function unusableReason(name) {
+  const need = ITEM_DEFS[name].need;
+  if (need !== null && S.pScore < need) return `점수 ${need} 필요 (현재 ${S.pScore})`;
+  if (name === '투 핸드' && S.flags.bell) return '착란의 종과는 동시 사용 불가';
+  if (name === '착란의 종' && S.flags.twoHand) return '투 핸드와는 동시 사용 불가';
+  if (name === '브레이크스루' && (S.flags.twoHand || S.flags.bell)) return '투 핸드/착란의 종과는 동시 사용 불가';
+  if (['투 핸드', '착란의 종', '브레이크스루'].includes(name) && S.sel.length > 0) return '카드 선택 후에는 사용 불가';
+  if (name === '체크' && !S.cards.some(c => !c.revealed)) return '미확인 카드가 없음';
+  if (name === '리셋 샷' && !S.hand.some(h => h.name === '리셋 샷')) return '보유한 리셋 샷이 없음';
+  return '조건 불충족';
 }
 
 /* =========================================================
@@ -1572,9 +1587,9 @@ function renderHand() {
 
   S.hand.forEach((it, i) => {
     const chip = elChip(it, true);
-    if (S.phase === 'select' && !S.targeting && itemUsable(it.name)) {
-      chip.classList.add('usable');
-      chip.onclick = () => onHandChipClick(i);
+    if (S.phase === 'select' && !S.targeting) {
+      chip.onclick = () => onHandChipClick(i); // 잠긴 칩도 클릭: 사유 토스트
+      chip.classList.add(itemUsable(it.name) ? 'usable' : 'disabled');
     } else {
       chip.classList.add('disabled');
     }
