@@ -116,7 +116,7 @@
     transition: transform .9s cubic-bezier(.4, 0, .2, 1);
   }
   #scene.view-hang { --cvx: 0deg; --czm: 1.3; --cty: 0px; }
-  #scene.view-top { --cvx: 40deg; --czm: 1.15; --cty: -40px; }
+  #scene.view-top { --cvx: 40deg; --czm: 0.96; --cty: -20px; }
   #world {
     position: absolute; inset: 0; transform-style: preserve-3d;
     transform: rotateX(26deg);
@@ -371,12 +371,14 @@
     background: repeating-linear-gradient(180deg, #97a0b8 0 7px, #2c3242 7px 14px);
     border-radius: 4px; box-shadow: 0 0 6px rgba(0,0,0,.6);
   }
+  /* 매달림(확정 전): 눕히지 않고 사슬 아래에 세워 노출 (하단 변 기준 수직) */
   #cards .slot.hanging {
-    transform: translateZ(150px);
+    transform: translateY(150px) rotateX(-90deg);
+    transform-origin: 50% 100%;
     transition: transform .9s cubic-bezier(.4, 0, .2, 1);
   }
   #cards .slot .chain { display: none; }
-  #cards .slot.hanging .chain { display: block; }
+  #cards .slot.hanging .chain { display: block; transform: none; }
   #cards .slot.confirming .card { animation: lift-shuffle 1s ease-in-out backwards; }
   #cards .slot:nth-child(2).confirming .card { animation-delay: .08s; }
   /* 정산 소멸: 내가 고른 카드만 — 저점(≤1)=하얗게, 고점(≥5)=빨개졌다 섬광으로 폭발 소멸 */
