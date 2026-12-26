@@ -1013,8 +1013,9 @@ function doBreakthrough(torn) {
   S.flags.breakthrough = true;
   render();
   showToast(`💥 찢김: [${torn.def.name}]` + (checkBonus ? ' · 체크 1장 획득 🎉' : ''));
-  // flip-in(0.45s) 종료 후 안정된 rect로 찢기 연출 -> 배분(선택 단계 없음)
+  // flip-in(0.45s) 종료 후 안정된 rect로 찢기 연출 -> 찢긴 카드는 제거 -> 배분(선택 단계 없음)
   setTimeout(() => tearFx(torn.uid), 500);
+  setTimeout(() => { torn._tornGone = true; render(); }, 1200);
   setTimeout(() => runDistribution(), 1500);
 }
 
@@ -1417,6 +1418,7 @@ function renderTable() {
   const wrap = $('#cards');
   wrap.innerHTML = '';
   for (const c of S.cards) {
+    if (c.owner === 'torn' && c._tornGone) continue; // 찢긴 카드는 테이블에서 제거
     // 연출 슬롯: 공개=사슬 매달림 / 확정=올라가 섞임 / 이후=테이블 안착
     const slot = document.createElement('div');
     slot.className = 'slot';
