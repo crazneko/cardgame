@@ -698,12 +698,20 @@ function pendTick(now) {
     (function walk(n, d) {
       n.querySelectorAll(':scope > .link').forEach(l => { links.push([l, d]); walk(l, d + 1); });
     })(chain, 1);
+    // 중첩 회전 = 상대각: 중간 링크는 보간 목표각의 차이로 래그 추적,
+    // 끝 링크는 (θ - 누적합)으로 절대각을 카드에 정확히 고정
+    let sum = 0, prevTgt = 0;
     links.forEach(([l, k]) => {
-      const tgt = -th * (k / (links.length + 1)) * 0.6;
+      if (k === links.length) {
+        l.style.transform = `rotate(${(th - sum).toFixed(4)}rad)`;
+        return;
+      }
+      const tgt = th * (k / links.length) * 0.8;
+      const relTgt = tgt - prevTgt; prevTgt = tgt;
       let psi = l._psi || 0, w = l._w || 0;
-      w += (180 * (tgt - psi) - 12 * w) * dt;
+      w += (180 * (relTgt - psi) - 12 * w) * dt;
       psi += w * dt;
-      l._psi = psi; l._w = w;
+      l._psi = psi; l._w = w; sum += psi;
       l.style.transform = `rotate(${psi.toFixed(4)}rad)`;
     });
   });
@@ -721,7 +729,7 @@ function pendImpulse() {
   document.querySelectorAll('#cards .slot.hanging .hangwrap').forEach(el => {
     const imp = () => (Math.random() < 0.5 ? -1 : 1) * (0.7 + Math.random() * 0.5);
     el._om = (el._om || 0) + imp();
-    el._om2 = (el._om2 || 0) + imp();
+    el._om2 = (el._om2 || 0) + imp() * 1.6; // 앞뒤(X) 가시성 부스트
   });
 }
 
