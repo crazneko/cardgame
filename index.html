@@ -285,6 +285,10 @@
   #modal-result .big.win { color: var(--green); }
   #modal-result .big.lose { color: var(--red); }
   #modal-result .detail { color: var(--muted); font-size: 14px; margin-bottom: 20px; line-height: 1.8; }
+  .rev-table { width: 100%; border-collapse: collapse; font-size: 12px; margin-bottom: 16px; }
+  .rev-table th, .rev-table td { border: 1px solid var(--border); padding: 4px 6px; text-align: center; }
+  .rev-table th { color: var(--muted); font-weight: 600; }
+  .rev-table .rev-total td { font-weight: 800; color: var(--accent); }
 
   /* ===== 비트 동조 (BGM에 맞춘 흔들림/움찔) ===== */
   body.beat #screen-game { animation: beat-shake .16s ease-out; }
@@ -640,6 +644,8 @@ function newState(diff) {
     targeting: null,     // {type:'card', item}
     sel: [],             // 선택된 카드 uid
     autoResolveTimer: null,
+    roundItems: [],      // 이번 라운드에 쓴 아이템 이름
+    log: [],             // 라운드 되돌아보기: {round, cards[], items[]}
     uidSeq: 0, iidSeq: 0,
     replaceResolver: null, // 12장 초과 교체 모달 promise resolver
     busy: false,         // 모달/애니메이션 중 입력 잠금
@@ -819,6 +825,7 @@ function newRound() {
   S.flags = { twoHand: false, bell: false, doping: false, breakthrough: false };
   S.targeting = null;
   S.sel = [];
+  S.roundItems = [];
   S.phase = 'reveal';
   // 카드 풀에서 중복 허용 3장 추출
   S.cards = [0, 1, 2].map(() => {
@@ -894,6 +901,7 @@ function itemUsable(name) {
 function consumeHand(name) {
   const idx = S.hand.findIndex(h => h.name === name);
   if (idx >= 0) S.hand.splice(idx, 1);
+  S.roundItems.push(name);
 }
 
 function useItem(name) {
@@ -1170,6 +1178,12 @@ function showBotPick(dist) {
 function finishDistribution(dist) {
   S.phase = 'resolve';
   dist.player.forEach(c => { c.owner = 'me'; });
+  // 라운드 기록(되돌아보기용)
+  S.log.push({
+    round: S.round,
+    cards: dist.player.map(c => ({ name: c.def.name, score: c.score })),
+    items: S.roundItems.slice(),
+  });
   // 점수판 반영 지연: 소멸 연출+치잉 후 1초 뒤 롤 시작
   S.scoreGate = Date.now() + 1000;
   setTimeout(() => { if (S) renderStatus(); }, 1000);
@@ -1279,13 +1293,8 @@ function gameOver(win) {
   S.phase = 'over';
   stopBgm();
   render();
-  // 승리 시 난이도 자동 진행 (1~12)
-  if (win && S.diff < 12) {
-    const next = S.diff + 1;
-    const carry = S.hand;
-    setTimeout(() => { if (S && S.phase === 'over') startGame(next, carry); }, 1400);
-    return;
-  }
+  // 승리: 즉시 넘어가지 않고 끝.mp3 + 라운드 되돌아보기
+  if (win) { playSfx('끝'); showReviewModal(); return; }
   const box = $('#modal-box');
   box.innerHTML = `
     <div id="modal-result">
@@ -1300,6 +1309,40 @@ function gameOver(win) {
     </div>`;
   $('#modal-overlay').classList.remove('hidden');
   $('#modal-restart').onclick = backToMenu;
+}
+
+/* 난이도 클리어: 라운드 되돌아보기(카드/ITEM 사용 기록) 후 다음 난이도 */
+function showReviewModal() {
+  const log = S.log || [];
+  const rows = log.map(r => `
+    <tr>
+      <td>${r.round}</td>
+      <td>${r.cards.map(c => `${c.name}(${c.score})`).join(', ') || '-'}</td>
+      <td>${r.cards.length}</td>
+      <td>${r.items.join(', ') || '-'}</td>
+      <td>${r.items.length}</td>
+      <td>${r.cards.reduce((s, c) => s + c.score, 0)}</td>
+    </tr>`).join('');
+  const tot = f => log.reduce((s, r) => s + f(r), 0);
+  const box = $('#modal-box');
+  box.innerHTML = `
+    <div id="modal-result">
+      <h2>라운드 되돌아보기</h2>
+      <div class="detail">난이도 ${S.diff} 클리어! 🏆 봇 상한(${S.bCap}점) 돌파</div>
+      <table class="rev-table">
+        <tr><th>라운드</th><th>쓴 카드</th><th>카드 수</th><th>쓴 아이템</th><th>아이템 수</th><th>카드 점수</th></tr>
+        ${rows}
+        <tr class="rev-total"><td>합계</td><td></td><td>${tot(r => r.cards.length)}</td><td></td><td>${tot(r => r.items.length)}</td><td>${tot(r => r.cards.reduce((s, c) => s + c.score, 0))}</td></tr>
+      </table>
+      <button class="primary" id="modal-next">${S.diff < 12 ? `다음 난이도 (${S.diff + 1})로` : '재시작 (메뉴로)'}</button>
+    </div>`;
+  $('#modal-overlay').classList.remove('hidden');
+  $('#modal-next').onclick = () => {
+    const carry = S.hand;
+    closeModal();
+    if (S.diff < 12) startGame(S.diff + 1, carry);
+    else backToMenu();
+  };
 }
 
 function backToMenu() {
