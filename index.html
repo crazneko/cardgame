@@ -837,8 +837,8 @@ function drawRoundCards() {
   const scores = [...new Set(CARD_POOL.map(c => c.score))];
   shuffle(scores);
   const [v1, v2] = scores.slice(0, 2);
-  // 3장 중 한 장은 같은 값 반복 -> 항상 정확히 2종류 등장
-  const vals = shuffle([v1, v2, Math.random() < 0.5 ? v1 : v2]);
+  // 표시 순서: 점수 큰 것 왼쪽 -> 내림차순 (3장 중 한 장은 같은 값 반복 -> 항상 2종류)
+  const vals = [v1, v2, Math.random() < 0.5 ? v1 : v2].sort((a, b) => b - a);
   return vals.map(v => {
     const def = pick(CARD_POOL.filter(c => c.score === v));
     return { uid: ++S.uidSeq, def, score: def.score, faceDown: false, revealed: false, blessed: 0, changed: false, owner: null, torn: false };
