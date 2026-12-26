@@ -785,6 +785,11 @@ function playBgm(diff) { BGM.src = `음악/${diff}.mp3`; BGM.play().catch(() => 
 
 /* 효과음: 단발 재생(실패 무시) */
 function playSfx(name) { const a = new Audio(`효과음/${name}.mp3`); a.play().catch(() => {}); }
+
+/* 버튼류(버튼/아이템 칩) 클릭 음향 */
+document.addEventListener('click', e => {
+  if (e.target.closest('button, .item-chip')) playSfx('버튼_클릭');
+}, true);
 function stopBgm() { BGM.pause(); stopBeatSync(); }
 
 function makeItem(name) {
@@ -1349,8 +1354,14 @@ function render() {
 }
 
 function renderStatus() {
-  animDigits('#p-score', S.pScore);
-  animDigits('#b-score', S.bScore);
+  // 봇 점수 롤 먼저, 완료 후 내 점수 롤 (순차 반영)
+  if (!scoreAnim['#b-score']) animDigits('#b-score', S.bScore); // 엔트리 초기화(첫 렌더 즉시 맞춤)
+  if (!scoreAnim['#p-score']) animDigits('#p-score', S.pScore);
+  const pA = scoreAnim['#p-score'], bA = scoreAnim['#b-score'];
+  const pChanged = pA && pA.cur !== null && pA.cur !== S.pScore;
+  const bChanged = bA && bA.cur !== null && bA.cur !== S.bScore;
+  if (bChanged) animDigits('#b-score', S.bScore, () => { if (pChanged) animDigits('#p-score', S.pScore); });
+  else animDigits('#p-score', S.pScore);
   digits('#p-cap', S.pCap);
   digits('#b-cap', S.bCap);
   const capMod = S.pCap - 60;
@@ -1369,17 +1380,28 @@ function renderStatus() {
 function digits(sel, v) {
   $(sel).innerHTML = String(v).split('').map(d => `<img class="sb-dig" src="숫자/${d}.png" alt="${d}">`).join('');
 }
-// 점수 롤링: 즉시 점프 대신 1씩 단위 증가/감소(띠디딩)
+// 점수 롤링: 즉시 점프 대신 1씩 단위 증가/감소(띠디딩) + 점수별 업/다운 음향
 const scoreAnim = {};
-function animDigits(sel, target) {
-  let a = scoreAnim[sel] || (scoreAnim[sel] = { cur: null, target: target, timer: 0 });
+function animDigits(sel, target, onDone) {
+  let a = scoreAnim[sel] || (scoreAnim[sel] = { cur: null, target: target, timer: 0, step: 0, done: null });
   a.target = target;
+  if (onDone) a.done = onDone;
   if (a.cur === null) { a.cur = target; digits(sel, target); return; }
   if (a.cur === a.target || a.timer) return;
+  const dir = target > a.cur ? 1 : -1;
+  a.step = 0;
   a.timer = setInterval(() => {
-    if (a.cur === a.target) { clearInterval(a.timer); a.timer = 0; return; }
-    a.cur += a.target > a.cur ? 1 : -1;
+    if (a.cur === a.target) {
+      clearInterval(a.timer); a.timer = 0;
+      const d = a.done; a.done = null;
+      if (d) d();
+      return;
+    }
+    a.cur += dir;
+    a.step++;
     digits(sel, a.cur);
+    // 1점마다 업1~업9 / 다운1~다운9, 9 초과분은 9 반복
+    playSfx(`${dir > 0 ? '업' : '다운'}${Math.min(a.step, 9)}`);
   }, 180);
 }
 // 게임 시작 등: 롤링 없이 즉시 맞춤
