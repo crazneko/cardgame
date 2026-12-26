@@ -296,6 +296,20 @@
     35% { transform: translateY(-7px); }
     100% { transform: translateY(0); }
   }
+  /* 매달린 카드: 비트마다 사슬 꼭대기 기준 톡톡침 스웨이 */
+  #cards .slot .hangwrap {
+    display: flex; flex-direction: column; align-items: center;
+    transform-style: preserve-3d;
+  }
+  #cards .slot.hanging .hangwrap { transform-origin: 50% 0%; }
+  #cards .slot.hanging .hangwrap.jolt { animation: hang-sway .5s ease-out; }
+  @keyframes hang-sway {
+    0% { transform: rotate(0deg); }
+    22% { transform: rotate(2.4deg); }
+    48% { transform: rotate(-1.6deg); }
+    74% { transform: rotate(.8deg); }
+    100% { transform: rotate(0deg); }
+  }
 
   @media (max-width: 720px) {
     #status { flex-direction: column; }
@@ -647,7 +661,9 @@ function startBeatSync(bpm) {
     document.body.classList.remove('beat');
     void document.body.offsetWidth;
     document.body.classList.add('beat');
-    document.querySelectorAll('#cards .card').forEach(el => {
+    document.querySelectorAll('#cards .slot').forEach(sl => {
+      // 매달림=행랩퍼 스웨이, 안착=카드 움찔
+      const el = sl.classList.contains('hanging') ? sl.querySelector('.hangwrap') : sl.querySelector('.card');
       el.classList.remove('jolt');
       void el.offsetWidth;
       el.classList.add('jolt');
@@ -1243,7 +1259,10 @@ function renderTable() {
     // 연출 슬롯: 공개=사슬 매달림 / 확정=올라가 섞임 / 이후=테이블 안착
     const slot = document.createElement('div');
     slot.className = 'slot';
-    slot.insertAdjacentHTML('beforeend', '<div class="chain"></div>');
+    // 행랩퍼: 사슬+카드를 묶어 매달림 스웨이(톡톡침 흔들흔들) 회전 단위
+    const hang = document.createElement('div');
+    hang.className = 'hangwrap';
+    hang.insertAdjacentHTML('beforeend', '<div class="chain"></div>');
     // 확정 전=테이블 위에 매달림(부유), 확정 후=안착
     if (S.phase === 'reveal' || S.phase === 'confirm') {
       slot.classList.add('hanging');
@@ -1254,7 +1273,8 @@ function renderTable() {
       if (c.score <= 1) slot.classList.add('vanish-white');
       else if (c.score >= 5) slot.classList.add('vanish-red');
     }
-    slot.appendChild(renderCard(c));
+    hang.appendChild(renderCard(c));
+    slot.appendChild(hang);
     // 슬롯 여백 클릭도 카드로 흡수 (엣지 오클릭 방지)
     slot.onclick = e => {
       if (e.target.closest('.card')) return;
