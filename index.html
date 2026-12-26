@@ -520,7 +520,7 @@ function newRound() {
 
 /* 카드 3장 재추첨 (같은 라운드 유지) */
 function redealCards() {
-  if (S.phase !== 'reveal' && !(S.phase === 'select' && !S.targeting && !S.autoResolveTimer && !S.busy && S.sel.length === 0)) return;
+  if (S.phase !== 'reveal') return; // 확정(셔플) 이후에는 재설정 불가
   S.cards = [0, 1, 2].map(() => {
     const def = pick(CARD_POOL);
     return { uid: ++S.uidSeq, def, score: def.score, faceDown: false, revealed: false, blessed: 0, changed: false, owner: null, torn: false };
@@ -1029,12 +1029,6 @@ function renderTable() {
       note.className = 'note';
       note.textContent = `선택 ${S.sel.length}/${quota} — ${quota - S.sel.length}장 남음 (취소: 선택한 카드 재클릭)`;
       controls.appendChild(note);
-    }
-    if (!S.targeting && !S.autoResolveTimer && !S.busy && S.sel.length === 0) {
-      const re = document.createElement('button');
-      re.textContent = '카드 재설정';
-      re.onclick = redealCards;
-      controls.appendChild(re);
     }
   } else if (S.phase === 'botpick') {
     title.textContent = '🤖 봇 선택';
