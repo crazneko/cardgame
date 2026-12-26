@@ -379,25 +379,39 @@
   #cards .slot.hanging .chain { display: block; }
   #cards .slot.confirming .card { animation: lift-shuffle 1s ease-in-out backwards; }
   #cards .slot:nth-child(2).confirming .card { animation-delay: .08s; }
-  /* 정산 소멸: 저점(≤1)=하얀 빛, 고점(≥5)=빨간 빛 — 공중 부양 후 소멸 */
-  #cards .slot.vanish-white { animation: slot-vanish 1.3s ease-in forwards; }
-  #cards .slot.vanish-red { animation: slot-vanish 1.3s ease-in forwards; }
-  #cards .slot.vanish-white .card { animation: glow-white 1.3s ease-in forwards; }
-  #cards .slot.vanish-red .card { animation: glow-red 1.3s ease-in forwards; }
-  @keyframes slot-vanish {
-    0% { transform: translateY(0); opacity: 1; }
-    25% { transform: translateY(-16px); opacity: 1; }
-    100% { transform: translateY(-200px); opacity: 0; }
+  /* 정산 소멸: 내가 고른 카드만 — 저점(≤1)=하얗게, 고점(≥5)=빨개졌다 섬광으로 폭발 소멸 */
+  #cards .slot.vanish-white .card { animation: vanish-tint-white 1.4s ease-in forwards; }
+  #cards .slot.vanish-red .card { animation: vanish-tint-red 1.4s ease-in forwards; }
+  @keyframes vanish-tint-white {
+    0% { filter: none; opacity: 1; transform: translateY(0) scale(1); }
+    45% { filter: grayscale(1) brightness(2.6); opacity: 1; transform: translateY(-4px) scale(1); }
+    62% { filter: grayscale(1) brightness(3.4); opacity: 1; transform: translateY(-6px) scale(1.08); }
+    78% { filter: grayscale(1) brightness(4); opacity: 0; transform: translateY(-8px) scale(1.22); }
+    100% { filter: grayscale(1) brightness(4); opacity: 0; transform: translateY(-8px) scale(1.25); }
   }
-  @keyframes glow-white {
-    0% { box-shadow: 0 0 0 0 rgba(255,255,255,0); filter: brightness(1); }
-    25% { box-shadow: 0 0 46px 14px rgba(255,255,255,.9); filter: brightness(1.7); }
-    100% { box-shadow: 0 0 70px 24px rgba(255,255,255,0); filter: brightness(2.2); }
+  @keyframes vanish-tint-red {
+    0% { filter: none; opacity: 1; transform: translateY(0) scale(1); }
+    45% { filter: sepia(1) saturate(6) hue-rotate(-45deg) brightness(1.15); opacity: 1; transform: translateY(-4px) scale(1); }
+    62% { filter: sepia(1) saturate(7) hue-rotate(-45deg) brightness(1.45); opacity: 1; transform: translateY(-6px) scale(1.08); }
+    78% { filter: sepia(1) saturate(7) hue-rotate(-45deg) brightness(1.6); opacity: 0; transform: translateY(-8px) scale(1.22); }
+    100% { filter: sepia(1) saturate(7) hue-rotate(-45deg) brightness(1.6); opacity: 0; transform: translateY(-8px) scale(1.25); }
   }
-  @keyframes glow-red {
-    0% { box-shadow: 0 0 0 0 rgba(255,64,64,0); filter: brightness(1); }
-    25% { box-shadow: 0 0 46px 14px rgba(255,64,64,.9); filter: brightness(1.7); }
-    100% { box-shadow: 0 0 70px 24px rgba(255,64,64,0); filter: brightness(2.2); }
+  /* 섬광 폭발: 카드 뒤에서 색 flash가 확장 */
+  #cards .slot.vanish-white::after, #cards .slot.vanish-red::after {
+    content: ''; position: absolute; inset: -40px; border-radius: 50%;
+    pointer-events: none; opacity: 0; transform: scale(.4);
+    animation: flash-burst 1.4s ease-out forwards;
+  }
+  #cards .slot.vanish-white::after {
+    background: radial-gradient(circle, rgba(255,255,255,.95), rgba(255,255,255,0) 70%);
+  }
+  #cards .slot.vanish-red::after {
+    background: radial-gradient(circle, rgba(255,64,64,.95), rgba(255,64,64,0) 70%);
+  }
+  @keyframes flash-burst {
+    0%, 45% { opacity: 0; transform: scale(.4); }
+    62% { opacity: 1; transform: scale(1); }
+    100% { opacity: 0; transform: scale(1.7); }
   }
   /* 고점 소멸 시 화면 가장자리 하얗게 */
   #edgeflash {
@@ -963,8 +977,9 @@ function finishDistribution(dist) {
 
   render();
 
-  // 고점(≥5) 포함 시 화면 가장자리 하얀 플래시
-  if (S.cards.some(c => c.score >= 5)) {
+  // 내 카드가 고점(≥5)일 때 화면 가장자리 하얀 플래시
+  const mine = S.cards.find(c => c.owner === 'me');
+  if (mine && mine.score >= 5) {
     const f = $('#edgeflash');
     f.classList.remove('on');
     void f.offsetWidth;
@@ -1229,8 +1244,8 @@ function renderTable() {
       slot.classList.add('hanging');
       if (S.phase === 'confirm') slot.classList.add('confirming');
     }
-    // 정산: 점수별 소멸 연출 (≤1 하얀 빛 / ≥5 빨간 빛)
-    if (S.phase === 'resolve') {
+    // 정산: 내가 고른 카드만 점수별 소멸 연출 (≤1 하얗게 / ≥5 빨개졌다 섬광)
+    if (S.phase === 'resolve' && c.owner === 'me') {
       if (c.score <= 1) slot.classList.add('vanish-white');
       else if (c.score >= 5) slot.classList.add('vanish-red');
     }
