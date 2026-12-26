@@ -958,7 +958,6 @@ function onCardClick(uid) {
       if (card.revealed) return;
       card.revealed = true;
       consumeHand('체크');
-      S._checkLock = Date.now(); // 더블클릭으로 확인+선택 동시 발생 방지
     } else if (t.item === '악마의 축복') {
       if (card.score <= 0) return;
       const mult = Math.random() < 0.5 ? 2 : 3;
@@ -982,10 +981,12 @@ function onCardClick(uid) {
       showToast(heaven ? '🌈 천국! 카드가 변했습니다!' : '🔥 지옥! 카드가 변했습니다!');
     }
     S.targeting = null;
+    // 타게팅 적용 클릭이 곧바로 카드 선택되지 않게 가드 (체크와 동일 400ms)
+    S._checkLock = Date.now();
     render();
     return;
   }
-  // 체크 확인 직후 400ms: 확인 클릭이 곧바로 선택되지 않게 가드
+  // 타게팅(체크/축복/천국지옥/브레이크스루) 적용 직후 400ms: 같은 클릭의 선택 유입 방지
   if (S._checkLock && Date.now() - S._checkLock < 400) return;
   toggleSelect(card);
 }
