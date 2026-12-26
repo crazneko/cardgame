@@ -682,17 +682,23 @@ function pendTick(now) {
   document.querySelectorAll('#cards .slot.hanging').forEach(slot => {
     const el = slot.querySelector('.hangwrap');
     if (!el) return;
+    // 카드별 편차 파라미터(동조 방지) + micro 노이즈
+    const g = el._g || PEND.g, damp = el._d || PEND.damp;
+    const noise = () => (Math.random() - 0.5) * 0.6 * dt;
     // 좌우(Z) + 앞뒤(X) 2축 진자
     let th = el._th || 0, om = el._om || 0;
-    om += (-PEND.g * Math.sin(th) - PEND.damp * om) * dt;
+    om += (-g * Math.sin(th) - damp * om) * dt + noise();
     th += om * dt;
     let ph = el._ph || 0, om2 = el._om2 || 0;
-    om2 += (-PEND.g * Math.sin(ph) - 4 * om2) * dt; // 앞뒤: 감쇠 낮게 - 오래 흔들려 보임
+    om2 += (-g * Math.sin(ph) - 4 * om2) * dt + noise(); // 앞뒤: 감쇠 낮게 - 오래 흔들려 보임
     ph += om2 * dt;
-    // 비틀림(yaw): 부드러운 spring + 진동 범위 클램프(완전 회전 금지)
+    // 비틀림(yaw): 스웨이에 결합된 목표 + spring + 클램프(완전 회전 금지)
     let yaw = el._yaw || 0, om3 = el._omy || 0;
-    om3 += (-25 * Math.sin(yaw) - 2.5 * om3) * dt;
+    om3 += (-25 * Math.sin(yaw - th * 0.3) - 2.5 * om3) * dt;
     yaw = Math.max(-0.18, Math.min(0.18, yaw + om3 * dt));
+    // θ 이력: 링크 휩 웨이브가 지연 각을 추적
+    const hist = el._hist || (el._hist = []);
+    hist.push(th); if (hist.length > 64) hist.shift();
     el._th = th; el._om = om; el._ph = ph; el._om2 = om2;
     el._yaw = yaw; el._omy = om3;
     el.style.transform = `rotate(${th.toFixed(4)}rad) rotateX(${ph.toFixed(4)}rad) rotateY(${yaw.toFixed(4)}rad)`;
@@ -711,7 +717,9 @@ function pendTick(now) {
         l.style.transform = `rotate(${(th - sum).toFixed(4)}rad)`;
         return;
       }
-      const tgt = th * (k / links.length) * 0.8;
+      const hist = el._hist;
+      const delayed = hist[Math.max(0, hist.length - 1 - k * 3)] || 0; // 링크별 지연 = 휩 웨이브
+      const tgt = delayed * (k / links.length) * 0.8;
       const relTgt = tgt - prevTgt; prevTgt = tgt;
       let psi = l._psi || 0, w = l._w || 0;
       w += (180 * (relTgt - psi) - 12 * w) * dt;
@@ -737,7 +745,15 @@ function pendImpulse() {
     el._om2 = (el._om2 || 0) + imp() * 4; // 앞뒤(X) 가시성
     el._omy = (el._omy || 0) + (Math.random() < 0.5 ? -1 : 1) * (0.5 + Math.random() * 0.4); // 살짝 비틀림
   });
+  // 더블 탭(톡-톡): 2차 임펄스 지연
+  setTimeout(() => {
+    document.querySelectorAll('#cards .slot.hanging .hangwrap').forEach(el => {
+      el._om = (el._om || 0) + imp0();
+      el._om2 = (el._om2 || 0) + imp0() * 3;
+    });
+  }, 90);
 }
+function imp0() { return (Math.random() < 0.5 ? -1 : 1) * (0.4 + Math.random() * 0.3); }
 
 function playBgm(diff) { BGM.src = `음악/${diff}.mp3`; BGM.play().catch(() => {}); startBeatSync(bpmFor(diff)); }
 function stopBgm() { BGM.pause(); stopBeatSync(); }
@@ -1333,6 +1349,8 @@ function renderTable() {
     // 행랩퍼: 사슬+카드를 묶어 매달림 스웨이(톡톡침 흔들흔들) 회전 단위
     const hang = document.createElement('div');
     hang.className = 'hangwrap';
+    hang._g = PEND.g * (0.85 + Math.random() * 0.3); // 카드별 편차
+    hang._d = PEND.damp * (0.8 + Math.random() * 0.4);
     const chainEl = document.createElement('div');
     chainEl.className = 'chain';
     hang.appendChild(chainEl);
