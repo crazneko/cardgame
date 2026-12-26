@@ -1294,8 +1294,15 @@ function gameOver(win) {
   S.phase = 'over';
   stopBgm();
   render();
-  // 승리: 즉시 넘어가지 않고 끝.mp3 + 라운드 되돌아보기
-  if (win) { playSfx('끝'); showReviewModal(); return; }
+  // 승리: 점수 반영 완료 후 음악 정지 -> 1.5초 뒤 끝.mp3 + 라운드 되돌아보기
+  if (win) {
+    setTimeout(() => {
+      if (!S || S.phase !== 'over') return; // 중도 이탈 가드
+      playSfx('끝');
+      showReviewModal();
+    }, 1500);
+    return;
+  }
   const box = $('#modal-box');
   box.innerHTML = `
     <div id="modal-result">
