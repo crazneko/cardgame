@@ -801,6 +801,7 @@ function makeItem(name) {
 function startGame(diff, carryHand) {
   const prevIid = S ? S.iidSeq : 0;
   S = newState(diff);
+  scoreSnap();
   if (carryHand) { S.hand = carryHand; S.iidSeq = prevIid; } // 난이도 넘어갈 때 아이템 유지
   $('#screen-menu').classList.add('hidden');
   $('#screen-game').classList.remove('hidden');
@@ -1288,8 +1289,8 @@ function render() {
 }
 
 function renderStatus() {
-  digits('#p-score', S.pScore);
-  digits('#b-score', S.bScore);
+  animDigits('#p-score', S.pScore);
+  animDigits('#b-score', S.bScore);
   digits('#p-cap', S.pCap);
   digits('#b-cap', S.bCap);
   const capMod = S.pCap - 60;
@@ -1307,6 +1308,27 @@ function renderStatus() {
 // 숫자 이미지(숫자/{d}.png)로 점수 표시
 function digits(sel, v) {
   $(sel).innerHTML = String(v).split('').map(d => `<img class="sb-dig" src="숫자/${d}.png" alt="${d}">`).join('');
+}
+// 점수 롤링: 즉시 점프 대신 1씩 단위 증가/감소(띠디딩)
+const scoreAnim = {};
+function animDigits(sel, target) {
+  let a = scoreAnim[sel] || (scoreAnim[sel] = { cur: null, target: target, timer: 0 });
+  a.target = target;
+  if (a.cur === null) { a.cur = target; digits(sel, target); return; }
+  if (a.cur === a.target || a.timer) return;
+  a.timer = setInterval(() => {
+    if (a.cur === a.target) { clearInterval(a.timer); a.timer = 0; return; }
+    a.cur += a.target > a.cur ? 1 : -1;
+    digits(sel, a.cur);
+  }, 45);
+}
+// 게임 시작 등: 롤링 없이 즉시 맞춤
+function scoreSnap() {
+  for (const k in scoreAnim) {
+    const a = scoreAnim[k];
+    if (a.timer) { clearInterval(a.timer); a.timer = 0; }
+    a.cur = null;
+  }
 }
 
 function gauge(sel, score, cap) {
