@@ -298,9 +298,11 @@
   }
   /* 매달린 카드: 비트마다 사슬 꼭대기 기준 톡톡침 스웨이 */
   #cards .slot .hangwrap {
+    position: relative;
     display: flex; flex-direction: column; align-items: center;
     transform-style: preserve-3d;
   }
+  #cards .slot.hanging .hangwrap .card { margin-top: 86px; } /* 체인 끝(112) - 오버랩 26 */
   #cards .slot.hanging .hangwrap { transform-origin: 50% 0%; }
 
   @media (max-width: 720px) {
@@ -373,7 +375,11 @@
   }
   #cards .slot { position: relative; display: flex; flex-direction: column; align-items: center; padding: 8px; }
   /* 사슬: 8개 링크 중첩 회전 - 링크별 래그 스프링으로 구부러짐(채찍감) */
-  #cards .slot .chain { width: 8px; height: 112px; margin-bottom: -10px; z-index: 4; }
+  /* 체인: 행랩퍼 상단 absolute 고정 - 끝 링크가 카드 상단 26px 오버랩으로 연결 */
+  #cards .slot .chain {
+    position: absolute; top: 0; left: 50%; margin-left: -4px;
+    width: 8px; height: 112px; z-index: 5; display: none;
+  }
   #cards .slot .chain .link {
     /* 14px = 스트라이프 주기 배수: 링크 경계에서 줄무늬 페이즈가 끊기지 않음 */
     position: relative; width: 8px; height: 14px; transform-origin: 50% 0;
@@ -387,7 +393,6 @@
     transform-origin: 50% 100%;
     transition: transform .9s cubic-bezier(.4, 0, .2, 1);
   }
-  #cards .slot .chain { display: none; }
   #cards .slot.hanging .chain { display: block; }
   #cards .slot.confirming .card { animation: lift-shuffle 1s ease-in-out backwards; }
   #cards .slot:nth-child(2).confirming .card { animation-delay: .08s; }
@@ -677,11 +682,15 @@ function pendTick(now) {
   document.querySelectorAll('#cards .slot.hanging').forEach(slot => {
     const el = slot.querySelector('.hangwrap');
     if (!el) return;
+    // 좌우(Z) + 앞뒤(X) 2축 진자
     let th = el._th || 0, om = el._om || 0;
     om += (-PEND.g * Math.sin(th) - PEND.damp * om) * dt;
     th += om * dt;
-    el._th = th; el._om = om;
-    el.style.transform = `rotate(${th.toFixed(4)}rad)`;
+    let ph = el._ph || 0, om2 = el._om2 || 0;
+    om2 += (-PEND.g * Math.sin(ph) - PEND.damp * om2) * dt;
+    ph += om2 * dt;
+    el._th = th; el._om = om; el._ph = ph; el._om2 = om2;
+    el.style.transform = `rotate(${th.toFixed(4)}rad) rotateX(${ph.toFixed(4)}rad)`;
     // 사슬 링크: 위(고정)~아래(θ) 사이 보간 목표각으로 래그 스프링 -> 구부러짐
     const chain = slot.querySelector('.chain');
     if (!chain) return;
@@ -710,7 +719,9 @@ function pendStop() {
 }
 function pendImpulse() {
   document.querySelectorAll('#cards .slot.hanging .hangwrap').forEach(el => {
-    el._om = (el._om || 0) + (Math.random() < 0.5 ? -1 : 1) * (0.7 + Math.random() * 0.5);
+    const imp = () => (Math.random() < 0.5 ? -1 : 1) * (0.7 + Math.random() * 0.5);
+    el._om = (el._om || 0) + imp();
+    el._om2 = (el._om2 || 0) + imp();
   });
 }
 
