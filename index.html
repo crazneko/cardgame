@@ -818,6 +818,7 @@ function onCardClick(uid) {
       if (card.revealed) return;
       card.revealed = true;
       consumeHand('체크');
+      S._checkLock = Date.now(); // 더블클릭으로 확인+선택 동시 발생 방지
     } else if (t.item === '악마의 축복') {
       if (card.score <= 0) return;
       const mult = Math.random() < 0.5 ? 2 : 3;
@@ -840,6 +841,8 @@ function onCardClick(uid) {
     render();
     return;
   }
+  // 체크 확인 직후 400ms: 확인 클릭이 곧바로 선택되지 않게 가드
+  if (S._checkLock && Date.now() - S._checkLock < 400) return;
   toggleSelect(card);
 }
 
