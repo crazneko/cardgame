@@ -782,6 +782,9 @@ function pendImpulse() {
 function imp0() { return (Math.random() < 0.5 ? -1 : 1) * (0.4 + Math.random() * 0.3); }
 
 function playBgm(diff) { BGM.src = `음악/${diff}.mp3`; BGM.play().catch(() => {}); startBeatSync(bpmFor(diff)); }
+
+/* 효과음: 단발 재생(실패 무시) */
+function playSfx(name) { const a = new Audio(`효과음/${name}.mp3`); a.play().catch(() => {}); }
 function stopBgm() { BGM.pause(); stopBeatSync(); }
 
 function makeItem(name) {
@@ -1177,6 +1180,8 @@ function finishDistribution(dist) {
     f.classList.remove('on');
     void f.offsetWidth;
     f.classList.add('on');
+    // 하얀 플래시와 동시: 치잉 음향(점수 5/9)
+    if (mine.score === 5 || mine.score === 9) playSfx('치잉');
   }
 
   // 아이템 지급 큐 (비동기: 12장 초과 시 교체 모달 대기)
