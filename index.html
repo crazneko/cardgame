@@ -383,6 +383,33 @@
   #cards .slot.hanging .chain { display: block; }
   #cards .slot.confirming .card { animation: lift-shuffle 1s ease-in-out backwards; }
   #cards .slot:nth-child(2).confirming .card { animation-delay: .08s; }
+  /* 정산 소멸: 저점(≤1)=하얀 빛, 고점(≥5)=빨간 빛 — 공중 부양 후 소멸 */
+  #cards .slot.vanish-white { animation: slot-vanish 1.3s ease-in forwards; }
+  #cards .slot.vanish-red { animation: slot-vanish 1.3s ease-in forwards; }
+  #cards .slot.vanish-white .card { animation: glow-white 1.3s ease-in forwards; }
+  #cards .slot.vanish-red .card { animation: glow-red 1.3s ease-in forwards; }
+  @keyframes slot-vanish {
+    0% { transform: translateY(0); opacity: 1; }
+    25% { transform: translateY(-16px); opacity: 1; }
+    100% { transform: translateY(-200px); opacity: 0; }
+  }
+  @keyframes glow-white {
+    0% { box-shadow: 0 0 0 0 rgba(255,255,255,0); filter: brightness(1); }
+    25% { box-shadow: 0 0 46px 14px rgba(255,255,255,.9); filter: brightness(1.7); }
+    100% { box-shadow: 0 0 70px 24px rgba(255,255,255,0); filter: brightness(2.2); }
+  }
+  @keyframes glow-red {
+    0% { box-shadow: 0 0 0 0 rgba(255,64,64,0); filter: brightness(1); }
+    25% { box-shadow: 0 0 46px 14px rgba(255,64,64,.9); filter: brightness(1.7); }
+    100% { box-shadow: 0 0 70px 24px rgba(255,64,64,0); filter: brightness(2.2); }
+  }
+  /* 고점 소멸 시 화면 가장자리 하얗게 */
+  #edgeflash {
+    position: fixed; inset: 0; pointer-events: none; z-index: 80; opacity: 0;
+    background: radial-gradient(ellipse at center, rgba(255,255,255,0) 45%, rgba(255,255,255,.95) 100%);
+  }
+  #edgeflash.on { animation: edgeflash .55s ease-out; }
+  @keyframes edgeflash { 0% { opacity: 0; } 20% { opacity: 1; } 100% { opacity: 0; } }
   #cards .slot:nth-child(3).confirming .card { animation-delay: .16s; }
   @keyframes lift-shuffle {
     0% { transform: translateY(0) rotate(0deg); }
@@ -491,6 +518,7 @@
   <div id="dbg-hint">item &lt;이름&gt; · score ±N · bscore ±N · help — 종료: Esc</div>
 </div>
 
+  <div id="edgeflash"></div>
 <script>
 'use strict';
 /* =========================================================
@@ -930,6 +958,14 @@ function finishDistribution(dist) {
 
   render();
 
+  // 고점(≥5) 포함 시 화면 가장자리 하얀 플래시
+  if (S.cards.some(c => c.score >= 5)) {
+    const f = $('#edgeflash');
+    f.classList.remove('on');
+    void f.offsetWidth;
+    f.classList.add('on');
+  }
+
   // 아이템 지급 큐 (비동기: 12장 초과 시 교체 모달 대기)
   (async () => {
     S.busy = true;
@@ -1187,6 +1223,11 @@ function renderTable() {
     if (S.phase === 'reveal' || S.phase === 'confirm') {
       slot.classList.add('hanging');
       if (S.phase === 'confirm') slot.classList.add('confirming');
+    }
+    // 정산: 점수별 소멸 연출 (≤1 하얀 빛 / ≥5 빨간 빛)
+    if (S.phase === 'resolve') {
+      if (c.score <= 1) slot.classList.add('vanish-white');
+      else if (c.score >= 5) slot.classList.add('vanish-red');
     }
     slot.appendChild(renderCard(c));
     wrap.appendChild(slot);
