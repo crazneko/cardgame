@@ -394,6 +394,29 @@
     transition: transform .9s cubic-bezier(.4, 0, .2, 1);
   }
   #cards .slot.hanging .chain { display: block; }
+  /* 호버 플립 점수판: 뒷면(?) -> 뒤집히며 카드 이름 */
+  .peek { display: none; }
+  #cards .slot.hanging:not(.confirming) .peek {
+    display: flex; position: absolute; inset: 0; z-index: 6; pointer-events: none;
+    align-items: center; justify-content: center; perspective: 600px;
+    opacity: 0; transition: opacity .15s;
+  }
+  #cards .slot.hanging:not(.confirming).peeking .peek { opacity: 1; }
+  .peek-in {
+    position: relative; width: 230px; height: 66px;
+    transform-style: preserve-3d; transition: transform .45s cubic-bezier(.3, .7, .3, 1);
+  }
+  #cards .slot.hanging:not(.confirming).peeking .peek-in { transform: rotateY(180deg); }
+  .peek-back, .peek-front {
+    position: absolute; inset: 0; backface-visibility: hidden;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 10px; font-weight: 800;
+  }
+  .peek-back { background: #232838; border: 2px solid var(--border); color: var(--muted); font-size: 26px; }
+  .peek-front {
+    background: #101425; border: 2px solid var(--gold); color: var(--gold);
+    font-size: 21px; transform: rotateY(180deg);
+  }
   #cards .slot.confirming .card { animation: lift-shuffle 1s ease-in-out backwards; }
   #cards .slot:nth-child(2).confirming .card { animation-delay: .08s; }
   /* 정산 소멸: 내가 고른 카드만 — 저점(≤1)=하얗게, 고점(≥5)=빨개졌다 섬광으로 폭발 소멸 */
@@ -683,18 +706,18 @@ function pendTick(now) {
     const el = slot.querySelector('.hangwrap');
     if (!el) return;
     // 카드별 편차 파라미터(동조 방지) + micro 노이즈
-    const g = el._g || PEND.g, damp = el._d || PEND.damp;
+    const g = el._g || PEND.g, damp = (el._d || PEND.damp) * (el._calm ? 6 : 1);
     const noise = () => (Math.random() - 0.5) * 0.6 * dt;
     // 좌우(Z) + 앞뒤(X) 2축 진자
     let th = el._th || 0, om = el._om || 0;
     om += (-g * Math.sin(th) - damp * om) * dt + noise();
     th += om * dt;
     let ph = el._ph || 0, om2 = el._om2 || 0;
-    om2 += (-g * Math.sin(ph) - 4 * om2) * dt + noise(); // 앞뒤: 감쇠 낮게 - 오래 흔들려 보임
+    om2 += (-g * Math.sin(ph) - 4 * (el._calm ? 6 : 1) * om2) * dt + noise(); // 앞뒤: 감쇠 낮게 - 오래 흔들려 보임
     ph += om2 * dt;
     // 비틀림(yaw): 스웨이에 결합된 목표 + spring + 클램프(완전 회전 금지)
     let yaw = el._yaw || 0, om3 = el._omy || 0;
-    om3 += (-25 * Math.sin(yaw - th * 0.3) - 2.5 * om3) * dt;
+    om3 += (-25 * Math.sin(yaw - th * 0.3) - 2.5 * (el._calm ? 6 : 1) * om3) * dt;
     yaw = Math.max(-0.18, Math.min(0.18, yaw + om3 * dt));
     // θ 이력: 링크 휩 웨이브가 지연 각을 추적
     const hist = el._hist || (el._hist = []);
@@ -1351,6 +1374,9 @@ function renderTable() {
     hang.className = 'hangwrap';
     hang._g = PEND.g * (0.85 + Math.random() * 0.3); // 카드별 편차
     hang._d = PEND.damp * (0.8 + Math.random() * 0.4);
+    // 호버 중엔 감쇠 증대(짐) + 플립 점수판 표시 - 3D 기울림으로 CSS :hover가 불안정해 JS 트리거
+    slot.addEventListener('mouseenter', () => { hang._calm = 1; slot.classList.add('peeking'); });
+    slot.addEventListener('mouseleave', () => { hang._calm = 0; slot.classList.remove('peeking'); });
     const chainEl = document.createElement('div');
     chainEl.className = 'chain';
     hang.appendChild(chainEl);
@@ -1450,6 +1476,8 @@ function renderCard(c) {
   if (!modified) scrim.style.display = 'none';
   art.onerror = () => { art.remove(); scrim.style.display = ''; };
   div.appendChild(scrim);
+  // 호버 플립 점수판(이름) - 확정 전 매달림 동안만
+  div.insertAdjacentHTML('beforeend', `<div class="peek"><div class="peek-in"><div class="peek-back">?</div><div class="peek-front">${c.def.name}</div></div></div>`);
 
   // 선택 표시는 busy 중에도 유지, 클릭 가능 여부는 busy와 분리
   if (S.phase === 'select' && S.sel.includes(c.uid)) div.classList.add('selected');
