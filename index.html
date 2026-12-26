@@ -876,6 +876,9 @@ function enterLobby(L) { S.phase = 'lobby'; S.lobbyIdx = L; playLobbyMusic(L); r
 function enterPrep() { S.phase = 'prep'; playTrack('라운드 준비'); render(); }
 function startRound() {
   if (S.diff === 12) { enterReview(); return; }
+  // 다음 라운드: 점수 초기화
+  S.pScore = 0; S.bScore = 0;
+  scoreSnap();
   playBgm(S.diff);
   newRound();
 }
