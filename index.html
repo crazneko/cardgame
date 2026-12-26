@@ -372,11 +372,15 @@
     box-shadow: 0 0 0 2px rgba(108,140,255,.35), 0 4px 10px rgba(0,0,0,.5);
   }
   #cards .slot { position: relative; display: flex; flex-direction: column; align-items: center; padding: 8px; }
-  #cards .slot .chain {
-    width: 8px; height: 110px; margin-bottom: -10px; z-index: 4;
+  /* 사슬: 8개 링크 중첩 회전 - 링크별 래그 스프링으로 구부러짐(채찍감) */
+  #cards .slot .chain { width: 8px; height: 112px; margin-bottom: -10px; z-index: 4; }
+  #cards .slot .chain .link {
+    /* 14px = 스트라이프 주기 배수: 링크 경계에서 줄무늬 페이즈가 끊기지 않음 */
+    position: relative; width: 8px; height: 14px; transform-origin: 50% 0;
     background: repeating-linear-gradient(180deg, #97a0b8 0 7px, #2c3242 7px 14px);
     border-radius: 4px; box-shadow: 0 0 6px rgba(0,0,0,.6);
   }
+  #cards .slot .chain .link > .link { position: absolute; top: 100%; left: 0; }
   /* 매달림(확정 전): 눕히지 않고 사슬 아래에 세워 노출 (하단 변 기준 수직) */
   #cards .slot.hanging {
     transform: translateY(150px) rotateX(-90deg);
@@ -384,7 +388,7 @@
     transition: transform .9s cubic-bezier(.4, 0, .2, 1);
   }
   #cards .slot .chain { display: none; }
-  #cards .slot.hanging .chain { display: block; transform: none; }
+  #cards .slot.hanging .chain { display: block; }
   #cards .slot.confirming .card { animation: lift-shuffle 1s ease-in-out backwards; }
   #cards .slot:nth-child(2).confirming .card { animation-delay: .08s; }
   /* 정산 소멸: 내가 고른 카드만 — 저점(≤1)=하얗게, 고점(≥5)=빨개졌다 섬광으로 폭발 소멸 */
@@ -670,12 +674,29 @@ let pendRAF = null, pendPrev = 0;
 function pendTick(now) {
   const dt = Math.min(0.033, (now - pendPrev) / 1000);
   pendPrev = now;
-  document.querySelectorAll('#cards .slot.hanging .hangwrap').forEach(el => {
+  document.querySelectorAll('#cards .slot.hanging').forEach(slot => {
+    const el = slot.querySelector('.hangwrap');
+    if (!el) return;
     let th = el._th || 0, om = el._om || 0;
     om += (-PEND.g * Math.sin(th) - PEND.damp * om) * dt;
     th += om * dt;
     el._th = th; el._om = om;
     el.style.transform = `rotate(${th.toFixed(4)}rad)`;
+    // 사슬 링크: 위(고정)~아래(θ) 사이 보간 목표각으로 래그 스프링 -> 구부러짐
+    const chain = slot.querySelector('.chain');
+    if (!chain) return;
+    const links = [];
+    (function walk(n, d) {
+      n.querySelectorAll(':scope > .link').forEach(l => { links.push([l, d]); walk(l, d + 1); });
+    })(chain, 1);
+    links.forEach(([l, k]) => {
+      const tgt = -th * (k / (links.length + 1)) * 0.6;
+      let psi = l._psi || 0, w = l._w || 0;
+      w += (180 * (tgt - psi) - 12 * w) * dt;
+      psi += w * dt;
+      l._psi = psi; l._w = w;
+      l.style.transform = `rotate(${psi.toFixed(4)}rad)`;
+    });
   });
   pendRAF = requestAnimationFrame(pendTick);
 }
@@ -1287,7 +1308,16 @@ function renderTable() {
     // 행랩퍼: 사슬+카드를 묶어 매달림 스웨이(톡톡침 흔들흔들) 회전 단위
     const hang = document.createElement('div');
     hang.className = 'hangwrap';
-    hang.insertAdjacentHTML('beforeend', '<div class="chain"></div>');
+    const chainEl = document.createElement('div');
+    chainEl.className = 'chain';
+    hang.appendChild(chainEl);
+    let linkParent = chainEl;
+    for (let k = 0; k < 8; k++) {
+      const link = document.createElement('div');
+      link.className = 'link';
+      linkParent.appendChild(link);
+      linkParent = link;
+    }
     // 확정 전=테이블 위에 매달림(부유), 확정 후=안착
     if (S.phase === 'reveal' || S.phase === 'confirm') {
       slot.classList.add('hanging');
