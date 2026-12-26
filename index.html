@@ -601,7 +601,7 @@ const ITEM_DEFS = {
   '체크':         { need: 1,  desc: '뒷면 카드 1장의 정보(이름·점수)를 확인합니다.' },
   '투 핸드':      { need: 2,  desc: '이번 라운드에 카드를 2장 선택합니다.\n(봇은 남은 1장만 획득)' },
   '쿨다운':       { need: 2,  desc: '내 현재 점수 -8, 내 점수 상한 -3.' },
-  '악마의 축복':   { need: 10, desc: '카드 1장의 점수가 2~3배 랜덤으로 상승합니다.\n(점수가 0 이하인 카드는 불가)' },
+  '악마의 축복':   { need: 10, desc: '카드 1장의 점수가 2~3배 랜덤으로 상승합니다.\n한 카드에 여러 번 사용 가능 (최대 99점)\n(점수가 0 이하/99점 카드는 불가)' },
   '착란의 종':     { need: 10, desc: '내가 먼저 1장 선택 → 50% 성공: 봇이 남은 2장 모두 획득\n50% 실패: 봇이 1장만 획득(나머지 1장 폐기)\n사용 즉시 카드 선택 화면으로 이동' },
   '브레이크스루':  { need: 2,  desc: '찢을 카드 1장을 선택해 찢습니다(선택 스킵).\n봇이 남은 2장 중 1장을 가져가고 내가 나머지 1장을 받습니다.\n50% 확률로 체크 1장 획득.' },
   '도핑':         { need: 1,  desc: '이번 턴에 내가 가져간 카드 수만큼\n악마의 간을 획득합니다.' },
@@ -967,13 +967,13 @@ function onCardClick(uid) {
       card.revealed = true;
       consumeHand('체크');
     } else if (t.item === '악마의 축복') {
-      if (card.score <= 0) return;
+      if (card.score <= 0 || card.score >= 99) return; // 중복 누적 허용, 최대 99점
       const mult = Math.random() < 0.5 ? 2 : 3;
-      card.blessed = mult;
-      card.score = card.def.score * mult;
+      card.score = Math.min(99, card.score * mult);
+      card.blessed = Math.round(card.score / card.def.score); // 누적 배수(배지 표시용)
       consumeHand('악마의 축복');
       card.revealed = true; // 사용 즉시 공개 (증가된 점수 확인)
-      showToast(`😈 악마의 축복! [${card.def.name}] → ${card.score}점 (${mult}배)!`);
+      showToast(`😈 악마의 축복! [${card.def.name}] → ${card.score}점 (×${card.blessed})!`);
     } else if (t.item === '브레이크스루') {
       if (card.torn) return;
       consumeHand('브레이크스루');
