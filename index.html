@@ -375,13 +375,12 @@
     background: repeating-linear-gradient(180deg, #97a0b8 0 7px, #2c3242 7px 14px);
     border-radius: 4px; box-shadow: 0 0 6px rgba(0,0,0,.6);
   }
-  #cards .slot.standing {
-    transform: rotateX(calc(var(--wx, 26deg) * -1));
-    transform-origin: 50% 100%;
+  #cards .slot.hanging {
+    transform: translateZ(150px);
     transition: transform .9s cubic-bezier(.4, 0, .2, 1);
   }
   #cards .slot .chain { display: none; }
-  #cards .slot.standing .chain { display: block; }
+  #cards .slot.hanging .chain { display: block; }
   #cards .slot.confirming .card { animation: lift-shuffle 1s ease-in-out backwards; }
   #cards .slot:nth-child(2).confirming .card { animation-delay: .08s; }
   #cards .slot:nth-child(3).confirming .card { animation-delay: .16s; }
@@ -1171,10 +1170,10 @@ function renderTable() {
     desc.textContent = '';
   }
 
-  // 뷰 전환: 공개=정면, 확정 이후=상향 근접
+  // 뷰 전환: 매달림(확정 전)=상향 근접, 안착(확정 후)=정면
   const sceneEl = $('#scene');
-  sceneEl.classList.toggle('view-hang', S.phase === 'reveal');
-  sceneEl.classList.toggle('view-top', S.phase !== 'reveal');
+  sceneEl.classList.toggle('view-top', S.phase === 'reveal');
+  sceneEl.classList.toggle('view-hang', S.phase !== 'reveal');
 
   // 카드 렌더
   const wrap = $('#cards');
@@ -1184,9 +1183,9 @@ function renderTable() {
     const slot = document.createElement('div');
     slot.className = 'slot';
     slot.insertAdjacentHTML('beforeend', '<div class="chain"></div>');
-    // 확정 전=누운 채, 확정 후=선 채(사슬) — 세로 빌보드로 카메라 정면 보상
-    if (S.phase !== 'reveal') {
-      slot.classList.add('standing');
+    // 확정 전=테이블 위에 매달림(부유), 확정 후=안착
+    if (S.phase === 'reveal' || S.phase === 'confirm') {
+      slot.classList.add('hanging');
       if (S.phase === 'confirm') slot.classList.add('confirming');
     }
     slot.appendChild(renderCard(c));
