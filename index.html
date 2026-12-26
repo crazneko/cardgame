@@ -1380,14 +1380,14 @@ $('#btn-restart').addEventListener('click', () => {
 });
 buildMenu();
 
-/* 3D 히트테스트 공백 보완: 카드 박스+12px 내 클릭은 해당 카드로 흡수 */
+/* 3D 히트테스트 공백 보완: 카드 박스+24px 내 클릭은 해당 카드로 흡수 (코너/모서리 오클릭 방지) */
 document.addEventListener('click', e => {
   if (!S || S.phase !== 'select' || S.busy) return;
   if (e.target.closest('.card, #hud, button, #side, #hand-area')) return;
   for (const cd of document.querySelectorAll('#cards .card')) {
     const r = cd.getBoundingClientRect();
-    if (e.clientX >= r.x - 12 && e.clientX <= r.right + 12 &&
-        e.clientY >= r.y - 12 && e.clientY <= r.bottom + 12) {
+    if (e.clientX >= r.x - 24 && e.clientX <= r.right + 24 &&
+        e.clientY >= r.y - 24 && e.clientY <= r.bottom + 24) {
       onCardClick(+cd.dataset.uid);
       return;
     }
