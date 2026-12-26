@@ -334,6 +334,8 @@
   .card.clickable:hover {
     transform: translateY(var(--lift, -8px)) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
   }
+  /* 클릭 히트 영역 확대 (엣지 오클릭 방지) */
+  .card::before { content: ''; position: absolute; inset: -12px; }
   .card.selected {
     transform: translateY(var(--lift, -6px)) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
   }
@@ -369,7 +371,7 @@
     background: radial-gradient(circle at 35% 30%, #4a5578, #2a3048);
     box-shadow: 0 0 0 2px rgba(108,140,255,.35), 0 4px 10px rgba(0,0,0,.5);
   }
-  #cards .slot { display: flex; flex-direction: column; align-items: center; }
+  #cards .slot { display: flex; flex-direction: column; align-items: center; padding: 8px; }
   #cards .slot .chain {
     width: 8px; height: 110px; margin-bottom: -10px; z-index: 4;
     background: repeating-linear-gradient(180deg, #97a0b8 0 7px, #2c3242 7px 14px);
@@ -706,6 +708,7 @@ function onConfirm() {
     S.phase = 'select'; // 확정 → 즉시 카드 선택 (아이템은 선택 단계에서 사용)
     S.busy = false;
     render();
+    if (S._bufUid) { const u = S._bufUid; S._bufUid = null; onCardClick(u); }
   }, 1200);
 }
 
@@ -787,7 +790,11 @@ function cancelTargeting() {
 
 /* 카드 클릭: 선택 단계 or 타게팅 */
 function onCardClick(uid) {
-  if (S.busy) return;
+  if (S.busy) {
+    // 확정 셔플 중 클릭은 버퍼링 → 선택 단계 시작 시 적용
+    if (S.phase === 'confirm') S._bufUid = uid;
+    return;
+  }
   const card = S.cards.find(c => c.uid === uid);
   if (!card) return;
 
@@ -1230,6 +1237,12 @@ function renderTable() {
       else if (c.score >= 5) slot.classList.add('vanish-red');
     }
     slot.appendChild(renderCard(c));
+    // 슬롯 여백 클릭도 카드로 흡수 (엣지 오클릭 방지)
+    slot.onclick = e => {
+      if (e.target.closest('.card')) return;
+      const cdEl = slot.querySelector('.card');
+      if (cdEl && cdEl.onclick) cdEl.onclick();
+    };
     wrap.appendChild(slot);
   }
 }
@@ -1237,6 +1250,7 @@ function renderTable() {
 function renderCard(c) {
   const div = document.createElement('div');
   div.className = 'card';
+  div.dataset.uid = c.uid;
 
   const showFace = !c.faceDown || c.revealed || c.owner;
   // 연출: 앞면으로 전환된 카드는 flip-in (로직 상태 불변)
@@ -1271,6 +1285,8 @@ function renderCard(c) {
         div.onclick = () => onCardClick(c.uid);
       }
     }
+    // 셔플 중 클릭은 버퍼로 (onCardClick이 absorb)
+    if (S.phase === 'confirm') div.onclick = () => onCardClick(c.uid);
     return div;
   }
 
@@ -1306,6 +1322,7 @@ function renderCard(c) {
     div.classList.add('clickable');
     div.onclick = () => onCardClick(c.uid);
   }
+  if (S.phase === 'confirm') div.onclick = () => onCardClick(c.uid);
   return div;
 }
 
@@ -1369,6 +1386,20 @@ $('#btn-restart').addEventListener('click', () => {
   if (confirm('게임을 재시작하고 메뉴로 돌아갈까요?')) backToMenu();
 });
 buildMenu();
+
+/* 3D 히트테스트 공백 보완: 카드 박스+12px 내 클릭은 해당 카드로 흡수 */
+document.addEventListener('click', e => {
+  if (!S || S.phase !== 'select' || S.busy) return;
+  if (e.target.closest('.card, #hud, button, #side, #hand-area')) return;
+  for (const cd of document.querySelectorAll('#cards .card')) {
+    const r = cd.getBoundingClientRect();
+    if (e.clientX >= r.x - 12 && e.clientX <= r.right + 12 &&
+        e.clientY >= r.y - 12 && e.clientY <= r.bottom + 12) {
+      onCardClick(+cd.dataset.uid);
+      return;
+    }
+  }
+}, true);
 
 /* ===== 3D 궤도 회전 (연출 전용): 테이블 빈 영역 드래그 ===== */
 const ORBIT = { wx: 26, wy: 0 };
