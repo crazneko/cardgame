@@ -83,27 +83,32 @@
   #vol-wrap .vol-btn { padding: 6px 10px; font-size: 16px; }
   #vol-slider { width: 96px; accent-color: var(--accent); }
 
-  /* ===== 점수 상태 ===== */
-  #status { display: flex; gap: 14px; margin-bottom: 16px; }
-  .stat {
-    flex: 1; background: var(--panel); border: 1px solid var(--border);
-    border-radius: 12px; padding: 12px 16px;
+  /* ===== 점수 상태: 세로형 점수판(봇 | 나) + 세로 게이지 ===== */
+  #status {
+    display: flex; margin-bottom: 16px;
+    background: #0d1018; border: 2px solid var(--border); border-radius: 6px;
   }
-  .stat .who { font-size: 13px; color: var(--muted); margin-bottom: 2px; }
-  .stat .score-line { display: flex; align-items: baseline; gap: 8px; }
-  .stat .score { font-size: 36px; font-weight: 900; }
-  .stat .cap { font-size: 13px; color: var(--muted); }
-  .stat .cap .cap-mod { color: var(--purple); font-weight: 700; }
-  .gauge {
-    margin-top: 8px; height: 12px; background: #12141c;
-    border-radius: 6px; overflow: hidden; border: 1px solid var(--border);
+  .sb-col { flex: 1; display: flex; align-items: stretch; min-width: 0; }
+  .sb-col + .sb-col { border-left: 2px solid var(--border); }
+  .sb-mid { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 10px 6px 8px; }
+  .sb-who { font-size: 19px; font-weight: 800; margin-bottom: 6px; }
+  .sb-frac { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+  .sb-num { display: flex; gap: 2px; min-height: 34px; align-items: center; }
+  .sb-dig { height: 34px; }
+  .sb-line { width: 64px; height: 3px; background: var(--fg); border-radius: 2px; }
+  .sb-capmod { font-size: 11px; color: var(--purple); font-weight: 700; }
+  .sb-capmod:empty { display: none; }
+  .sb-bar {
+    width: 14px; margin: 10px 6px; background: #12141c;
+    border: 1px solid var(--border); border-radius: 3px; overflow: hidden;
+    display: flex; align-items: flex-end;
   }
-  .gauge .fill { height: 100%; width: 0%; transition: width .4s, background .4s; border-radius: 6px; }
+  .sb-bar .fill { width: 100%; height: 0%; transition: height .4s, background .4s; }
   .fill.safe { background: var(--green); }
   .fill.warn { background: var(--gold); }
   .fill.danger { background: var(--red); }
-  .stat .hint { margin-top: 6px; font-size: 11px; color: var(--muted); min-height: 14px; }
-  .stat.bust .hint { color: var(--red); font-weight: 700; }
+  .sb-col .hint { margin-top: 6px; font-size: 11px; color: var(--muted); min-height: 14px; text-align: center; }
+  .sb-col.bust .hint { color: var(--red); font-weight: 700; }
 
   /* ===== 테이블/카드 ===== */
   #mid { display: flex; gap: 16px; align-items: stretch; }
@@ -355,7 +360,7 @@
 
   /* ===== 장면 연출: 사슬 매달림 / 확정 셔플 / 봇 좌석 / 우측 컬럼 ===== */
   #side { display: flex; flex-direction: column; gap: 16px; width: 280px; flex-shrink: 0; }
-  #status { flex-direction: column; margin-bottom: 0; }
+  #status { margin-bottom: 0; }
   #hand-area { width: auto; }
   #bot-seat {
     position: absolute; top: 10px; left: 50%;
@@ -524,23 +529,30 @@
       <div id="status-in">
       <div id="status-back">?</div>
       <div id="status">
-        <div class="stat" id="stat-player">
-          <div class="who">🙋 플레이어</div>
-          <div class="score-line">
-            <span class="score" id="p-score">0</span>
-            <span class="cap">/ 상한 <b id="p-cap">60</b><span id="p-cap-mod"></span></span>
+        <div class="sb-col" id="stat-bot">
+          <div class="sb-bar"><div class="fill safe" id="b-gauge"></div></div>
+          <div class="sb-mid">
+            <div class="sb-who">봇</div>
+            <div class="sb-frac">
+              <span class="sb-num" id="b-score"></span>
+              <span class="sb-line"></span>
+              <span class="sb-num" id="b-cap"></span>
+            </div>
+            <div class="hint" id="b-hint"></div>
           </div>
-          <div class="gauge"><div class="fill safe" id="p-gauge"></div></div>
-          <div class="hint" id="p-hint"></div>
         </div>
-        <div class="stat" id="stat-bot">
-          <div class="who">🤖 봇</div>
-          <div class="score-line">
-            <span class="score" id="b-score">0</span>
-            <span class="cap">/ 상한 <b id="b-cap">6</b></span>
+        <div class="sb-col" id="stat-player">
+          <div class="sb-mid">
+            <div class="sb-who">나</div>
+            <div class="sb-frac">
+              <span class="sb-num" id="p-score"></span>
+              <span class="sb-line"></span>
+              <span class="sb-num" id="p-cap"></span>
+            </div>
+            <div class="sb-capmod" id="p-cap-mod"></div>
+            <div class="hint" id="p-hint"></div>
           </div>
-          <div class="gauge"><div class="fill safe" id="b-gauge"></div></div>
-          <div class="hint" id="b-hint"></div>
+          <div class="sb-bar"><div class="fill safe" id="p-gauge"></div></div>
         </div>
       </div>
       </div>
@@ -1276,12 +1288,12 @@ function render() {
 }
 
 function renderStatus() {
-  $('#p-score').textContent = S.pScore;
-  $('#b-score').textContent = S.bScore;
-  $('#p-cap').textContent = S.pCap;
-  $('#b-cap').textContent = S.bCap;
+  digits('#p-score', S.pScore);
+  digits('#b-score', S.bScore);
+  digits('#p-cap', S.pCap);
+  digits('#b-cap', S.bCap);
   const capMod = S.pCap - 60;
-  $('#p-cap-mod').innerHTML = capMod < 0 ? ` <span class="cap-mod">(쿨다운 ${capMod})</span>` : '';
+  $('#p-cap-mod').innerHTML = capMod < 0 ? `<span class="cap-mod">(쿨다운 ${capMod})</span>` : '';
 
   gauge('#p-gauge', S.pScore, S.pCap);
   gauge('#b-gauge', S.bScore, S.bCap);
@@ -1292,10 +1304,15 @@ function renderStatus() {
   $('#stat-bot').classList.toggle('bust', S.bScore >= S.bCap);
 }
 
+// 숫자 이미지(숫자/{d}.png)로 점수 표시
+function digits(sel, v) {
+  $(sel).innerHTML = String(v).split('').map(d => `<img class="sb-dig" src="숫자/${d}.png" alt="${d}">`).join('');
+}
+
 function gauge(sel, score, cap) {
   const g = $(sel);
   const pct = Math.max(0, Math.min(100, (score / cap) * 100));
-  g.style.width = pct + '%';
+  g.style.height = pct + '%';
   g.className = 'fill ' + (pct >= 85 ? 'danger' : pct >= 60 ? 'warn' : 'safe');
 }
 
