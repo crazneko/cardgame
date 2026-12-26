@@ -377,7 +377,7 @@
     background: radial-gradient(circle at 35% 30%, #4a5578, #2a3048);
     box-shadow: 0 0 0 2px rgba(108,140,255,.35), 0 4px 10px rgba(0,0,0,.5);
   }
-  #cards .slot { position: relative; display: flex; flex-direction: column; align-items: center; padding: 8px; }
+  #cards .slot { position: relative; display: flex; flex-direction: column; align-items: center; padding: 8px; transition: transform .5s cubic-bezier(.3, .7, .3, 1); }
   /* 사슬: 8개 링크 중첩 회전 - 링크별 래그 스프링으로 구부러짐(채찍감) */
   /* 체인: 행랩퍼 상단 absolute 고정 - 끝 링크가 카드 상단 26px 오버랩으로 연결 */
   #cards .slot .chain {
@@ -844,13 +844,21 @@ function onConfirm() {
   S.phase = 'confirm';
   S.busy = true;
   S.cards.forEach(c => { c.faceDown = true; }); // 올라가며 뒷면으로 전환
-  render(); // slot.confirming: 상승 → 셔플 → 안착 (단일 애니메이션 체인)
+  render(); // slot.confirming: 상승 → 셔플 → 매달린 자리 안착
   setTimeout(() => {
     shuffle(S.cards);
-    S.phase = 'select'; // 확정 → 즉시 카드 선택 (아이템은 선택 단계에서 사용)
-    S.busy = false;
-    render();
-    if (S._bufUid) { const u = S._bufUid; S._bufUid = null; onCardClick(u); }
+    // 안착: 매달림 해제 -> 테이블에 눕힘(카메라는 아직 상향 뷰)
+    document.querySelectorAll('#cards .slot.hanging').forEach(s => {
+      const hw = s.querySelector('.hangwrap');
+      if (hw) hw.style.transform = '';
+      s.classList.remove('hanging');
+    });
+    setTimeout(() => {
+      S.phase = 'select'; // 눕힘 완료 후 카메라 뷰 전환
+      S.busy = false;
+      render();
+      if (S._bufUid) { const u = S._bufUid; S._bufUid = null; onCardClick(u); }
+    }, 550);
   }, 1200);
 }
 
@@ -1359,7 +1367,7 @@ function renderTable() {
 
   // 뷰 전환: 매달림(확정 전)=상향 근접, 안착(확정 후)=정면
   const sceneEl = $('#scene');
-  sceneEl.classList.toggle('view-top', S.phase === 'reveal');
+  sceneEl.classList.toggle('view-top', S.phase === 'reveal' || S.phase === 'confirm');
   sceneEl.classList.toggle('view-hang', S.phase !== 'reveal');
   // 매달림(공개/확정) 구간만 진자 물리 가동
   (S.phase === 'reveal' || S.phase === 'confirm') ? pendStart() : pendStop();
