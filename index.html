@@ -842,6 +842,12 @@ function playLobbyMusic(L) {
 
 /* 효과음: 단발 재생(실패 무시) */
 function playSfx(name) { const a = new Audio(`효과음/${name}.mp3`); a.play().catch(() => {}); }
+/* 효과음: 재생 종료 후 콜백(재생 실패 시 즉시 콜백) */
+function playSfxEnd(name, onEnd) {
+  const a = new Audio(`효과음/${name}.mp3`);
+  a.addEventListener('ended', onEnd, { once: true });
+  a.play().catch(() => onEnd());
+}
 
 /* 버튼류(버튼/아이템 칩) 클릭 음향 */
 document.addEventListener('click', e => {
@@ -1356,8 +1362,8 @@ function gameOver(win) {
     setTimeout(() => {
       if (!S || S.phase !== 'over') return; // 중도 이탈 가드
       markBadge(S.diff);
-      playSfx('끝');
-      enterLobby(S.diff);
+      // 끝.mp3 재생 종료 후 로비로
+      playSfxEnd('끝', () => { if (S) enterLobby(S.diff); });
     }, 1500);
     return;
   }
