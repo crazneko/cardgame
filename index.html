@@ -1104,9 +1104,9 @@ function renderCard(c) {
   div.appendChild(art);
   const scrim = document.createElement('div');
   scrim.className = 'card-scrim';
-  // 아트에 이름·점수가 인쇄됨: 수정(축복/변경) 카드만 스크림으로 최신 점수 표시,
-  // 아트 로드 실패 시에만 폴백으로 이름·점수 표시
-  const modified = c.blessed || c.changed;
+  // 아트에 이름·점수가 인쇄됨: 축복(승수) 카드만 스크림으로 표시,
+  // 변경(천국·지옥) 카드는 아트 자체가 교체되어 스크림 불필요 / 아트 실패 시 폴백
+  const modified = !!c.blessed;
   scrim.innerHTML = `<div class="card-name">${c.def.name}</div><div class="card-score ${scoreCls}">${c.score}점</div>`;
   if (!modified) scrim.style.display = 'none';
   art.onerror = () => { art.remove(); scrim.style.display = ''; };
