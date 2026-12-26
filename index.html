@@ -1170,6 +1170,9 @@ function showBotPick(dist) {
 function finishDistribution(dist) {
   S.phase = 'resolve';
   dist.player.forEach(c => { c.owner = 'me'; });
+  // 점수판 반영 지연: 소멸 연출+치잉 후 1초 뒤 롤 시작
+  S.scoreGate = Date.now() + 1000;
+  setTimeout(() => { if (S) renderStatus(); }, 1000);
 
   const pGain = dist.player.reduce((s, c) => s + c.score, 0);
   const bGain = dist.bot.reduce((s, c) => s + c.score, 0);
@@ -1354,6 +1357,7 @@ function render() {
 }
 
 function renderStatus() {
+  if (S.scoreGate && Date.now() < S.scoreGate) return; // 연출 후 지연 반영 구간
   // 봇 점수 롤 먼저, 완료 후 내 점수 롤 (순차 반영)
   if (!scoreAnim['#b-score']) animDigits('#b-score', S.bScore); // 엔트리 초기화(첫 렌더 즉시 맞춤)
   if (!scoreAnim['#p-score']) animDigits('#p-score', S.pScore);
