@@ -687,12 +687,12 @@ function pendTick(now) {
     om += (-PEND.g * Math.sin(th) - PEND.damp * om) * dt;
     th += om * dt;
     let ph = el._ph || 0, om2 = el._om2 || 0;
-    om2 += (-PEND.g * Math.sin(ph) - PEND.damp * om2) * dt;
+    om2 += (-PEND.g * Math.sin(ph) - 4 * om2) * dt; // 앞뒤: 감쇠 낮게 - 오래 흔들려 보임
     ph += om2 * dt;
     // 비틀림(yaw): 부드러운 spring + 진동 범위 클램프(완전 회전 금지)
     let yaw = el._yaw || 0, om3 = el._omy || 0;
-    om3 += (-25 * Math.sin(yaw) - 6 * om3) * dt;
-    yaw = Math.max(-0.15, Math.min(0.15, yaw + om3 * dt));
+    om3 += (-25 * Math.sin(yaw) - 2.5 * om3) * dt;
+    yaw = Math.max(-0.18, Math.min(0.18, yaw + om3 * dt));
     el._th = th; el._om = om; el._ph = ph; el._om2 = om2;
     el._yaw = yaw; el._omy = om3;
     el.style.transform = `rotate(${th.toFixed(4)}rad) rotateX(${ph.toFixed(4)}rad) rotateY(${yaw.toFixed(4)}rad)`;
@@ -734,8 +734,8 @@ function pendImpulse() {
   document.querySelectorAll('#cards .slot.hanging .hangwrap').forEach(el => {
     const imp = () => (Math.random() < 0.5 ? -1 : 1) * (0.7 + Math.random() * 0.5);
     el._om = (el._om || 0) + imp();
-    el._om2 = (el._om2 || 0) + imp() * 2.4; // 앞뒤(X) 가시성
-    el._omy = (el._omy || 0) + (Math.random() < 0.5 ? -1 : 1) * (0.3 + Math.random() * 0.3); // 살짝 비틀림
+    el._om2 = (el._om2 || 0) + imp() * 4; // 앞뒤(X) 가시성
+    el._omy = (el._omy || 0) + (Math.random() < 0.5 ? -1 : 1) * (0.5 + Math.random() * 0.4); // 살짝 비틀림
   });
 }
 
