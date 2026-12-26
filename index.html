@@ -1012,10 +1012,10 @@ function doBreakthrough(torn) {
 
   S.flags.breakthrough = true;
   render();
-  tearFx(torn.uid);
   showToast(`💥 찢김: [${torn.def.name}]` + (checkBonus ? ' · 체크 1장 획득 🎉' : ''));
-  // 찢기 연출 후 배분(선택 단계 없음)
-  setTimeout(() => runDistribution(), 1000);
+  // flip-in(0.45s) 종료 후 안정된 rect로 찢기 연출 -> 배분(선택 단계 없음)
+  setTimeout(() => tearFx(torn.uid), 500);
+  setTimeout(() => runDistribution(), 1500);
 }
 
 // 카드 찢기 효과: 카드를 두 조각으로 갈라 화면 공간으로 날려 보냄
@@ -1025,20 +1025,30 @@ function tearFx(uid) {
   const r = card.getBoundingClientRect();
   const mk = (clip) => {
     const h = card.cloneNode(true);
+    h.className = 'card'; // flip-in 등 재실행 애니메이션 제거
     h.style.cssText = `position:fixed; left:${r.left}px; top:${r.top}px; width:${r.width}px; height:${r.height}px;` +
       `clip-path:${clip}; margin:0; z-index:90; pointer-events:none;`;
     document.body.appendChild(h);
     return h;
   };
-  const a = mk('inset(0 0 52% 0)'), b = mk('inset(48% 0 0 0)');
+  // 톱니 이음새: 상·하 반으로 찢린 뒤 seam 방향으로 갈라짐
+  const seamTop = 'polygon(0% 0%, 100% 0%, 100% 50%, 88% 46%, 76% 52%, 64% 47%, 52% 53%, 40% 47%, 28% 52%, 16% 47%, 0% 51%)';
+  const seamBot = 'polygon(0% 51%, 16% 47%, 28% 52%, 40% 47%, 52% 53%, 64% 47%, 76% 52%, 88% 46%, 100% 50%, 100% 100%, 0% 100%)';
+  const a = mk(seamTop), b = mk(seamBot);
   card.style.visibility = 'hidden';
   requestAnimationFrame(() => {
-    a.style.transition = b.style.transition = 'transform .8s ease-in, opacity .8s ease-in';
-    a.style.transform = 'translate(-46px, -18px) rotate(-9deg)';
-    b.style.transform = 'translate(46px, 22px) rotate(9deg)';
-    a.style.opacity = b.style.opacity = '0';
+    // 0.1s 흔들림 -> seam 방향으로 반 토스
+    a.style.transition = b.style.transition = 'transform .1s linear';
+    a.style.transform = 'translate(-4px, -2px)';
+    b.style.transform = 'translate(4px, 2px)';
+    setTimeout(() => {
+      a.style.transition = b.style.transition = 'transform .5s ease-in, opacity .5s ease-in';
+      a.style.transform = 'translate(-52px, -78px) rotate(-5deg)';
+      b.style.transform = 'translate(52px, 78px) rotate(5deg)';
+      a.style.opacity = b.style.opacity = '0';
+    }, 100);
   });
-  setTimeout(() => { a.remove(); b.remove(); card.style.visibility = ''; }, 900);
+  setTimeout(() => { a.remove(); b.remove(); card.style.visibility = ''; }, 700);
 }
 
 /* =========================================================
