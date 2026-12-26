@@ -1221,7 +1221,8 @@ function finishDistribution(dist) {
       newRound();
       return;
     }
-    if (pBust) { gameOver(false); return; }
+    // 패배: 점수 반영(롤)이 다 끝난 뒤 모달
+    if (pBust) { await sleep(T_RESOLVE); await awaitScoreSettled(); gameOver(false); return; }
     if (bBust) { gameOver(true); return; }
 
     await sleep(T_RESOLVE);
@@ -1236,7 +1237,7 @@ function awaitScoreSettled() {
     const chk = () => {
       const p = scoreAnim['#p-score'], b = scoreAnim['#b-score'];
       const gateOk = !S.scoreGate || Date.now() >= S.scoreGate + 200;
-      const idle = a => !a || (!a.timer && a.cur === a.target);
+      const idle = a => !a || !a.timer; // 롤 진행 중이 아니면 대기 종료
       if (gateOk && idle(p) && idle(b)) res();
       else setTimeout(chk, 60);
     };
@@ -1378,8 +1379,8 @@ function renderStatus() {
   if (!scoreAnim['#b-score']) animDigits('#b-score', S.bScore); // 엔트리 초기화(첫 렌더 즉시 맞춤)
   if (!scoreAnim['#p-score']) animDigits('#p-score', S.pScore);
   const pA = scoreAnim['#p-score'], bA = scoreAnim['#b-score'];
-  const pChanged = pA && pA.cur !== null && pA.cur !== S.pScore;
-  const bChanged = bA && bA.cur !== null && bA.cur !== S.bScore;
+  const pChanged = pA && (!pA.cur || pA.cur !== S.pScore); // cur null(스냅 직후)도 반영 대상
+  const bChanged = bA && (!bA.cur || bA.cur !== S.bScore);
   if (bChanged) animDigits('#b-score', S.bScore, () => { if (pChanged) animDigits('#p-score', S.pScore); });
   else animDigits('#p-score', S.pScore);
   digits('#p-cap', S.pCap);
@@ -1406,7 +1407,12 @@ function animDigits(sel, target, onDone) {
   let a = scoreAnim[sel] || (scoreAnim[sel] = { cur: null, target: target, timer: 0, step: 0, done: null });
   a.target = target;
   if (onDone) a.done = onDone;
-  if (a.cur === null) { a.cur = target; digits(sel, target); return; }
+  if (a.cur === null) {
+    a.cur = target; digits(sel, target);
+    const d0 = a.done; a.done = null;
+    if (d0) d0(); // 스냅 경로에서도 체인(봇->나) 유지
+    return;
+  }
   if (a.cur === a.target || a.timer) return;
   const dir = target > a.cur ? 1 : -1;
   // 롤 간격: 적게 오르면 천천히, 많이 오르면 빠르게(총 시간 유사화)
