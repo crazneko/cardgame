@@ -183,6 +183,18 @@
   }
   #toast.show { opacity: 1; }
 
+  /* ===== 임시 디버그 콘솔 (` 키 토글) ===== */
+  #dbg {
+    position: fixed; left: 12px; bottom: 12px; z-index: 50;
+    background: var(--panel); border: 1px solid var(--gold); border-radius: 10px;
+    padding: 10px 12px; width: 420px; font-size: 13px;
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  #dbg input { flex: 1; }
+  #dbg .row { display: flex; gap: 6px; }
+  #dbg-out { color: var(--gold); min-height: 16px; white-space: pre-wrap; }
+  #dbg-hint { color: var(--muted); font-size: 11px; }
+
   /* ===== 아이템 손패 (세로 리스트, 대형 이미지) ===== */
   #hand-area {
     width: 250px; flex-shrink: 0;
@@ -332,6 +344,15 @@
 <!-- ================= 모달 ================= -->
 <div id="modal-overlay" class="hidden">
   <div id="modal-box"></div>
+</div>
+
+<div id="dbg" class="hidden">
+  <div class="row">
+    <input id="dbg-input" placeholder="명령어: item 체크 / score +5 / bscore -10" />
+    <button id="dbg-go">실행</button>
+  </div>
+  <div id="dbg-out"></div>
+  <div id="dbg-hint">item &lt;이름&gt; · score ±N · bscore ±N · help — 종료: Esc</div>
 </div>
 
 <script>
@@ -1160,6 +1181,48 @@ $('#btn-restart').addEventListener('click', () => {
   if (confirm('게임을 재시작하고 메뉴로 돌아갈까요?')) backToMenu();
 });
 buildMenu();
+
+/* ===== 임시 디버그 콘솔 ===== */
+function dbgRun(cmd) {
+  const parts = cmd.trim().split(/\s+/);
+  const op = parts[0], arg = parts.slice(1).join(' ');
+  const out = $('#dbg-out');
+  if (op === 'item') {
+    if (!ITEM_NAMES.includes(arg)) return out.textContent = `알 수 없는 아이템: ${arg || '(빈칸)'}\n후보: ${ITEM_NAMES.join(', ')}`;
+    S.hand.push(makeItem(arg));
+    render();
+    return out.textContent = `지급: ${arg} (보유 ${S.hand.length}/12)`;
+  }
+  if (op === 'score' || op === 'bscore') {
+    const d = parseInt(arg, 10);
+    if (isNaN(d)) return out.textContent = `사용: ${op} +5 / ${op} -3`;
+    if (op === 'score') S.pScore = Math.max(0, S.pScore + d);
+    else S.bScore = Math.max(0, S.bScore + d);
+    render();
+    return out.textContent = `내 점수 ${S.pScore} / 봇 ${S.bScore}`;
+  }
+  if (op === 'help') return out.textContent = 'item <이름> · score ±N · bscore ±N';
+  return out.textContent = `알 수 없는 명령: ${op || '(빈칸)'} — help 로 확인`;
+}
+function dbgToggle(show) {
+  const el = $('#dbg');
+  const hidden = el.classList.contains('hidden');
+  const target = show !== undefined ? show : hidden;
+  el.classList.toggle('hidden', !target);
+  if (target) $('#dbg-input').focus();
+}
+$('#dbg-go').onclick = () => dbgRun($('#dbg-input').value);
+$('#dbg-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') dbgRun(e.target.value);
+  if (e.key === 'Escape') dbgToggle(false);
+  e.stopPropagation();
+});
+document.addEventListener('keydown', e => {
+  if (e.key === '`' || e.key === '~') {
+    if (e.target.tagName === 'INPUT') return;
+    dbgToggle();
+  }
+});
 
 /* ===== 볼륨 컨트롤 ===== */
 $('#btn-mute').addEventListener('click', () => {
