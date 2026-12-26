@@ -167,7 +167,7 @@
     user-select: none;
   }
   .card.clickable { cursor: pointer; }
-  .card.clickable:hover { border-color: var(--accent); transform: translateY(-4px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); }
+  .card.hovered { border-color: var(--accent); transform: translateY(-4px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); }
   .card.selected { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(232,193,90,.35); }
   .card .card-art {
     position: absolute; inset: 0; width: 100%; height: 100%;
@@ -338,7 +338,7 @@
     background: radial-gradient(240px circle at var(--mx, 50%) var(--my, 50%), rgba(255,255,255,.16), transparent 65%);
     opacity: 0; transition: opacity .15s; z-index: 3;
   }
-  .card.clickable:hover::after { opacity: 1; }
+  .card.hovered::after { opacity: 1; }
   .card.flip-in { animation: flip-in .45s ease-out; }
   @keyframes flip-in {
     0% { transform: rotateY(85deg) scale(.92); opacity: .3; }
@@ -1418,10 +1418,23 @@ const ORBIT = { wx: 26, wy: 0 };
   apply();
 })();
 
-/* ===== 2.5D 틸트 (연출 전용) ===== */
-$('#cards').addEventListener('mousemove', e => {
-  const el = e.target.closest('.card');
+/* ===== 2.5D 틸트/호버 (연출 전용): 기하 히트 — 3D 히트테스트偏移와 무관 ===== */
+function tiltHover(e) {
+  let el = null;
+  for (const cd of document.querySelectorAll('#cards .card')) {
+    const r = cd.getBoundingClientRect();
+    if (e.clientX >= r.x - 8 && e.clientX <= r.right + 8 &&
+        e.clientY >= r.y - 8 && e.clientY <= r.bottom + 8) { el = cd; break; }
+  }
+  for (const cd of document.querySelectorAll('#cards .card')) {
+    if (cd !== el) {
+      cd.classList.remove('hovered');
+      cd.style.removeProperty('--rx');
+      cd.style.removeProperty('--ry');
+    }
+  }
   if (!el) return;
+  el.classList.add('hovered');
   // 클릭 가능한 카드는 틸트 진폭 축소: 히트존 이동이 폴백 마진(24px)内로 억제
   const k = el.classList.contains('clickable') ? 0.35 : 1;
   const r = el.getBoundingClientRect();
@@ -1431,14 +1444,9 @@ $('#cards').addEventListener('mousemove', e => {
   el.style.setProperty('--rx', (-py * 12 * k).toFixed(2) + 'deg');
   el.style.setProperty('--mx', ((px + 0.5) * 100).toFixed(1) + '%');
   el.style.setProperty('--my', ((py + 0.5) * 100).toFixed(1) + '%');
-});
-$('#cards').addEventListener('mouseout', e => {
-  const el = e.target.closest('.card');
-  if (el && !el.contains(e.relatedTarget)) {
-    el.style.removeProperty('--rx');
-    el.style.removeProperty('--ry');
-  }
-});
+}
+$('#cards').addEventListener('mousemove', tiltHover);
+$('#cards').addEventListener('mouseleave', () => tiltHover({ clientX: -1, clientY: -1 }));
 
 /* ===== 임시 디버그 콘솔 ===== */
 function dbgRun(cmd) {
