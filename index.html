@@ -657,6 +657,7 @@ function onCardClick(uid) {
       card.score = def.score;
       card.changed = true;
       consumeHand('천국·지옥');
+      card.revealed = true; // 사용 즉시 공개 (변경된 카드 확인)
       showToast(heaven
         ? `🌈 천국! 카드가 [${def.name}] (${def.score}점)으로 변했습니다!`
         : `🔥 지옥! 카드가 [${def.name}] (${def.score}점)으로 변했습니다!`);
