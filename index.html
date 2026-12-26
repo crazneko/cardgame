@@ -412,8 +412,9 @@
     background: #101425; border: 2px solid var(--gold); border-radius: 14px;
     color: var(--gold); font-size: 30px; font-weight: 800; text-align: center; padding: 12px;
   }
-  #cards .slot.confirming .card { animation: lift-shuffle 1s ease-in-out backwards; }
-  #cards .slot:nth-child(2).confirming .card { animation-delay: .08s; }
+  #cards .slot.confirming .card { animation: rise-off .9s ease-in forwards; }
+  #cards .slot.landing .card { animation: land-down .5s ease-out forwards; }
+  #cards .slot.confirming .chain, #cards .slot.landing .chain { display: none; }
   /* 정산 소멸: 내가 고른 카드만 — 저점(≤1)=하얗게, 고점(≥5)=빨개졌다 섬광으로 폭발 소멸 */
   #cards .slot.vanish-white .card { animation: vanish-tint-white 1.4s ease-in forwards; }
   #cards .slot.vanish-red .card { animation: vanish-tint-red 1.4s ease-in forwards; }
@@ -460,14 +461,13 @@
     60% { opacity: 1; animation-timing-function: ease-in-out; }
     100% { opacity: 0; }
   }
-  #cards .slot:nth-child(3).confirming .card { animation-delay: .16s; }
-  @keyframes lift-shuffle {
-    0% { transform: translateY(0) rotate(0deg); }
-    35% { transform: translateY(-80px) rotate(0deg); }
-    55% { transform: translateY(-80px) rotate(-7deg); }
-    72% { transform: translateY(-80px) rotate(8deg); }
-    88% { transform: translateY(-6px) rotate(-2deg); }
-    100% { transform: translateY(0) rotate(0deg); }
+  @keyframes rise-off {
+    0% { transform: translateY(0); }
+    100% { transform: translateY(-620px); }
+  }
+  @keyframes land-down {
+    0% { transform: translateY(-620px); }
+    100% { transform: translateY(0); }
   }
 </style>
 </head>
@@ -842,11 +842,14 @@ function redealCards() {
 function onConfirm() {
   if (S.phase !== 'reveal' || S.busy) return;
   S.phase = 'confirm';
+  S.confirmStage = 1;
   S.busy = true;
-  S.cards.forEach(c => { c.faceDown = true; }); // 올라가며 뒷면으로 전환
-  render(); // slot.confirming: 상승 → 셔플 → 매달린 자리 안착
+  render(); // 앞면 그대로 화면 밖으로 상승
   setTimeout(() => {
+    S.cards.forEach(c => { c.faceDown = true; }); // 다 올라간 뒤 뒤집기
     shuffle(S.cards);
+    S.confirmStage = 2;
+    render(); // 뒷면으로 하강
     // 안착: 매달림 해제 -> 테이블에 눕힘(카메라는 아직 상향 뷰)
     document.querySelectorAll('#cards .slot.hanging').forEach(s => {
       const hw = s.querySelector('.hangwrap');
@@ -859,7 +862,7 @@ function onConfirm() {
       render();
       if (S._bufUid) { const u = S._bufUid; S._bufUid = null; onCardClick(u); }
     }, 550);
-  }, 1200);
+  }, 900);
 }
 
 /* =========================================================
@@ -1400,7 +1403,7 @@ function renderTable() {
     // 확정 전=테이블 위에 매달림(부유), 확정 후=안착
     if (S.phase === 'reveal' || S.phase === 'confirm') {
       slot.classList.add('hanging');
-      if (S.phase === 'confirm') slot.classList.add('confirming');
+      if (S.phase === 'confirm') slot.classList.add(S.confirmStage === 2 ? 'landing' : 'confirming');
     }
     // 정산: 내가 고른 카드만 점수별 소멸 연출 (≤1 하얗게 / ≥5 빨개졌다 섬광)
     if (S.phase === 'resolve' && c.owner === 'me') {
