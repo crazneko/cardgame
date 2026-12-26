@@ -827,27 +827,27 @@ function newRound() {
   S.sel = [];
   S.roundItems = [];
   S.phase = 'reveal';
-  // 카드 풀에서 중복 허용 3장 추출
-  S.cards = [0, 1, 2].map(() => {
-    const def = pick(CARD_POOL);
-    return {
-      uid: ++S.uidSeq, def,
-      score: def.score,
-      faceDown: false, revealed: false,
-      blessed: 0, changed: false,
-      owner: null, torn: false,
-    };
-  });
+  // 점수 2종류 제약으로 3장 뽑기
+  S.cards = drawRoundCards();
   render();
 }
 
-/* 카드 3장 재추첨 (같은 라운드 유지) */
-function redealCards() {
-  if (S.phase !== 'reveal') return; // 확정(셔플) 이후에는 재설정 불가
-  S.cards = [0, 1, 2].map(() => {
-    const def = pick(CARD_POOL);
+/* 라운드 카드 뽑기: 점수는 2종류만(카드 종류는 자유/중복 허용) */
+function drawRoundCards() {
+  const scores = [...new Set(CARD_POOL.map(c => c.score))];
+  shuffle(scores);
+  const [v1, v2] = scores.slice(0, 2);
+  // 3장 중 한 장은 같은 값 반복 -> 항상 정확히 2종류 등장
+  const vals = shuffle([v1, v2, Math.random() < 0.5 ? v1 : v2]);
+  return vals.map(v => {
+    const def = pick(CARD_POOL.filter(c => c.score === v));
     return { uid: ++S.uidSeq, def, score: def.score, faceDown: false, revealed: false, blessed: 0, changed: false, owner: null, torn: false };
   });
+}
+
+function redealCards() {
+  if (S.phase !== 'reveal') return; // 확정(셔플) 이후에는 재설정 불가
+  S.cards = drawRoundCards();
   render();
 }
 
