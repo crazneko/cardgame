@@ -1237,7 +1237,8 @@ function finishDistribution(dist) {
     }
     // 패배: 점수 반영(롤)이 다 끝난 뒤 모달
     if (pBust) { await sleep(T_RESOLVE); await awaitScoreSettled(); gameOver(false); return; }
-    if (bBust) { gameOver(true); return; }
+    // 승리: 점수 반영(롤)이 끝난 뒤 정지+끝.mp3+되돌아보기
+    if (bBust) { await sleep(T_RESOLVE); await awaitScoreSettled(); gameOver(true); return; }
 
     await sleep(T_RESOLVE);
     await awaitScoreSettled();
