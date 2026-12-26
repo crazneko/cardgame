@@ -648,6 +648,8 @@ function onCardClick(uid) {
       card.blessed = mult;
       card.score = card.def.score * mult;
       consumeHand('악마의 축복');
+      card.revealed = true; // 사용 즉시 공개 (증가된 점수 확인)
+      showToast(`😈 악마의 축복! [${card.def.name}] → ${card.score}점 (${mult}배)!`);
     } else if (t.item === '천국·지옥') {
       const heaven = Math.random() < 0.5;
       const def = CARD_POOL.find(c => c.name === (heaven ? '헬스피리터스' : '물'));
