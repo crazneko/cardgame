@@ -394,28 +394,19 @@
     transition: transform .9s cubic-bezier(.4, 0, .2, 1);
   }
   #cards .slot.hanging .chain { display: block; }
-  /* 호버 플립 점수판: 뒷면(?) -> 뒤집히며 카드 이름 */
-  .peek { display: none; }
-  #cards .slot.hanging:not(.confirming) .peek {
-    display: flex; position: absolute; inset: 0; z-index: 6; pointer-events: none;
-    align-items: center; justify-content: center; perspective: 600px;
-    opacity: 0; transition: opacity .15s;
+  /* 호버 시 오른쪽 점수판(#status)이 뒤집히며 카드 이름 표시 */
+  #status-wrap { perspective: 1400px; }
+  #status-in {
+    position: relative; transform-style: preserve-3d;
+    transition: transform .5s cubic-bezier(.3, .7, .3, 1);
   }
-  #cards .slot.hanging:not(.confirming).peeking .peek { opacity: 1; }
-  .peek-in {
-    position: relative; width: 230px; height: 66px;
-    transform-style: preserve-3d; transition: transform .45s cubic-bezier(.3, .7, .3, 1);
-  }
-  #cards .slot.hanging:not(.confirming).peeking .peek-in { transform: rotateY(180deg); }
-  .peek-back, .peek-front {
-    position: absolute; inset: 0; backface-visibility: hidden;
+  #side.nameflip #status-in { transform: rotateY(180deg); }
+  #status, #status-back { backface-visibility: hidden; }
+  #status-back {
+    position: absolute; inset: 0; transform: rotateY(180deg);
     display: flex; align-items: center; justify-content: center;
-    border-radius: 10px; font-weight: 800;
-  }
-  .peek-back { background: #232838; border: 2px solid var(--border); color: var(--muted); font-size: 26px; }
-  .peek-front {
-    background: #101425; border: 2px solid var(--gold); color: var(--gold);
-    font-size: 21px; transform: rotateY(180deg);
+    background: #101425; border: 2px solid var(--gold); border-radius: 14px;
+    color: var(--gold); font-size: 30px; font-weight: 800; text-align: center; padding: 12px;
   }
   #cards .slot.confirming .card { animation: lift-shuffle 1s ease-in-out backwards; }
   #cards .slot:nth-child(2).confirming .card { animation-delay: .08s; }
@@ -529,6 +520,9 @@
     </div>
 
     <div id="side">
+      <div id="status-wrap">
+      <div id="status-in">
+      <div id="status-back">?</div>
       <div id="status">
         <div class="stat" id="stat-player">
           <div class="who">🙋 플레이어</div>
@@ -548,6 +542,8 @@
           <div class="gauge"><div class="fill safe" id="b-gauge"></div></div>
           <div class="hint" id="b-hint"></div>
         </div>
+      </div>
+      </div>
       </div>
 
       <div id="hand-area">
@@ -1261,6 +1257,14 @@ function closeModal() { $('#modal-overlay').classList.add('hidden'); }
 /* =========================================================
  *  렌더링
  * ========================================================= */
+// 오른쪽 점수판 플립: 호버 카드 이름 표시(null이면 되돌림)
+function sideFlip(name) {
+  const side = document.getElementById('side');
+  if (!side) return;
+  side.classList.toggle('nameflip', !!name);
+  if (name) document.getElementById('status-back').textContent = name;
+}
+
 function render() {
   if (!S) return;
   renderStatus();
@@ -1374,9 +1378,9 @@ function renderTable() {
     hang.className = 'hangwrap';
     hang._g = PEND.g * (0.85 + Math.random() * 0.3); // 카드별 편차
     hang._d = PEND.damp * (0.8 + Math.random() * 0.4);
-    // 호버 중엔 감쇠 증대(짐) + 플립 점수판 표시 - 3D 기울림으로 CSS :hover가 불안정해 JS 트리거
-    slot.addEventListener('mouseenter', () => { hang._calm = 1; slot.classList.add('peeking'); });
-    slot.addEventListener('mouseleave', () => { hang._calm = 0; slot.classList.remove('peeking'); });
+    // 호버 중엔 감쇠 증대(짐) + 오른쪽 점수판 플립(이름) - 3D 기울림으로 CSS :hover가 불안정해 JS 트리거
+    slot.addEventListener('mouseenter', () => { if (S.phase === 'reveal') { hang._calm = 1; sideFlip(c.def.name); } });
+    slot.addEventListener('mouseleave', () => { hang._calm = 0; sideFlip(null); });
     const chainEl = document.createElement('div');
     chainEl.className = 'chain';
     hang.appendChild(chainEl);
@@ -1476,8 +1480,6 @@ function renderCard(c) {
   if (!modified) scrim.style.display = 'none';
   art.onerror = () => { art.remove(); scrim.style.display = ''; };
   div.appendChild(scrim);
-  // 호버 플립 점수판(이름) - 확정 전 매달림 동안만
-  div.insertAdjacentHTML('beforeend', `<div class="peek"><div class="peek-in"><div class="peek-back">?</div><div class="peek-front">${c.def.name}</div></div></div>`);
 
   // 선택 표시는 busy 중에도 유지, 클릭 가능 여부는 busy와 분리
   if (S.phase === 'select' && S.sel.includes(c.uid)) div.classList.add('selected');
