@@ -304,11 +304,11 @@
   }
   #fx-shimmer {
     position: absolute; inset: 0; pointer-events: none; z-index: 5;
-    opacity: 0; mix-blend-mode: overlay;
+    opacity: 0; mix-blend-mode: screen;
     background:
-      radial-gradient(30% 45% at 25% 60%, rgba(255,255,255,.05), transparent 70%),
-      radial-gradient(26% 40% at 60% 45%, rgba(255,255,255,.04), transparent 70%),
-      radial-gradient(32% 50% at 80% 65%, rgba(255,255,255,.045), transparent 70%);
+      radial-gradient(34% 48% at 25% 60%, rgba(190,210,255,.14), transparent 72%),
+      radial-gradient(30% 44% at 60% 45%, rgba(190,210,255,.11), transparent 72%),
+      radial-gradient(36% 52% at 80% 65%, rgba(190,210,255,.12), transparent 72%);
     animation: fx-shimmer-drift 7s ease-in-out infinite alternate;
   }
 
