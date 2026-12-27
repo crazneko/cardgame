@@ -538,7 +538,8 @@
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <filter id="ripple" x="-2%" y="-2%" width="104%" height="104%">
     <feTurbulence id="fx-turb" type="fractalNoise" baseFrequency="0.008 0.013" numOctaves="1" seed="3" result="n"/>
-    <feDisplacementMap id="fx-disp" in="SourceGraphic" in2="n" scale="0" xChannelSelector="R" yChannelSelector="G"/>
+    <feOffset id="fx-off" in="n" dx="0" dy="0" result="no"/>
+    <feDisplacementMap id="fx-disp" in="SourceGraphic" in2="no" scale="0" xChannelSelector="R" yChannelSelector="G"/>
   </filter>
 </svg>
 
@@ -885,7 +886,7 @@ function playLobbyMusic(L) {
 /* 효과음: 단발 재생(실패 무시) */
 function playSfx(name) { const a = new Audio(`효과음/${name}.mp3`); a.play().catch(() => {}); }
 /* ===== 화면 효과: 아지랑이/크로마 잔상/고스트 (로비 번호↑ = 강도↑) ===== */
-const FX = { cur: 0, spike: 0, gx: -1, sc: -1, bf: -1 };
+const FX = { cur: 0, spike: 0, gx: -1 };
 function fxSpike(v) { FX.spike = Math.min(2.5, FX.spike + v); }
 function fxCapNear() {
   if (!S) return 0;
@@ -915,10 +916,10 @@ function fxTick(t) {
   const f = on ? 'url(#ripple)' : 'none';
   if ($('#screen-game').style.filter !== f) $('#screen-game').style.filter = f;
   if (on) {
-    const sc = iw * 14;
-    if (Math.abs(sc - FX.sc) > 0.5) { FX.sc = sc; $('#fx-disp').setAttribute('scale', sc.toFixed(1)); }
-    const bf = 0.005 + 0.003 * breathe;
-    if (Math.abs(bf - FX.bf) > 0.001) { FX.bf = bf; $('#fx-turb').setAttribute('baseFrequency', `${bf.toFixed(4)} ${(bf * 1.6).toFixed(4)}`); }
+    // 노이즈 필드를 매 프레임 연속 스크롤(뚝뚝 단계 전환 제거) + 강도 breathe 연속 반영
+    $('#fx-off').setAttribute('dx', (t * 0.02).toFixed(1));
+    $('#fx-off').setAttribute('dy', (t * 0.008).toFixed(1));
+    $('#fx-disp').setAttribute('scale', (iw * 14).toFixed(1));
   }
   // 이중상 offset: 임계치 넘을 때만 기록
   const gx = iw * 4;
