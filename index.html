@@ -277,6 +277,8 @@
   .dev-btn { background: none; border: 1px solid var(--border); color: var(--muted); border-radius: 8px; padding: 4px 12px; font-size: 13px; }
   .dev-btn.on { border-color: var(--accent); color: var(--fg); background: color-mix(in srgb, var(--accent) 18%, transparent); }
   .stat-row { color: var(--muted); font-size: 12px; margin: 2px 0; }
+  .stat-bar { display: inline-block; width: 60px; height: 6px; background: var(--border); border-radius: 3px; vertical-align: middle; margin: 0 4px; overflow: hidden; }
+  .stat-bar i { display: block; height: 100%; background: var(--success); border-radius: 3px; }
   .lobby-stats { margin: 4px 0 8px; }
   .bot-line { color: var(--muted); font-size: 12px; font-style: italic; margin: 4px 0; }
   .gal-tabs { display: flex; gap: 6px; margin: 8px 0; }
@@ -1728,7 +1730,11 @@ function render() {
     ${(() => {
       const dst = loadLS('burst.diffstats', {});
       const rows = Object.keys(dst).sort((a, b) => a - b)
-        .map(d => `<div class="stat-row">난이도 ${d} · ${dst[d].w || 0}승 ${dst[d].l || 0}패${dst[d].rounds ? ` · 최근 ${dst[d].rounds}턴` : ''}</div>`).join('');
+        .map(d => {
+          const w = dst[d].w || 0, l = dst[d].l || 0;
+          const pct = w + l ? Math.round(w / (w + l) * 100) : 0;
+          return `<div class="stat-row">난이도 ${d} · ${w}승 ${l}패${dst[d].rounds ? ` · 최근 ${dst[d].rounds}턴` : ''} <span class="stat-bar"><i style="width:${pct}%"></i></span> ${pct}%</div>`;
+        }).join('');
       return rows ? `<div class="lobby-stats">${rows}</div>` : '';
     })()}
       <button class="primary" id="stage-btn">다음 라운드 준비</button>
