@@ -868,9 +868,9 @@ function fxCapNear() {
 function fxTick(t) {
   requestAnimationFrame(fxTick);
   const breathe = 0.7 + 0.3 * Math.sin(t / 1100);
-  // 강도: 로비0=0.3(전 페이즈 on), 번호↑ 선형 강화(+0.15/레벨); 이벤트 가산은 로비1부터
-  const lobby = S ? 0.3 + S.lobbyIdx * 0.15 : 0;
-  const evt = (S && S.lobbyIdx > 0) ? (FX.spike + fxCapNear() * 0.9) : 0;
+  // 강도: 로비0=0.55(전 페이즈 on), 번호↑ 선형 강화(+0.15/레벨); 이벤트 가산은 로비1부터
+  const lobby = S ? 0.55 + S.lobbyIdx * 0.15 : 0;
+  const evt = S ? (FX.spike + (S.lobbyIdx > 0 ? fxCapNear() * 0.9 : 0)) : 0;
   const target = lobby * (0.45 + 0.55 * breathe) + evt;
   FX.cur += (target - FX.cur) * 0.06;
   FX.spike *= 0.95;
@@ -902,7 +902,7 @@ function fxTick(t) {
       const f1 = Math.sin(t / 1730), f2 = Math.sin(t / 2710 + 1.7), f3 = Math.sin(t / 4170 + 4.2);
       $('#fx-off').setAttribute('dx', (t * 0.018 + 26 * f1 + 14 * f2).toFixed(1));
       $('#fx-off').setAttribute('dy', (t * 0.007 + 18 * f2 + 10 * f3).toFixed(1));
-      $('#fx-disp').setAttribute('scale', (iw * 22 * (1 + 0.25 * f3)).toFixed(1));
+      $('#fx-disp').setAttribute('scale', (iw * 28 * (1 + 0.25 * f3)).toFixed(1));
       if (!FXQ.done) {
         if (FXLastT) { FXQ.n++; FXQ.acc += t - FXLastT; }
         if (FXQ.n >= 20) { FXQ.done = true; if (FXQ.acc / FXQ.n > 22) FXQ.mode = 1; }
@@ -954,6 +954,7 @@ function startRound() {
   S.pScore = 0; S.bScore = 0;
   scoreSnap();
   playBgm(S.diff);
+  fxSpike(1.0); // 라운드 시작 워프 버스트: 일렁임 존재감 확보
   fxProbeReset(); // 라운드(진자 animate) 진입 시 품질 프로브 재시작
   newRound();
 }
