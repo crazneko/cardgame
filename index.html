@@ -904,7 +904,8 @@ function fxTick(t) {
   document.body.classList.toggle('no-fx', !on);
   $('#fx-vignette').style.opacity = on ? '1' : '0';
   // 일렁임 모션: 컴포짓 전용 transform 흔들림(재래스터 없음, 60fps)
-  const iw = on ? Math.min(FX.cur, 1.8) : 0;
+  // 켜진 상태의 하한: 로비1부터도 육안 확인되게
+  const iw = on ? Math.min(Math.max(FX.cur, 0.45), 1.8) : 0;
   const w = $('#world');
   w.style.setProperty('--fxw', `${(0.5 * iw * Math.sin(t / 650)).toFixed(3)}deg`);
   w.style.setProperty('--fyw', `${(3 * iw * Math.sin(t / 900)).toFixed(2)}px`);
