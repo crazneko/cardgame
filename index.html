@@ -326,6 +326,8 @@
   @keyframes stage-shake { 0%,100% { transform: translate(0,0); } 20% { transform: translate(-6px,2px); } 40% { transform: translate(5px,-3px); } 60% { transform: translate(-4px,2px); } 80% { transform: translate(3px,-1px); } }
   /* 도감 페이지 넘김 */
   #gal-grid { animation: gal-flip .32s ease; }
+  body[data-nohover="1"] .card:hover { filter: none; }
+  body[data-noflip="1"] #gal-grid { animation: none; }
   @keyframes gal-flip { from { transform: perspective(900px) rotateY(14deg) translateX(10px); opacity: .3; } to { transform: none; opacity: 1; } }
   .card:hover { filter: brightness(1.12); }
   #set-panel { position: absolute; top: calc(100% + 8px); left: 50%; transform: translateX(-50%); background: #0d0f16; border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; display: flex; flex-direction: column; gap: 6px; font-size: 12px; white-space: nowrap; z-index: 7; }
@@ -960,8 +962,18 @@ applyTheme();
   const sc = document.querySelector('#scene');
   if (sc) sc.appendChild(d);
 })();
+applyFxToggles();
+/* 코스메틱 토글: LS burst.fxt (기본 켜짐) */
+function fxOn(k) { return loadLS('burst.fxt', {})[k] !== false; }
+function applyFxToggles() {
+  const d = document.querySelector('#dust');
+  if (d) d.style.display = fxOn('dust') ? '' : 'none';
+  document.body.dataset.nohover = fxOn('hover') ? '' : '1';
+  document.body.dataset.noflip = fxOn('flip') ? '' : '1';
+}
 /* 소멸 파티클 버스트 */
 function burstParticles(slotEl, color) {
+  if (!fxOn('vpart')) return;
   for (let i = 0; i < 10; i++) {
     const p = document.createElement('span');
     p.className = 'vpart';
@@ -975,6 +987,7 @@ function burstParticles(slotEl, color) {
 }
 /* 승리 컨페티 */
 function confetti() {
+  if (!fxOn('confetti')) return;
   const host = $('#screen-game');
   for (let i = 0; i < 40; i++) {
     const c = document.createElement('span');
@@ -1683,9 +1696,11 @@ function gameOver(win) {
   saveLS('burst.diffstats', st);
   saveLS('burst.streak', 0);
   recordSoloPoints();
-  const sg = $('#screen-game');
-  sg.classList.add('shake');
-  setTimeout(() => sg.classList.remove('shake'), 500);
+  if (fxOn('shake')) {
+    const sg = $('#screen-game');
+    sg.classList.add('shake');
+    setTimeout(() => sg.classList.remove('shake'), 500);
+  }
   showReviewFinal(false);
 }
 
@@ -2154,6 +2169,9 @@ function render() {
           <label>카메라 각도 <select id="set-cam" style="background:none;border:1px solid var(--border);color:var(--fg);border-radius:6px;padding:2px 4px"><option value="auto">자동</option><option value="top">상향</option><option value="close">근접</option></select></label>
           <label>테이블 테마 <select id="set-tt" style="background:none;border:1px solid var(--border);color:var(--fg);border-radius:6px;padding:2px 4px"><option value="">기본</option><option value="ocean">오션</option><option value="ember">엠버</option><option value="violet">바이올렛</option><option value="slate">슬레이트</option><option value="forest">포레스트</option><option value="gold">골드</option><option value="crimson">크림슨</option><option value="ice">아이스</option><option value="noir">누아르</option></select></label>
           <label>UI 테마 <select id="set-ut" style="background:none;border:1px solid var(--border);color:var(--fg);border-radius:6px;padding:2px 4px"><option value="">기본</option><option value="rose">로즈</option><option value="jade">제이드</option><option value="amber">앰버</option><option value="cyan">시안</option><option value="orange">오렌지</option><option value="lime">라임</option><option value="magenta">마젠타</option><option value="sky">스카이</option><option value="gold">골드</option></select></label>
+          <div style="display:flex;flex-wrap:wrap;gap:2px 10px">
+            ${[['vpart', '소멸 파티클'], ['glow', '점수 글로우'], ['dust', '먼지 입자'], ['confetti', '컨페티'], ['shake', '쉐이크'], ['hover', '카드 호버'], ['flip', '도감 넘김']].map(([k, t]) => `<label><input type="checkbox" data-fx="${k}" ${loadLS('burst.fxt', {})[k] !== false ? 'checked' : ''}> ${t}</label>`).join('')}
+          </div>
         </div>
       </div>
     </div>`;
@@ -2163,6 +2181,12 @@ function render() {
     $('#set-fxgain').oninput = e => { FXG = +e.target.value / 100; $('#fxgain-val').textContent = e.target.value + '%'; setSettings({ fxGain: +e.target.value }); };
     $('#set-bgmpct').oninput = e => { BGMP = +e.target.value / 100; $('#bgmpct-val').textContent = e.target.value + '%'; setSettings({ bgmPct: +e.target.value }); applyVol(); };
     $('#set-sfxpct').oninput = e => { SFXP = +e.target.value / 100; $('#sfxpct-val').textContent = e.target.value + '%'; setSettings({ sfxPct: +e.target.value }); };
+    ov.querySelectorAll('#set-panel input[data-fx]').forEach(cb => cb.onchange = () => {
+      const t = loadLS('burst.fxt', {});
+      t[cb.dataset.fx] = cb.checked;
+      saveLS('burst.fxt', t);
+      applyFxToggles();
+    });
     const ttSel = $('#set-tt'), utSel = $('#set-ut');
     if (ttSel) { ttSel.value = loadLS('burst.themeTT', ''); ttSel.onchange = () => { saveLS('burst.themeTT', ttSel.value); applyTheme(); }; }
     if (utSel) { utSel.value = loadLS('burst.themeUT', ''); utSel.onchange = () => { saveLS('burst.themeUT', utSel.value); applyTheme(); }; }
@@ -2203,7 +2227,7 @@ function renderStatus() {
   const bChanged = bA && (!bA.cur || bA.cur !== S.bScore);
   if (bChanged) animDigits('#b-score', S.bScore, () => { if (pChanged) animDigits('#p-score', S.pScore); });
   else animDigits('#p-score', S.pScore);
-  if (bChanged || pChanged) {
+  if ((bChanged || pChanged) && fxOn('glow')) {
     const g1 = $('#b-score'), g2 = $('#p-score');
     if (bChanged) g1.classList.add('num-glow');
     if (pChanged) g2.classList.add('num-glow');
