@@ -1022,9 +1022,13 @@ function resetBadges() { saveLS('burst.badges', []); }
 function getSettings() { return loadLS('burst.settings', { tapSfx: true, fxGain: 100, bgmPct: 100, sfxPct: 100 }); }
 function setSettings(p) { saveLS('burst.settings', { ...getSettings(), ...p }); }
 
-/* 트랙 재생(루프) */
+/* 트랙 재생(루프): 같은 곡 재설정 금지(src 재할당 = 재생 중단+리로드 -> 뚝뚝 끊김) */
+function setTrack(file) {
+  const src = `음악/${file}.mp3`;
+  if (BGM._src !== src) { BGM._src = src; BGM.src = src; }
+}
 function playTrack(file) {
-  BGM.src = `음악/${file}.mp3`;
+  setTrack(file);
   BGM.play().catch(() => {});
 }
 function applyTheme() {
@@ -1154,7 +1158,24 @@ function playLobbyMusic(L) {
 
 /* 효과음: 단발 재생(실패 무시) */
 const sfxVol = () => (MUTED ? 0 : VOL * SFXP);
-function playSfx(name) { const a = new Audio(`효과음/${name}.mp3`); a.volume = sfxVol(); a.play().catch(() => {}); }
+/* 효과음 요소 풀: 호출마다 new Audio를 만들면 반복 테스트에서 디코더/요소 누적
+   -> 소리 작아짐·지지직. 이름당 1개 재사용(currentTime 리셋)으로 고정. */
+const SFX_POOL = {};
+function sfxEl(name) {
+  let a = SFX_POOL[name];
+  if (!a) {
+    a = SFX_POOL[name] = new Audio(`효과음/${name}.mp3`);
+    a.addEventListener('ended', () => { const cb = a._onEnd; a._onEnd = null; if (cb) cb(); });
+  }
+  return a;
+}
+function playSfx(name) {
+  const a = sfxEl(name);
+  a.volume = sfxVol();
+  a._onEnd = null;
+  try { a.currentTime = 0; } catch {}
+  a.play().catch(() => {});
+}
 /* ===== 화면 효과: 아지랑이/크로마 잔상/고스트 (로비 번호↑ = 강도↑) ===== */
 const FX = { cur: 0, gx: -1, iw: 0 };
 let FXG = 1; // 효과 강도 마스터(설정 슬라이더 0~150%)
@@ -1222,9 +1243,10 @@ requestAnimationFrame(fxTick);
 
 /* 효과음: 재생 종료 후 콜백(재생 실패 시 즉시 콜백) */
 function playSfxEnd(name, onEnd) {
-  const a = new Audio(`효과음/${name}.mp3`);
+  const a = sfxEl(name);
   a.volume = sfxVol();
-  a.addEventListener('ended', onEnd, { once: true });
+  a._onEnd = onEnd;
+  try { a.currentTime = 0; } catch {}
   a.play().catch(() => onEnd());
 }
 
@@ -1877,7 +1899,7 @@ const RADIO_ALL = RADIO_TRACKS.concat(['1', '2', '3', '4', '5', '6', '7', '8', '
 function nextRadio() {
   // 선택 곡이 있으면 고정, 없으면 랜덤(로비/라운드 트랙 풀)
   const t = (radioPick && RADIO_ALL.includes(radioPick)) ? radioPick : RADIO_TRACKS[Math.floor(Math.random() * RADIO_TRACKS.length)];
-  BGM.src = `음악/${t}.mp3`;
+  setTrack(t);
   BGM.play().catch(() => {});
 }
 function toggleRadio() {
