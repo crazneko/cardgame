@@ -289,6 +289,34 @@
   .gal-card em { color: var(--muted); font-style: normal; }
   .gal-bar { height: 6px; background: var(--border); border-radius: 3px; margin: 2px 0 6px; }
   .gal-bar i { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
+  /* 테마: UI 액센트 */
+  body[data-ut="rose"] { --accent: #ff6b9d; }
+  body[data-ut="jade"] { --accent: #3ddc97; }
+  body[data-ut="amber"] { --accent: #ffb454; }
+  /* 테마: 테이블 */
+  body[data-tt="ocean"] #table { background: radial-gradient(80% 60% at 50% 40%, rgba(80,160,255,.09), transparent 70%), repeating-linear-gradient(115deg, rgba(255,255,255,.02) 0 3px, transparent 3px 9px), repeating-linear-gradient(25deg, rgba(255,255,255,.015) 0 2px, transparent 2px 11px), linear-gradient(180deg, #0a1626, #071019); }
+  body[data-tt="ember"] #table { background: radial-gradient(80% 60% at 50% 40%, rgba(255,120,60,.08), transparent 70%), repeating-linear-gradient(115deg, rgba(255,255,255,.02) 0 3px, transparent 3px 9px), repeating-linear-gradient(25deg, rgba(255,255,255,.015) 0 2px, transparent 2px 11px), linear-gradient(180deg, #26100a, #190707); }
+  body[data-tt="violet"] #table { background: radial-gradient(80% 60% at 50% 40%, rgba(170,90,255,.09), transparent 70%), repeating-linear-gradient(115deg, rgba(255,255,255,.02) 0 3px, transparent 3px 9px), repeating-linear-gradient(25deg, rgba(255,255,255,.015) 0 2px, transparent 2px 11px), linear-gradient(180deg, #1a0a26, #120719); }
+  body[data-tt="slate"] #table { background: radial-gradient(80% 60% at 50% 40%, rgba(255,255,255,.04), transparent 70%), repeating-linear-gradient(115deg, rgba(255,255,255,.02) 0 3px, transparent 3px 9px), repeating-linear-gradient(25deg, rgba(255,255,255,.015) 0 2px, transparent 2px 11px), linear-gradient(180deg, #14181d, #0e1114); }
+  /* 소멸 파티클 */
+  .vpart { position: absolute; left: 50%; top: 50%; width: 5px; height: 5px; border-radius: 2px; pointer-events: none; z-index: 3; animation: vpart .8s ease-out forwards; }
+  @keyframes vpart { to { transform: translate(var(--dx), var(--dy)) scale(.2); opacity: 0; } }
+  /* 점수 글로우 */
+  .sb-num { transition: text-shadow .3s; }
+  .num-glow { text-shadow: 0 0 14px var(--accent); }
+  /* 먼지 입자 */
+  #dust { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 2; }
+  #dust i { position: absolute; width: 3px; height: 3px; border-radius: 50%; background: rgba(255,255,255,.35); animation: dust-float linear infinite; }
+  @keyframes dust-float { 0% { transform: translateY(0); opacity: 0; } 10% { opacity: .5; } 90% { opacity: .4; } 100% { transform: translateY(-120px); opacity: 0; } }
+  /* 승리 컨페티 / 패배 쉐이크 */
+  .confetti { position: absolute; top: -10px; width: 6px; height: 10px; z-index: 9; pointer-events: none; animation: conf-fall linear forwards; }
+  @keyframes conf-fall { to { transform: translateY(110vh) rotate(720deg); opacity: .9; } }
+  #screen-game.shake { animation: stage-shake .45s ease; }
+  @keyframes stage-shake { 0%,100% { transform: translate(0,0); } 20% { transform: translate(-6px,2px); } 40% { transform: translate(5px,-3px); } 60% { transform: translate(-4px,2px); } 80% { transform: translate(3px,-1px); } }
+  /* 도감 페이지 넘김 */
+  #gal-grid { animation: gal-flip .32s ease; }
+  @keyframes gal-flip { from { transform: perspective(900px) rotateY(14deg) translateX(10px); opacity: .3; } to { transform: none; opacity: 1; } }
+  .card:hover { filter: brightness(1.12); }
   #set-panel { position: absolute; top: calc(100% + 8px); left: 50%; transform: translateX(-50%); background: #0d0f16; border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; display: flex; flex-direction: column; gap: 6px; font-size: 12px; white-space: nowrap; z-index: 7; }
   #set-panel label { display: flex; gap: 6px; align-items: center; }
   .tut-glow { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 10px; }
@@ -901,6 +929,53 @@ function playTrack(file) {
   BGM.src = `음악/${file}.mp3`;
   BGM.play().catch(() => {});
 }
+function applyTheme() {
+  const tt = loadLS('burst.themeTT', ''), ut = loadLS('burst.themeUT', '');
+  document.body.dataset.tt = tt; document.body.dataset.ut = ut;
+}
+applyTheme();
+/* 먼지 입자 초기화 */
+(function initDust() {
+  const d = document.createElement('div');
+  d.id = 'dust';
+  for (let i = 0; i < 14; i++) {
+    const s = document.createElement('i');
+    s.style.left = Math.random() * 100 + '%';
+    s.style.top = 30 + Math.random() * 70 + '%';
+    s.style.animationDuration = 6 + Math.random() * 8 + 's';
+    s.style.animationDelay = -Math.random() * 10 + 's';
+    d.appendChild(s);
+  }
+  const sc = document.querySelector('#scene');
+  if (sc) sc.appendChild(d);
+})();
+/* 소멸 파티클 버스트 */
+function burstParticles(slotEl, color) {
+  for (let i = 0; i < 10; i++) {
+    const p = document.createElement('span');
+    p.className = 'vpart';
+    p.style.background = color;
+    p.style.setProperty('--dx', (Math.random() * 120 - 60) + 'px');
+    p.style.setProperty('--dy', (Math.random() * -90 - 10) + 'px');
+    p.style.animationDelay = Math.random() * 0.15 + 's';
+    slotEl.appendChild(p);
+    setTimeout(() => p.remove(), 1200);
+  }
+}
+/* 승리 컨페티 */
+function confetti() {
+  const host = $('#screen-game');
+  for (let i = 0; i < 40; i++) {
+    const c = document.createElement('span');
+    c.className = 'confetti';
+    c.style.left = Math.random() * 100 + '%';
+    c.style.background = ['#d4af37', '#6c8cff', '#ff6b9d', '#3ddc97'][i % 4];
+    c.style.animationDuration = 1.5 + Math.random() * 1.5 + 's';
+    c.style.animationDelay = Math.random() * 0.6 + 's';
+    host.appendChild(c);
+    setTimeout(() => c.remove(), 3500);
+  }
+}
 function playBgm(diff) { playTrack(diff); }
 function playMenuMusic() { playTrack('난이도 선택'); }
 function playLobbyMusic(L) {
@@ -1433,6 +1508,11 @@ function finishDistribution(dist) {
     e.n++; e.last = now;
   });
   saveLS('burst.gal', gal);
+  // 레벨 메달 달성 시각 기록
+  if (Object.keys(e0).length >= CARD_POOL.length) {
+    const md = loadLS('burst.galmedal', {});
+    if (!md[S.level || 1]) { md[S.level || 1] = Date.now(); saveLS('burst.galmedal', md); }
+  }
   // 점수판 반영 지연: 소멸 연출+치잉 후 1초 뒤 롤 시작
   S.scoreGate = Date.now() + 1000;
   setTimeout(() => { if (S) renderStatus(); }, 1000);
@@ -1559,6 +1639,7 @@ function gameOver(win) {
   saveLS('burst.lastlog', S.log);
   if (win) {
     markBadge(S.diff);
+    confetti();
     // 난이도별 통계 기록(전적 패널/최종 되돌아보기 합산용) + 연승/데일리/상세 히스토리
     const st = loadLS('burst.diffstats', {});
     const hist = ((st[S.diff] || {}).hist || []).concat([{ w: 1, rounds: S.round, pScore: S.pScore, bScore: S.bScore }]).slice(-5);
@@ -1591,6 +1672,9 @@ function gameOver(win) {
   saveLS('burst.diffstats', st);
   saveLS('burst.streak', 0);
   recordSoloPoints();
+  const sg = $('#screen-game');
+  sg.classList.add('shake');
+  setTimeout(() => sg.classList.remove('shake'), 500);
   showReviewFinal(false);
 }
 
@@ -1707,8 +1791,10 @@ function showGallery(L = galLevel) {
       .map(c => `<div class="gal-card" data-n="${c.name}" style="cursor:pointer"><img src="카드/LEVEL${l}/앞면/${c.name}.png" alt="${c.name}" onerror="this.remove()"><span>${c.name}${g[c.name] ? ` ×${g[c.name].n}` : ''}</span><em>${c.score}점 · ${c.item || '-'}</em></div>`).join('');
   };
   const allOwned = [1, 2, 3, 4, 5, 6].reduce((s, l) => s + ownedN(l), 0);
+  const mdAll = loadLS('burst.galmedal', {});
+  const fdate = t => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()}`; };
   const prog = [1, 2, 3, 4, 5, 6].map(l =>
-    `<div class="stat-row">Lv${l} ${ownedN(l)}/${total}${medal(l) ? ' 🥇' : ''}</div>${bar(ownedN(l))}`).join('');
+    `<div class="stat-row">Lv${l} ${ownedN(l)}/${total}${medal(l) ? ` 🥇 ${mdAll[l] ? fdate(mdAll[l]) : ''}` : ''}</div>${bar(ownedN(l))}`).join('');
   box.innerHTML = `
     <div id="modal-result">
       <h2>카드 도감</h2>
@@ -2055,6 +2141,8 @@ function render() {
           <label>BGM 볼륨 <input type="range" id="set-bgmpct" min="0" max="100" value="${st.bgmPct ?? 100}" style="width:90px;accent-color:var(--accent)"> <span id="bgmpct-val">${st.bgmPct ?? 100}%</span></label>
           <label>효과음 볼륨 <input type="range" id="set-sfxpct" min="0" max="100" value="${st.sfxPct ?? 100}" style="width:90px;accent-color:var(--accent)"> <span id="sfxpct-val">${st.sfxPct ?? 100}%</span></label>
           <label>카메라 각도 <select id="set-cam" style="background:none;border:1px solid var(--border);color:var(--fg);border-radius:6px;padding:2px 4px"><option value="auto">자동</option><option value="top">상향</option><option value="close">근접</option></select></label>
+          <label>테이블 테마 <select id="set-tt" style="background:none;border:1px solid var(--border);color:var(--fg);border-radius:6px;padding:2px 4px"><option value="">기본</option><option value="ocean">오션</option><option value="ember">엠버</option><option value="violet">바이올렛</option><option value="slate">슬레이트</option></select></label>
+          <label>UI 테마 <select id="set-ut" style="background:none;border:1px solid var(--border);color:var(--fg);border-radius:6px;padding:2px 4px"><option value="">기본</option><option value="rose">로즈</option><option value="jade">제이드</option><option value="amber">앰버</option></select></label>
         </div>
       </div>
     </div>`;
@@ -2064,6 +2152,9 @@ function render() {
     $('#set-fxgain').oninput = e => { FXG = +e.target.value / 100; $('#fxgain-val').textContent = e.target.value + '%'; setSettings({ fxGain: +e.target.value }); };
     $('#set-bgmpct').oninput = e => { BGMP = +e.target.value / 100; $('#bgmpct-val').textContent = e.target.value + '%'; setSettings({ bgmPct: +e.target.value }); applyVol(); };
     $('#set-sfxpct').oninput = e => { SFXP = +e.target.value / 100; $('#sfxpct-val').textContent = e.target.value + '%'; setSettings({ sfxPct: +e.target.value }); };
+    const ttSel = $('#set-tt'), utSel = $('#set-ut');
+    if (ttSel) { ttSel.value = loadLS('burst.themeTT', ''); ttSel.onchange = () => { saveLS('burst.themeTT', ttSel.value); applyTheme(); }; }
+    if (utSel) { utSel.value = loadLS('burst.themeUT', ''); utSel.onchange = () => { saveLS('burst.themeUT', utSel.value); applyTheme(); }; }
     const camSel = $('#set-cam');
     if (camSel) {
       camSel.value = loadLS('burst.camOpt', 'auto');
@@ -2101,6 +2192,12 @@ function renderStatus() {
   const bChanged = bA && (!bA.cur || bA.cur !== S.bScore);
   if (bChanged) animDigits('#b-score', S.bScore, () => { if (pChanged) animDigits('#p-score', S.pScore); });
   else animDigits('#p-score', S.pScore);
+  if (bChanged || pChanged) {
+    const g1 = $('#b-score'), g2 = $('#p-score');
+    if (bChanged) g1.classList.add('num-glow');
+    if (pChanged) g2.classList.add('num-glow');
+    setTimeout(() => { g1.classList.remove('num-glow'); g2.classList.remove('num-glow'); }, 700);
+  }
   digits('#p-cap', S.pCap);
   digits('#b-cap', S.bCap);
   const capMod = S.pCap - 60;
@@ -2265,8 +2362,9 @@ function renderTable() {
     }
     // 정산: 내가 고른 카드만 점수별 소멸 연출 (≤1 하얗게 / ≥5 빨개졌다 섬광)
     if (S.phase === 'resolve' && c.owner === 'me') {
-      if (c.score <= 1) slot.classList.add('vanish-white');
-      else if (c.score >= 5) slot.classList.add('vanish-red');
+      const vb = S._vb || (S._vb = new Set());
+      if (c.score <= 1) { slot.classList.add('vanish-white'); if (!vb.has(c.uid)) { vb.add(c.uid); burstParticles(slot, '#e8ecf4'); } }
+      else if (c.score >= 5) { slot.classList.add('vanish-red'); if (!vb.has(c.uid)) { vb.add(c.uid); burstParticles(slot, '#ff4d6d'); } }
     }
     hang.appendChild(renderCard(c));
     slot.appendChild(hang);
