@@ -325,9 +325,9 @@
   #fx-smoke::after {
     content: ''; position: absolute; inset: -35%;
     background:
-      radial-gradient(22% 30% at 30% 62%, rgba(150, 190, 255, .12), transparent 70%),
-      radial-gradient(18% 26% at 55% 40%, rgba(120, 160, 255, .10), transparent 70%),
-      radial-gradient(20% 28% at 78% 66%, rgba(150, 190, 255, .11), transparent 70%);
+      radial-gradient(22% 30% at 30% 62%, rgba(150, 190, 255, .22), transparent 70%),
+      radial-gradient(18% 26% at 55% 40%, rgba(120, 160, 255, .18), transparent 70%),
+      radial-gradient(20% 28% at 78% 66%, rgba(150, 190, 255, .20), transparent 70%);
     animation: fx-caustic-waver 7s ease-in-out infinite;
   }
   #fx-vignette {
@@ -783,7 +783,7 @@ function pendTick(now) {
     const g = el._g || PEND.g, damp = (el._d || PEND.damp) * (el._calm ? 6 : 1);
     const noise = () => (Math.random() - 0.5) * 0.6 * dt;
     // 아지랑이 행파: 카드 인덱스 위상차 -> 손에 물결이 지나감(컴포짓 transform만)
-    const wave = Math.sin(now / 650 + i * 1.3) * 14 * FX.iw;
+    const wave = Math.sin(now / 650 + i * 1.3) * 20 * FX.iw;
     // 좌우(Z) + 앞뒤(X) 2축 진자
     let th = el._th || 0, om = el._om || 0;
     om += (-g * Math.sin(th) - damp * om) * dt + noise() + wave * dt;
@@ -906,7 +906,7 @@ function fxTick(t) {
   if (on) {
     // 펠트 wobble(컴포짓, FF 중심): 화면 레벨 일렁감
     $('#table').style.transform =
-      `skewX(${(2.5 * iw * Math.sin(t / 700)).toFixed(3)}deg) translateY(${(10 * iw * Math.sin(t / 950)).toFixed(2)}px)`;
+      `skewX(${(3.5 * iw * Math.sin(t / 700)).toFixed(3)}deg) translateY(${(14 * iw * Math.sin(t / 950)).toFixed(2)}px)`;
   }
   if (on && !IS_FF) {
     // 반복잡 주파수 합(서로소 주기, ~1.25x 빠르게) -> 흐름 속도가 계속 바뀌어 반복감 제거
