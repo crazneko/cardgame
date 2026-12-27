@@ -290,6 +290,7 @@
   .gal-card3d .gal-face { backface-visibility: hidden; -webkit-backface-visibility: hidden; pointer-events: none; user-select: none; }
   .gal-card3d .gal-back { position: absolute; inset: 0; transform: rotateY(180deg); }
   #cd-3d .gal-face { width: 100%; display: block; border-radius: 10px; border: 1px solid var(--border); }
+  img { -webkit-user-drag: none; user-drag: none; user-select: none; -webkit-user-select: none; }
   #coin-flip { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 60; pointer-events: none; }
   #coin-flip.hidden { display: none; }
   #coin-flip .coin-rot { transform-style: preserve-3d; }
@@ -2828,6 +2829,30 @@ function tiltHover(e) {
 }
 $('#cards').addEventListener('mousemove', tiltHover);
 $('#cards').addEventListener('mouseleave', () => tiltHover({ clientX: -1, clientY: -1 }));
+/* 이미지 네이티브 드래그(고스트) 전면 차단 */
+document.addEventListener('dragstart', e => { if (e.target.tagName === 'IMG') e.preventDefault(); });
+/* 매달린 카드 수동 흔들기: 드래그로 각도 직접 구동, 놓으면 관성 스윙 지속 */
+$('#cards').addEventListener('pointerdown', e => {
+  const slot = e.target.closest('.slot.hanging');
+  if (!slot) return;
+  const el = slot.querySelector('.hangwrap');
+  if (!el) return;
+  e.preventDefault();
+  const r = slot.getBoundingClientRect();
+  const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  let pt = performance.now();
+  const mv = ev => {
+    const now = performance.now();
+    const dt = Math.max(8, now - pt) / 1000; pt = now;
+    const nth = Math.max(-1.3, Math.min(1.3, (ev.clientX - cx) / (r.width * 0.9)));
+    const nph = Math.max(-0.9, Math.min(0.9, -(ev.clientY - cy) / (r.height * 0.9)));
+    el._om = (nth - (el._th || 0)) / dt; //_release 관성(휩)용 속도
+    el._om2 = (nph - (el._ph || 0)) / dt;
+    el._th = nth; el._ph = nph;
+  };
+  const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); };
+  addEventListener('pointermove', mv); addEventListener('pointerup', up);
+});
 
 /* 동전 던지기: 동전이 회전하며 나타나고, 다음 클릭에서 멈추며 결과 결정 */
 function coinFlip(head, cb) {
