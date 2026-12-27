@@ -697,7 +697,6 @@
     <span data-i18n="기기:">기기:</span>
     <button id="dev-pc" class="dev-btn">PC</button>
     <button id="dev-mobile" class="dev-btn" data-i18n="모바일">모바일</button>
-    <button id="dev-cmd-btn" class="dev-btn hidden">cmd</button>
   </div>
   <div id="mode-pick" style="display:flex;align-items:center;gap:8px;margin-bottom:14px;color:var(--muted);font-size:13px">
     <span data-i18n="모드:">모드:</span>
@@ -807,6 +806,7 @@
 <div id="fx-fog"></div>
 <div id="fx-smoke"></div>
 <div id="fx-vignette"></div>
+  <button id="dev-cmd-btn" class="dev-btn hidden" style="position:fixed;top:8px;right:8px;z-index:95">cmd</button>
   <div id="cmd-bar" class="hidden">
     <button data-cmd="score">score</button>
     <button data-cmd="bscore">bscore</button>
@@ -2106,7 +2106,7 @@ function applyDevice() {
   document.body.classList.toggle('device-mobile', DEVICE === 'mobile');
   $('#dev-pc').classList.toggle('on', DEVICE === 'pc');
   $('#dev-mobile').classList.toggle('on', DEVICE === 'mobile');
-  try { if (window.cmdShow) window.cmdShow(DEVICE === 'mobile'); } catch {}
+  try { if (window.cmdSync) window.cmdSync(); } catch {}
 }
 let MODE = 'solo';
 function applyMode() {
@@ -2233,8 +2233,13 @@ renderRank();
     else if (cmd === 'item') grantItem(names[itemIdx++ % names.length]);
     render();
   });
-  window.cmdShow = on => { btn.classList.toggle('hidden', !on); if (!on) show(false); };
-  window.cmdShow(DEVICE === 'mobile');
+  // 게임 화면 중이고 모바일 모드일 때만 표시(메뉴에선 숨김), 조건 벗어나면 바 닫힘
+  window.cmdSync = () => {
+    const on = DEVICE === 'mobile' && !$('#screen-game').classList.contains('hidden');
+    btn.classList.toggle('hidden', !on);
+    if (!on) show(false);
+  };
+  window.cmdSync();
 })();
 $('#dev-pc').onclick = () => { DEVICE = 'pc'; try { localStorage.setItem('burst.device', 'pc'); } catch {} applyDevice(); };
 $('#dev-mobile').onclick = () => { DEVICE = 'mobile'; try { localStorage.setItem('burst.device', 'mobile'); } catch {} applyDevice(); };
@@ -2325,6 +2330,7 @@ function backToMenu() {
   stopBgm();
   closeModal();
   $('#screen-game').classList.add('hidden');
+  try { if (window.cmdSync) window.cmdSync(); } catch {}
   $('#screen-menu').classList.remove('hidden');
   S = null;
   playMenuMusic();
@@ -2390,6 +2396,7 @@ function sideFlip(name) {
 
 function render() {
   if (!S) return;
+  try { if (window.cmdSync) window.cmdSync(); } catch {}
   // 엔들리스: 라운드 중엔 점수 밴드 BGM 유지(점수 변경 시 setTrack가 다른 밴드로 전환); 준비/로비/결과는 제외
   if (S.endless && ['reveal', 'confirm', 'select', 'botpick', 'resolve'].includes(S.phase)) endlessBgm();
   renderStatus();
@@ -2883,7 +2890,7 @@ $('#btn-restart').addEventListener('click', () => {
   if (confirm(T('게임을 재시작하고 메뉴로 돌아갈까요?'))) backToMenu();
 });
 buildMenu();
-const BUILD = 'v13';
+const BUILD = 'v14';
 try { $('#build-tag').textContent = 'build ' + BUILD; } catch {}
 /* Pages 캐시(max-age=600)로 eski HTML이 떠 있을 때 자기 치유: no-store로 최신 버전 확인, 다르면 캐시 우회 URL로 재로드 */
 (async () => {
