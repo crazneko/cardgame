@@ -887,8 +887,8 @@ function fxCapNear() {
 function fxTick(t) {
   requestAnimationFrame(fxTick);
   const breathe = 0.7 + 0.3 * Math.sin(t / 1100);
-  // 강도: 난이도(로비Idx) 비례: 1=없음(0), 12=최강(*0.2 -> 2.2); 이벤트 가산도 1 제외
-  const lobby = S ? S.lobbyIdx * 0.2 : 0;
+  // 강도: 난이도(로비Idx) 이차 램프: 1=사실상 없음(~0.02), 6=중간(~0.66), 12=최강(2.2); 이벤트 가산도 1 제외
+  const lobby = S ? Math.pow(S.lobbyIdx / 11, 2) * 2.2 : 0;
   const evt = S ? (FX.spike + fxCapNear() * 0.9) * (S.lobbyIdx > 0 ? 1 : 0) : 0;
   const target = lobby * (0.45 + 0.55 * breathe) + evt;
   FX.cur += (target - FX.cur) * 0.06;
