@@ -951,7 +951,8 @@ function enterDifficulty(d) {
 function enterLobby(L) { S.phase = 'lobby'; S.lobbyIdx = L; playLobbyMusic(L); render(); }
 function enterPrep() { S.phase = 'prep'; playTrack('라운드 준비'); render(); }
 function startRound() {
-  if (S.diff === 12) { enterReview(); return; }
+  // 난이도12를 플레이한 후(라운드≥1)에만 최종 되돌아보기: 첫 진입은 라운드 재생
+  if (S.diff === 12 && S.round >= 1) { enterReview(); return; }
   // 다음 라운드: 점수 초기화
   S.pScore = 0; S.bScore = 0;
   scoreSnap();
