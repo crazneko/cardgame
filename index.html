@@ -1775,7 +1775,8 @@ function recordSoloPoints() {
 async function renderRank() {
   const el = $('#rank-list');
   if (!el) return;
-  const rows = (a, f) => a.map((e, i) => `<div class="stat-row">${i + 1}. ${e.nick} · ${f(e)}</div>`).join('');
+  const RANK_COL = ['#d4af37', '#c0c0c0', '#cd7f32']; // 금/은/동
+  const rows = (a, f) => a.map((e, i) => `<div class="stat-row"${RANK_COL[i] ? ` style="color:${RANK_COL[i]}"` : ''}>${i + 1}. ${e.nick} · ${f(e)}</div>`).join('');
   let endless = [], solo = [];
   try {
     const all = await rankOnline();
