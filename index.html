@@ -762,13 +762,14 @@ function cardLevel() { return Math.min(6, Math.ceil(S.diff / 2)); }
 const BGM = new Audio();
 BGM.loop = true;
 let VOL = 0.55, MUTED = false;
+let BGMP = 1, SFXP = 1; // 볼륨 분리: BGM/효과음 비율(설정 슬라이더)
 try {
   const sv = localStorage.getItem('bgm-vol');
   if (sv !== null) VOL = Math.min(1, Math.max(0, +sv / 100));
   MUTED = localStorage.getItem('bgm-mute') === '1';
 } catch {}
 function applyVol() {
-  BGM.volume = MUTED ? 0 : VOL;
+  BGM.volume = MUTED ? 0 : VOL * BGMP;
   $('#btn-mute').textContent = MUTED ? '🔇' : '🔊';
 }
 /* ===== 중력 진자: 매달린 카드(사슬 꼭대기 기준) =====
@@ -853,7 +854,7 @@ function markBadge(d) {
   if (!b.includes(d)) { b.push(d); b.sort((x, y) => x - y); saveLS('burst.badges', b); }
 }
 function resetBadges() { saveLS('burst.badges', []); }
-function getSettings() { return loadLS('burst.settings', { tapSfx: true }); }
+function getSettings() { return loadLS('burst.settings', { tapSfx: true, fxGain: 100, bgmPct: 100, sfxPct: 100 }); }
 function setSettings(p) { saveLS('burst.settings', { ...getSettings(), ...p }); }
 
 /* 트랙 재생(루프) */
@@ -868,9 +869,11 @@ function playLobbyMusic(L) {
 }
 
 /* 효과음: 단발 재생(실패 무시) */
-function playSfx(name) { const a = new Audio(`효과음/${name}.mp3`); a.play().catch(() => {}); }
+const sfxVol = () => (MUTED ? 0 : VOL * SFXP);
+function playSfx(name) { const a = new Audio(`효과음/${name}.mp3`); a.volume = sfxVol(); a.play().catch(() => {}); }
 /* ===== 화면 효과: 아지랑이/크로마 잔상/고스트 (로비 번호↑ = 강도↑) ===== */
 const FX = { cur: 0, spike: 0, gx: -1, iw: 0 };
+let FXG = 1; // 효과 강도 마스터(설정 슬라이더 0~150%)
 /* Firefox UA 감지: calm-warp 모드(문서 애니메이션 동결 + 필터 쓰기 스로틀)on/off 용 */
 const IS_FF = /firefox/i.test(navigator.userAgent);
 // FF calm-warp: 필터 안/주변 애니메이션 동결 + 필터 쓰기 스로틀(재래스터 횟수 절감)
@@ -890,7 +893,7 @@ function fxTick(t) {
   // 강도: 난이도(로비Idx) 이차 램프: 1=사실상 없음(~0.02), 6=중간(~0.66), 12=최강(2.2); 이벤트 가산도 1 제외
   const lobby = S ? Math.pow(S.lobbyIdx / 11, 2) * 2.2 : 0;
   const evt = S ? (FX.spike + fxCapNear() * 0.9) * (S.lobbyIdx > 0 ? 1 : 0) : 0;
-  const target = lobby * (0.45 + 0.55 * breathe) + evt;
+  const target = (lobby * (0.45 + 0.55 * breathe) + evt) * FXG;
   FX.cur += (target - FX.cur) * 0.06;
   FX.spike *= 0.95;
   const on = FX.cur > 0.03 || (S && S.lobbyIdx > 0 && FX.spike > 0.03);
@@ -942,6 +945,7 @@ requestAnimationFrame(fxTick);
 /* 효과음: 재생 종료 후 콜백(재생 실패 시 즉시 콜백) */
 function playSfxEnd(name, onEnd) {
   const a = new Audio(`효과음/${name}.mp3`);
+  a.volume = sfxVol();
   a.addEventListener('ended', onEnd, { once: true });
   a.play().catch(() => onEnd());
 }
@@ -1638,12 +1642,18 @@ function render() {
       <div class="lobby-set"><button class="gear-btn" id="gear-btn">⚙ 설정</button>
         <div id="set-panel" class="hidden">
           <label><input type="checkbox" id="set-tapsfx" ${st.tapSfx ? 'checked' : ''}> 테이블 인터랙션 소리</label>
+          <label>효과 강도 <input type="range" id="set-fxgain" min="0" max="150" step="5" value="${st.fxGain ?? 100}" style="width:90px;accent-color:var(--accent)"> <span id="fxgain-val">${st.fxGain ?? 100}%</span></label>
+          <label>BGM 볼륨 <input type="range" id="set-bgmpct" min="0" max="100" value="${st.bgmPct ?? 100}" style="width:90px;accent-color:var(--accent)"> <span id="bgmpct-val">${st.bgmPct ?? 100}%</span></label>
+          <label>효과음 볼륨 <input type="range" id="set-sfxpct" min="0" max="100" value="${st.sfxPct ?? 100}" style="width:90px;accent-color:var(--accent)"> <span id="sfxpct-val">${st.sfxPct ?? 100}%</span></label>
         </div>
       </div>
     </div>`;
     $('#stage-btn').onclick = enterPrep;
     $('#gear-btn').onclick = () => $('#set-panel').classList.toggle('hidden');
     $('#set-tapsfx').onchange = e => setSettings({ tapSfx: e.target.checked });
+    $('#set-fxgain').oninput = e => { FXG = +e.target.value / 100; $('#fxgain-val').textContent = e.target.value + '%'; setSettings({ fxGain: +e.target.value }); };
+    $('#set-bgmpct').oninput = e => { BGMP = +e.target.value / 100; $('#bgmpct-val').textContent = e.target.value + '%'; setSettings({ bgmPct: +e.target.value }); applyVol(); };
+    $('#set-sfxpct').oninput = e => { SFXP = +e.target.value / 100; $('#sfxpct-val').textContent = e.target.value + '%'; setSettings({ sfxPct: +e.target.value }); };
   } else if (S.phase === 'prep') {
     ov.innerHTML = `<button class="primary" id="stage-btn">게임 시작</button>`;
     $('#stage-btn').onclick = startRound;
@@ -2087,6 +2097,7 @@ $('#vol-slider').addEventListener('input', e => {
   try { localStorage.setItem('bgm-vol', e.target.value); } catch {}
 });
 $('#vol-slider').value = String(Math.round(VOL * 100));
+{ const st0 = getSettings(); FXG = (st0.fxGain ?? 100) / 100; BGMP = (st0.bgmPct ?? 100) / 100; SFXP = (st0.sfxPct ?? 100) / 100; }
 applyVol();
 </script>
 </body>
