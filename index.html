@@ -761,8 +761,6 @@ let pendRAF = null, pendPrev = 0;
 function pendTick(now) {
   const dt = Math.min(0.033, (now - pendPrev) / 1000);
   pendPrev = now;
-  // FF: 필터 안 콘텐츠 동결(정적 -> 재래스터 1회): 행마 스웨이/체인 쓰기 스킵
-  if (IS_FF) { pendRAF = requestAnimationFrame(pendTick); return; }
   document.querySelectorAll('#cards .slot.hanging').forEach((slot, i) => {
     const el = slot.querySelector('.hangwrap');
     if (!el) return;
@@ -884,21 +882,16 @@ function fxTick(t) {
   $('#fx-fog').style.opacity = on ? (0.45 + iw * 0.25).toFixed(2) : '0';
   $('#fx-smoke').style.opacity = on ? (0.7 + iw * 0.3).toFixed(2) : '0';
   // 아지랑이 리플(렌즈 굴절): displacement 필터
-  // Chromium: 전체화면 상시. FF: animate 콘텐츠 위 per-frame 재래스터 = 끊김 proof ->
-  //          FF: 전 페이즈 필터 on + 필터 안 콘텐츠 동결(pendTick 스킵/펠트 정적) = 재래스터 1회,
-  //              뒤집기/소멸 순간 CSS 애니메이션만 짧은 스파이크(사용자 선택: freeze 정책)
+  // Chromium: 전체화면 상시 + per-frame 플로우. FF: 필터 완전 off
+  // proof: 콘텐츠 동결(정적)로 재래스터 1회 만들었는데도 끊김 = FF 필터 무효화가 문서 애니메이션마다
+  // 전체화면 재래스터 유발 -> FF에서는 워프 포기, 부드러움 + 컴포짓 모션(행마/연기) 유지
   FX.iw = iw;
   const region = IS_FF ? $('#screen-game') : (FXQ.mode ? $('#scene') : $('#screen-game'));
   if (FXRegion !== region) { if (FXRegion) FXRegion.style.filter = 'none'; FXRegion = region; }
-  const f = on ? 'url(#ripple)' : 'none';
+  const f = (on && !IS_FF) ? 'url(#ripple)' : 'none';
   if (region.style.filter !== f) region.style.filter = f;
-  if (on) {
-    if (IS_FF) {
-      // FF: 콘텐츠 동결(pendTick 스킵) -> 정적 재래스터 1회; scale 임계치 기록만, 시프트 쓰기 없음
-      const sc = iw * 24;
-      if (Math.abs(sc - FXQ.scQ) > 6) { FXQ.scQ = sc; $('#fx-disp').setAttribute('scale', sc.toFixed(1)); }
-    } else {
-      // 반복잡 주파수 합(1730/2710/4170ms, 서로소) -> 흐름 속도가 계속 바뀌어 반복감 제거
+  if (on && !IS_FF) {
+    // 반복잡 주파수 합(1730/2710/4170ms, 서로소) -> 흐름 속도가 계속 바뀌어 반복감 제거
       const f1 = Math.sin(t / 1730), f2 = Math.sin(t / 2710 + 1.7), f3 = Math.sin(t / 4170 + 4.2);
       $('#fx-off').setAttribute('dx', (t * 0.018 + 26 * f1 + 14 * f2).toFixed(1));
       $('#fx-off').setAttribute('dy', (t * 0.007 + 18 * f2 + 10 * f3).toFixed(1));
@@ -907,7 +900,6 @@ function fxTick(t) {
         if (FXLastT) { FXQ.n++; FXQ.acc += t - FXLastT; }
         if (FXQ.n >= 20) { FXQ.done = true; if (FXQ.acc / FXQ.n > 22) FXQ.mode = 1; }
       }
-    }
   }
   FXLastT = t;
   // 이중상 offset: 임계치 넘을 때만 기록
