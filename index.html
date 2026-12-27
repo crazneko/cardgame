@@ -328,6 +328,47 @@
   #gal-grid { animation: gal-flip .32s ease; }
   body[data-nohover="1"] .card:hover { filter: none; }
   body[data-noflip="1"] #gal-grid { animation: none; }
+  /* 호버 변형 */
+  body[data-hv="2"] .card:hover { filter: brightness(1.3); }
+  body[data-hv="3"] .card:hover { filter: contrast(1.25); }
+  body[data-hv="4"] .card:hover { filter: saturate(1.5); }
+  body[data-hv="5"] .card:hover { filter: sepia(.4); }
+  body[data-hv="6"] .card:hover { filter: hue-rotate(30deg); }
+  body[data-hv="7"] .card:hover { filter: drop-shadow(0 0 8px var(--accent)); }
+  body[data-hv="8"] .card:hover { filter: drop-shadow(0 0 10px #fff); }
+  body[data-hv="9"] .card:hover { filter: invert(.08); }
+  body[data-hv="10"] .card:hover { filter: drop-shadow(0 0 6px var(--accent)) drop-shadow(0 0 12px #fff); }
+  /* 글로우 변형 */
+  body[data-gl="2"] .num-glow { text-shadow: 0 0 14px #ff6b9d; }
+  body[data-gl="3"] .num-glow { text-shadow: 0 0 14px #3ddc97; }
+  body[data-gl="4"] .num-glow { text-shadow: 0 0 14px #ffb454; }
+  body[data-gl="5"] .num-glow { text-shadow: 0 0 14px #22d3ee; }
+  body[data-gl="6"] .num-glow { text-shadow: 0 0 14px #fb923c; }
+  body[data-gl="7"] .num-glow { text-shadow: 0 0 14px #a3e635; }
+  body[data-gl="8"] .num-glow { text-shadow: 0 0 14px #e879f9; }
+  body[data-gl="9"] .num-glow { text-shadow: 0 0 14px #38bdf8; }
+  body[data-gl="10"] .num-glow { text-shadow: 0 0 14px var(--accent); animation: gl-rb 1s linear infinite; }
+  @keyframes gl-rb { to { filter: hue-rotate(360deg); } }
+  /* 도감 넘김 변형 */
+  @keyframes fl-y1 { from { transform: perspective(900px) rotateY(14deg) translateX(10px); opacity: .3; } to { transform: none; opacity: 1; } }
+  @keyframes fl-y2 { from { transform: perspective(900px) rotateY(-14deg) translateX(-10px); opacity: .3; } to { transform: none; opacity: 1; } }
+  @keyframes fl-x1 { from { transform: perspective(900px) rotateX(14deg) translateY(8px); opacity: .3; } to { transform: none; opacity: 1; } }
+  @keyframes fl-sx { from { transform: translateX(24px); opacity: .2; } to { transform: none; opacity: 1; } }
+  @keyframes fl-sy { from { transform: translateY(16px); opacity: .2; } to { transform: none; opacity: 1; } }
+  @keyframes fl-su { from { transform: scale(1.06); opacity: .2; } to { transform: none; opacity: 1; } }
+  @keyframes fl-sd { from { transform: scale(.94); opacity: .2; } to { transform: none; opacity: 1; } }
+  @keyframes fl-fd { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes fl-bl { from { filter: blur(4px); opacity: .2; } to { filter: none; opacity: 1; } }
+  @keyframes fl-rt { from { transform: rotate(1.5deg) scale(1.02); opacity: .2; } to { transform: none; opacity: 1; } }
+  body[data-fl="2"] #gal-grid { animation: fl-y2 .32s ease; }
+  body[data-fl="3"] #gal-grid { animation: fl-x1 .32s ease; }
+  body[data-fl="4"] #gal-grid { animation: fl-sx .32s ease; }
+  body[data-fl="5"] #gal-grid { animation: fl-sy .32s ease; }
+  body[data-fl="6"] #gal-grid { animation: fl-su .32s ease; }
+  body[data-fl="7"] #gal-grid { animation: fl-sd .32s ease; }
+  body[data-fl="8"] #gal-grid { animation: fl-fd .32s ease; }
+  body[data-fl="9"] #gal-grid { animation: fl-bl .32s ease; }
+  body[data-fl="10"] #gal-grid { animation: fl-rt .32s ease; }
   @keyframes gal-flip { from { transform: perspective(900px) rotateY(14deg) translateX(10px); opacity: .3; } to { transform: none; opacity: 1; } }
   .card:hover { filter: brightness(1.12); }
   #set-panel { position: absolute; top: calc(100% + 8px); left: 50%; transform: translateX(-50%); background: #0d0f16; border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; display: flex; flex-direction: column; gap: 6px; font-size: 12px; white-space: nowrap; z-index: 7; }
@@ -947,22 +988,77 @@ function applyTheme() {
   document.body.dataset.tt = tt; document.body.dataset.ut = ut;
 }
 applyTheme();
-/* 먼지 입자 초기화 */
-(function initDust() {
+/* 먼지 입자: 스타일 변형 재구성 */
+function initDust() {
+  const old = document.querySelector('#dust');
+  if (old) old.remove();
+  const st = FX_DU[fxIdx('du')] || FX_DU[0];
   const d = document.createElement('div');
   d.id = 'dust';
-  for (let i = 0; i < 14; i++) {
+  for (let i = 0; i < st.n; i++) {
     const s = document.createElement('i');
     s.style.left = Math.random() * 100 + '%';
     s.style.top = 30 + Math.random() * 70 + '%';
-    s.style.animationDuration = 6 + Math.random() * 8 + 's';
+    s.style.background = st.c === 'rainbow' ? ['#ff6b6b', '#ffd700', '#3ddc97', '#38bdf8'][i % 4] : st.c;
+    s.style.animationDuration = (st.d - 2) + Math.random() * 4 + 's';
     s.style.animationDelay = -Math.random() * 10 + 's';
     d.appendChild(s);
   }
   const sc = document.querySelector('#scene');
   if (sc) sc.appendChild(d);
-})();
+}
+/* 코스메틱 스타일: 항목별 10변형 (LS burst.fxStyle 인덱스) */
+const FX_VP = [
+  { w: ['#e8ecf4'], r: ['#ff4d6d'], n: 10, sp: 60 },
+  { w: ['#ffd700'], r: ['#ff8c00'], n: 10, sp: 60 },
+  { w: ['#bfe9ff'], r: ['#7fd4ff'], n: 10, sp: 60 },
+  { w: ['#ffb36b'], r: ['#ff5c33'], n: 10, sp: 60 },
+  { w: ['#d9b3ff'], r: ['#b366ff'], n: 10, sp: 60 },
+  { w: ['#b3ffd9'], r: ['#3ddc97'], n: 10, sp: 60 },
+  { w: ['#ffc4d6'], r: ['#ff6b9d'], n: 10, sp: 60 },
+  { w: ['#ff6b6b', '#ffd700', '#3ddc97', '#38bdf8'], r: ['#ff6b6b', '#e879f9', '#fb923c', '#38bdf8'], n: 12, sp: 70 },
+  { w: ['#ffffff'], r: ['#ffffff'], n: 16, sp: 80 },
+  { w: ['#888888'], r: ['#bbbbbb'], n: 6, sp: 40 },
+];
+const FX_DU = [
+  { c: 'rgba(255,255,255,.35)', n: 14, d: 8 },
+  { c: 'rgba(255,215,0,.35)', n: 14, d: 8 },
+  { c: 'rgba(191,233,255,.4)', n: 14, d: 9 },
+  { c: 'rgba(255,179,107,.35)', n: 14, d: 7 },
+  { c: 'rgba(217,179,255,.35)', n: 14, d: 8 },
+  { c: 'rgba(61,220,151,.35)', n: 14, d: 8 },
+  { c: 'rgba(255,107,157,.35)', n: 14, d: 8 },
+  { c: 'rainbow', n: 14, d: 8 },
+  { c: 'rgba(255,255,255,.5)', n: 22, d: 6 },
+  { c: 'rgba(255,255,255,.2)', n: 8, d: 12 },
+];
+const FX_CF = [
+  { pal: ['#d4af37', '#6c8cff', '#ff6b9d', '#3ddc97'], n: 40, w: 6, h: 10, round: 0 },
+  { pal: ['#ffd700', '#ffed8a', '#d4af37'], n: 40, w: 6, h: 10, round: 0 },
+  { pal: ['#ff6b6b', '#ffd700', '#38bdf8', '#e879f9'], n: 40, w: 6, h: 6, round: 1 },
+  { pal: ['#3ddc97', '#38bdf8', '#a3e635'], n: 40, w: 4, h: 14, round: 0 },
+  { pal: ['#d4af37', '#6c8cff', '#ff6b9d', '#3ddc97', '#fff'], n: 80, w: 5, h: 8, round: 0 },
+  { pal: ['#d4af37', '#6c8cff'], n: 20, w: 6, h: 10, round: 0 },
+  { pal: ['#ff0040', '#ff8c00', '#ffd700', '#3ddc97', '#38bdf8', '#e879f9'], n: 50, w: 6, h: 10, round: 0 },
+  { pal: ['#ffffff', '#dddddd'], n: 40, w: 6, h: 10, round: 0 },
+  { pal: ['#d4af37', '#ff6b9d', '#38bdf8'], n: 40, w: 9, h: 14, round: 0 },
+  { pal: ['#3ddc97', '#38bdf8'], n: 40, w: 4, h: 6, round: 1 },
+];
+const FX_SH = [
+  { a: 2, d: 450 }, { a: 4, d: 450 }, { a: 6, d: 450 }, { a: 9, d: 500 }, { a: 12, d: 500 },
+  { a: 6, d: 800 }, { a: 4, d: 250 }, { a: 6, d: 450, rot: 1 }, { a: 4, d: 450, vert: 1 }, { a: 5, d: 450, diag: 1 },
+];
+function fxStyle() { return loadLS('burst.fxStyle', {}); }
+function fxIdx(k) { return +((fxStyle()[k]) || 0); }
+function applyFxStyles() {
+  document.body.dataset.gl = fxIdx('gl') + 1;
+  document.body.dataset.hv = fxIdx('hv') + 1;
+  document.body.dataset.fl = fxIdx('fl') + 1;
+  initDust();
+}
+initDust();
 applyFxToggles();
+applyFxStyles();
 /* 코스메틱 토글: LS burst.fxt (기본 켜짐) */
 function fxOn(k) { return loadLS('burst.fxt', {})[k] !== false; }
 function applyFxToggles() {
@@ -971,15 +1067,17 @@ function applyFxToggles() {
   document.body.dataset.nohover = fxOn('hover') ? '' : '1';
   document.body.dataset.noflip = fxOn('flip') ? '' : '1';
 }
-/* 소멸 파티클 버스트 */
-function burstParticles(slotEl, color) {
+/* 소멸 파티클 버스트: tier 'w'|'r', 스타일 변형 적용 */
+function burstParticles(slotEl, tier) {
   if (!fxOn('vpart')) return;
-  for (let i = 0; i < 10; i++) {
+  const st = FX_VP[fxIdx('vp')] || FX_VP[0];
+  const pal = tier === 'w' ? st.w : st.r;
+  for (let i = 0; i < st.n; i++) {
     const p = document.createElement('span');
     p.className = 'vpart';
-    p.style.background = color;
-    p.style.setProperty('--dx', (Math.random() * 120 - 60) + 'px');
-    p.style.setProperty('--dy', (Math.random() * -90 - 10) + 'px');
+    p.style.background = pal[Math.floor(Math.random() * pal.length)];
+    p.style.setProperty('--dx', (Math.random() * st.sp * 2 - st.sp) + 'px');
+    p.style.setProperty('--dy', (Math.random() * -(st.sp * 1.5) - 10) + 'px');
     p.style.animationDelay = Math.random() * 0.15 + 's';
     slotEl.appendChild(p);
     setTimeout(() => p.remove(), 1200);
@@ -988,12 +1086,16 @@ function burstParticles(slotEl, color) {
 /* 승리 컨페티 */
 function confetti() {
   if (!fxOn('confetti')) return;
+  const st = FX_CF[fxIdx('cf')] || FX_CF[0];
   const host = $('#screen-game');
-  for (let i = 0; i < 40; i++) {
+  for (let i = 0; i < st.n; i++) {
     const c = document.createElement('span');
     c.className = 'confetti';
     c.style.left = Math.random() * 100 + '%';
-    c.style.background = ['#d4af37', '#6c8cff', '#ff6b9d', '#3ddc97'][i % 4];
+    c.style.background = st.pal[i % st.pal.length];
+    c.style.width = st.w + 'px';
+    c.style.height = st.h + 'px';
+    if (st.round) c.style.borderRadius = '50%';
     c.style.animationDuration = 1.5 + Math.random() * 1.5 + 's';
     c.style.animationDelay = Math.random() * 0.6 + 's';
     host.appendChild(c);
@@ -1698,8 +1800,15 @@ function gameOver(win) {
   recordSoloPoints();
   if (fxOn('shake')) {
     const sg = $('#screen-game');
-    sg.classList.add('shake');
-    setTimeout(() => sg.classList.remove('shake'), 500);
+    const sh = FX_SH[fxIdx('sh')] || FX_SH[0];
+    const frames = sh.vert
+      ? [{ transform: 'translateY(0)' }, { transform: `translateY(${-sh.a}px)` }, { transform: 'translateY(0)' }]
+      : sh.diag
+        ? [{ transform: 'translate(0,0)' }, { transform: `translate(${-sh.a}px,${sh.a}px)` }, { transform: `translate(${sh.a}px,${-sh.a}px)` }, { transform: 'translate(0,0)' }]
+        : sh.rot
+          ? [{ transform: 'translate(0,0)' }, { transform: `translate(${-sh.a}px,2px) rotate(${sh.rot}deg)` }, { transform: `translate(${sh.a}px,-2px) rotate(-${sh.rot}deg)` }, { transform: 'translate(0,0)' }]
+          : [{ transform: 'translate(0,0)' }, { transform: `translate(${-sh.a}px,2px)` }, { transform: `translate(${sh.a}px,-3px)` }, { transform: `translate(${-sh.a / 2}px,2px)` }, { transform: 'translate(0,0)' }];
+    sg.animate(frames, { duration: sh.d, easing: 'ease' });
   }
   showReviewFinal(false);
 }
@@ -2169,6 +2278,10 @@ function render() {
           <label>카메라 각도 <select id="set-cam" style="background:none;border:1px solid var(--border);color:var(--fg);border-radius:6px;padding:2px 4px"><option value="auto">자동</option><option value="top">상향</option><option value="close">근접</option></select></label>
           <label>테이블 테마 <select id="set-tt" style="background:none;border:1px solid var(--border);color:var(--fg);border-radius:6px;padding:2px 4px"><option value="">기본</option><option value="ocean">오션</option><option value="ember">엠버</option><option value="violet">바이올렛</option><option value="slate">슬레이트</option><option value="forest">포레스트</option><option value="gold">골드</option><option value="crimson">크림슨</option><option value="ice">아이스</option><option value="noir">누아르</option></select></label>
           <label>UI 테마 <select id="set-ut" style="background:none;border:1px solid var(--border);color:var(--fg);border-radius:6px;padding:2px 4px"><option value="">기본</option><option value="rose">로즈</option><option value="jade">제이드</option><option value="amber">앰버</option><option value="cyan">시안</option><option value="orange">오렌지</option><option value="lime">라임</option><option value="magenta">마젠타</option><option value="sky">스카이</option><option value="gold">골드</option></select></label>
+          <div style="display:flex;flex-wrap:wrap;gap:4px 8px">
+            ${[['vp', '소멸 파티클', ['기본', '골드', '아이스', '엠버', '바이올렛', '제이드', '로즈', '레인보우', '모노', '누아르']], ['gl', '점수 글로우', ['기본', '로즈', '제이드', '앰버', '시안', '오렌지', '라임', '마젠타', '스카이', '레인보우']], ['du', '먼지', ['기본', '골드', '아이스', '엠버', '바이올렛', '제이드', '로즈', '레인보우', '밀집', '연함']], ['cf', '컨페티', ['기본', '골드', '원형', '리본', '밀집', '소수', '레인보우', '모노', '대형', '미세']], ['sh', '쉐이크', ['미세', '중', '기본', '대형', '헤비', '느림', '빠름', '회전', '수직', '대각']], ['hv', '호버', ['기본', '강광', '대조', '포화', '세피아', '색조', '액센트', '백광', '반전', '더블']], ['fl', '도감 넘김', ['기본', '반전', '세로', '가로', '하단', '확대', '축소', '페이드', '블러', '회전']]].map(([k, lab, names]) =>
+              `<label style="gap:3px">${lab} <select data-fxs="${k}" style="background:none;border:1px solid var(--border);color:var(--fg);border-radius:6px;padding:2px 4px">${names.map((n, i) => `<option value="${i}">${i + 1}.${n}</option>`).join('')}</select></label>`).join('')}
+          </div>
           <div style="display:flex;flex-wrap:wrap;gap:2px 10px">
             ${[['vpart', '소멸 파티클'], ['glow', '점수 글로우'], ['dust', '먼지 입자'], ['confetti', '컨페티'], ['shake', '쉐이크'], ['hover', '카드 호버'], ['flip', '도감 넘김']].map(([k, t]) => `<label><input type="checkbox" data-fx="${k}" ${loadLS('burst.fxt', {})[k] !== false ? 'checked' : ''}> ${t}</label>`).join('')}
           </div>
@@ -2181,6 +2294,15 @@ function render() {
     $('#set-fxgain').oninput = e => { FXG = +e.target.value / 100; $('#fxgain-val').textContent = e.target.value + '%'; setSettings({ fxGain: +e.target.value }); };
     $('#set-bgmpct').oninput = e => { BGMP = +e.target.value / 100; $('#bgmpct-val').textContent = e.target.value + '%'; setSettings({ bgmPct: +e.target.value }); applyVol(); };
     $('#set-sfxpct').oninput = e => { SFXP = +e.target.value / 100; $('#sfxpct-val').textContent = e.target.value + '%'; setSettings({ sfxPct: +e.target.value }); };
+    ov.querySelectorAll('#set-panel select[data-fxs]').forEach(sl => {
+      sl.value = fxIdx(sl.dataset.fxs);
+      sl.onchange = () => {
+        const st = fxStyle();
+        st[sl.dataset.fxs] = +sl.value;
+        saveLS('burst.fxStyle', st);
+        applyFxStyles();
+      };
+    });
     ov.querySelectorAll('#set-panel input[data-fx]').forEach(cb => cb.onchange = () => {
       const t = loadLS('burst.fxt', {});
       t[cb.dataset.fx] = cb.checked;
@@ -2398,8 +2520,8 @@ function renderTable() {
     // 정산: 내가 고른 카드만 점수별 소멸 연출 (≤1 하얗게 / ≥5 빨개졌다 섬광)
     if (S.phase === 'resolve' && c.owner === 'me') {
       const vb = S._vb || (S._vb = new Set());
-      if (c.score <= 1) { slot.classList.add('vanish-white'); if (!vb.has(c.uid)) { vb.add(c.uid); burstParticles(slot, '#e8ecf4'); } }
-      else if (c.score >= 5) { slot.classList.add('vanish-red'); if (!vb.has(c.uid)) { vb.add(c.uid); burstParticles(slot, '#ff4d6d'); } }
+      if (c.score <= 1) { slot.classList.add('vanish-white'); if (!vb.has(c.uid)) { vb.add(c.uid); burstParticles(slot, 'w'); } }
+      else if (c.score >= 5) { slot.classList.add('vanish-red'); if (!vb.has(c.uid)) { vb.add(c.uid); burstParticles(slot, 'r'); } }
     }
     hang.appendChild(renderCard(c));
     slot.appendChild(hang);
