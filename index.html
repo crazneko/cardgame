@@ -2538,10 +2538,10 @@ function animDigits(sel, target, onDone) {
   if (a.cur === a.target || a.timer) return;
   let dir = target > a.cur ? 1 : -1;
   // 롤 간격: 적게 오르면 천천히, 많이 오르면 빠르게(총 시간 유사화)
-  // 많이 오를 때(>10)는 초당 20회(50ms) 빠른 롤; 음향은 과포화 방지로 5스텝마다 1회
+  // 많이 오를 때(>10)는 초당 50회(20ms) 빠른 롤; 음향은 과포화 방지로 5스텝마다 1회
   const delta = Math.abs(target - a.cur);
   const fast = delta > 10;
-  const stepMs = fast ? 50 : Math.max(90, Math.min(360, Math.round(360 / delta)));
+  const stepMs = fast ? 20 : Math.max(90, Math.min(360, Math.round(360 / delta)));
   a.step = 0;
   a.timer = setInterval(() => {
     if (a.cur === a.target) {
@@ -2855,7 +2855,7 @@ $('#btn-restart').addEventListener('click', () => {
   if (confirm(T('게임을 재시작하고 메뉴로 돌아갈까요?'))) backToMenu();
 });
 buildMenu();
-const BUILD = 'v9';
+const BUILD = 'v11';
 try { $('#build-tag').textContent = 'build ' + BUILD; } catch {}
 /* Pages 캐시(max-age=600)로 eski HTML이 떠 있을 때 자기 치유: no-store로 최신 버전 확인, 다르면 캐시 우회 URL로 재로드 */
 (async () => {
