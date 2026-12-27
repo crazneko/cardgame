@@ -135,18 +135,13 @@
     transform: rotateX(26deg) skewX(var(--fxw, 0deg)) translateY(var(--fyw, 0px));
     transform-origin: 50% 55%;
   }
-  .leg {
-    position: absolute; bottom: 0; width: 30px; height: 130px;
-    transform: rotateX(90deg); transform-origin: 50% 0%;
-    background: linear-gradient(180deg, #161b26, #0b0e14);
-    border-radius: 0 0 6px 6px;
-  }
+  /* 다리: 고정 카메라에서 짝대기 슬리버로 보여 제거 */
+  .leg { display: none; }
   .leg-l { left: 70px; }
   .leg-r { right: 70px; }
   #table {
     position: absolute; left: 50%; top: 50%; width: 1000px; height: 470px;
     margin: -235px 0 0 -500px; transform-style: preserve-3d;
-    transform: skewY(var(--txw, 0deg));
     background:
       radial-gradient(80% 60% at 50% 40%, rgba(108,140,255,.08), transparent 70%),
       linear-gradient(180deg, #232a3c, #171c29);
@@ -302,13 +297,19 @@
       radial-gradient(38% 34% at 55% 15%, rgba(0,0,0,.4), transparent 70%);
     animation: fx-fog-drift 26s ease-in-out infinite alternate;
   }
-  /* 아지랑이: 세로 bands가 위로 흐르는 shimmer (컴포짓 전용) */
-  @keyframes fx-shimmer-rise { from { transform: translateY(0); } to { transform: translateY(10px); } }
+  /* 아지랑이: 부드러운 열기 plume이 위로 일렁임(라인 없음, 컴포짓 전용) */
+  @keyframes fx-shimmer-drift {
+    from { transform: translateY(0) scaleY(1); }
+    to { transform: translateY(-26px) scaleY(1.12); }
+  }
   #fx-shimmer {
     position: absolute; inset: 0; pointer-events: none; z-index: 5;
     opacity: 0; mix-blend-mode: overlay;
-    background: repeating-linear-gradient(180deg, transparent 0 8px, rgba(255,255,255,.13) 8px 10px, transparent 10px 18px);
-    animation: fx-shimmer-rise 1.8s linear infinite;
+    background:
+      radial-gradient(30% 45% at 25% 60%, rgba(255,255,255,.05), transparent 70%),
+      radial-gradient(26% 40% at 60% 45%, rgba(255,255,255,.04), transparent 70%),
+      radial-gradient(32% 50% at 80% 65%, rgba(255,255,255,.045), transparent 70%);
+    animation: fx-shimmer-drift 7s ease-in-out infinite alternate;
   }
 
   #fx-vignette {
@@ -908,8 +909,7 @@ function fxTick(t) {
   const w = $('#world');
   w.style.setProperty('--fxw', `${(0.32 * iw * Math.sin(t / 650)).toFixed(3)}deg`);
   w.style.setProperty('--fyw', `${(2 * iw * Math.sin(t / 900)).toFixed(2)}px`);
-  // 테이블 아지랑이 왜곡 + shimmer/안개 강도
-  $('#table').style.setProperty('--txw', `${(0.55 * iw * Math.sin(t / 500)).toFixed(3)}deg`);
+  // shimmer/안개 강도 (테이블 skew는 다리 슬리버 유발로 제거, 왜곡은 #world 흔들림이 담당)
   $('#fx-shimmer').style.opacity = on ? (0.5 + iw * 0.35).toFixed(2) : '0';
   $('#fx-fog').style.opacity = on ? (0.45 + iw * 0.25).toFixed(2) : '0';
   // 이중상 offset: 임계치 넘을 때만 기록
