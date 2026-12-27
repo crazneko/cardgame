@@ -280,9 +280,14 @@
   @keyframes tap-pulse { 0% { filter: brightness(1); } 40% { filter: brightness(1.35); } 100% { filter: brightness(1); } }
   #table.tap-bounce { animation: tap-pulse .25s ease-out; }
 
-  /* 주변부 시야 흐림: 가장자리 블러+비네트(중앙 가독성 유지) */
+  /* 크로마 잔상: 정적 요소에만 저비용 drop-shadow fringe */
+  #p-score img, #b-score img, #stage-btn, .diff-btn {
+    filter: drop-shadow(-1px 0 rgba(255,40,80,.45)) drop-shadow(1px 0 rgba(40,255,255,.35));
+  }
+
   #fx-vignette {
     position: fixed; inset: 0; pointer-events: none; z-index: 40;
+    /* 주변부 비네트: 그라데이션만(블러 컴포짓 제거) */
     background: radial-gradient(ellipse at center, transparent 48%, rgba(5,6,10,.34) 78%, rgba(5,6,10,.62) 100%);
     transition: opacity .8s;
   }
@@ -508,24 +513,6 @@
 </style>
 </head>
 <body>
-
-<!-- 화면 효과 필터: 열파 왜곡 + 크로마 잔상 + 고스트 -->
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <filter id="fx" x="-2%" y="-2%" width="104%" height="104%">
-    <feTurbulence id="fx-turb" type="fractalNoise" baseFrequency="0.006 0.009" numOctaves="1" seed="7" result="noise"/>
-    <feDisplacementMap id="fx-disp" in="SourceGraphic" in2="noise" scale="0" xChannelSelector="R" yChannelSelector="G" result="disp"/>
-    <feColorMatrix in="disp" type="matrix" values="1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0" result="cr"/>
-    <feOffset id="fx-ro" in="cr" dx="0" dy="0" result="cro"/>
-    <feColorMatrix in="disp" type="matrix" values="0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 0" result="cg"/>
-    <feColorMatrix in="disp" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 1 0" result="cb"/>
-    <feOffset id="fx-bo" in="cb" dx="0" dy="0" result="cbo"/>
-    <feBlend in="cro" in2="cg" mode="screen" result="crg"/>
-    <feBlend in="crg" in2="cbo" mode="screen" result="chroma"/>
-    <feOffset id="fx-gh" in="chroma" dx="0" dy="0" result="gh"/>
-    <feComponentTransfer in="gh" result="gha"><feFuncA type="linear" slope="0.25"/></feComponentTransfer>
-    <feBlend in="chroma" in2="gha" mode="screen"/>
-  </filter>
-</svg>
 
 <!-- ================= 메뉴 ================= -->
 <section id="screen-menu">
@@ -875,7 +862,6 @@ function fxCapNear() {
   if (!S) return 0;
   return (S.pCap - S.pScore <= 10 || S.bCap - S.bScore <= 3) ? 1 : 0;
 }
-const fxL = { s: -1, d: -1, g: -1, bf: -1 };
 function fxTick(t) {
   requestAnimationFrame(fxTick);
   const breathe = 0.7 + 0.3 * Math.sin(t / 1100);
@@ -886,34 +872,12 @@ function fxTick(t) {
   FX.cur += (target - FX.cur) * 0.06;
   FX.spike *= 0.95;
   const on = FX.cur > 0.03 || (S && S.lobbyIdx > 0 && FX.spike > 0.03);
-  const f = on ? 'url(#fx)' : 'none';
-  if ($('#scene').style.filter !== f) $('#scene').style.filter = f; // 3D 무대 영역만: 래스터 지역 축소
   $('#fx-vignette').style.opacity = on ? '1' : '0';
-  // 일렁임 모션: 컴포짓 전용 transform 흔들림(필터 재래스터 없이 60fps)
-  const iw = Math.min(FX.cur, 1.8);
+  // 일렁임 모션: 컴포짓 전용 transform 흔들림(재래스터 없음, 60fps)
+  const iw = on ? Math.min(FX.cur, 1.8) : 0;
   const w = $('#world');
   w.style.setProperty('--fxw', `${(0.18 * iw * Math.sin(t / 650)).toFixed(3)}deg`);
   w.style.setProperty('--fyw', `${(1.2 * iw * Math.sin(t / 900)).toFixed(2)}px`);
-  if (!on) return;
-  // 필터 attribute: 변할 때만 기록(재래스터 스파이크 최소화)
-  const i = iw;
-  const s = i * 3, d = i * 0.9, g = i * 3.5;
-  const bf = 0.004 + 0.004 * breathe;
-  if (Math.abs(s - fxL.s) > 0.25) { $('#fx-disp').setAttribute('scale', s.toFixed(2)); fxL.s = s; }
-  if (Math.abs(d - fxL.d) > 0.15) {
-    $('#fx-ro').setAttribute('dx', -d.toFixed(2));
-    $('#fx-bo').setAttribute('dx', d.toFixed(2));
-    fxL.d = d;
-  }
-  if (Math.abs(g - fxL.g) > 1) {
-    $('#fx-gh').setAttribute('dx', g.toFixed(1));
-    $('#fx-gh').setAttribute('dy', (-g * 0.5).toFixed(1));
-    fxL.g = g;
-  }
-  if (Math.abs(bf - fxL.bf) > 0.0006) {
-    $('#fx-turb').setAttribute('baseFrequency', `${bf.toFixed(4)} ${(bf * 1.5).toFixed(4)}`);
-    fxL.bf = bf;
-  }
 }
 requestAnimationFrame(fxTick);
 
