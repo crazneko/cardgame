@@ -1399,7 +1399,6 @@ function finishDistribution(dist) {
       render();
       await sleep(T_RESOLVE);
       await awaitScoreSettled();
-      await awaitRoundReview();
       newRound();
       return;
     }
@@ -1410,36 +1409,8 @@ function finishDistribution(dist) {
 
     await sleep(T_RESOLVE);
     await awaitScoreSettled();
-    await awaitRoundReview();
     newRound();
   })();
-}
-
-/* 라운드 끝마다: 그 라운드 되돌아보기 모달 -> 다음 라운드 버튼으로 진행 */
-function awaitRoundReview() {
-  return new Promise(res => {
-    const r = (S.log || [])[S.log.length - 1];
-    const rows = r ? `<tr>
-      <td>${r.round}</td>
-      <td>${r.cards.map(c => `${c.name}(${c.score})`).join(', ') || '-'}</td>
-      <td>${r.cards.length}</td>
-      <td>${r.items.join(', ') || '-'}</td>
-      <td>${r.items.length}</td>
-      <td>${r.cards.reduce((s, c) => s + c.score, 0)}</td>
-    </tr>` : '';
-    const box = $('#modal-box');
-    box.innerHTML = `
-      <div id="modal-result">
-        <h2>라운드 되돌아보기</h2>
-        <table class="rev-table">
-          <tr><th>라운드</th><th>쓴 카드</th><th>카드 수</th><th>쓴 아이템</th><th>아이템 수</th><th>카드 점수</th></tr>
-          ${rows}
-        </table>
-        <button class="primary" id="modal-cont">다음 라운드</button>
-      </div>`;
-    $('#modal-overlay').classList.remove('hidden');
-    $('#modal-cont').onclick = () => { closeModal(); res(); };
-  });
 }
 
 /* 점수 롤 완료 대기: 게이트 만료+모든 롤 종료까지 폴링 */
@@ -1490,8 +1461,14 @@ function gameOver(win) {
   S.phase = 'over';
   stopBgm();
   render();
-  if (win) markBadge(S.diff);
-  // 모든 라운드 종료: 최종 되돌아보기(전 난이도 공통 제공)
+  if (win) {
+    markBadge(S.diff);
+    // 난이도별 통계 기록(최종 되돌아보기 합산용)
+    const st = loadLS('burst.diffstats', {});
+    st[S.diff] = { rounds: S.round, pScore: S.pScore, bScore: S.bScore };
+    saveLS('burst.diffstats', st);
+  }
+  // 한 난이도 종료: 그 난이도의 각 라운드 되돌아보기
   showReviewFinal(win);
 }
 
@@ -1523,13 +1500,40 @@ function showReviewFinal(win) {
         ${rows}
         <tr class="rev-total"><td>합계</td><td></td><td>${tot(r => r.cards.length)}</td><td></td><td>${tot(r => r.items.length)}</td><td>${tot(r => r.cards.reduce((s, c) => s + c.score, 0))}</td></tr>
       </table>
-      <button class="primary" id="modal-next">${win ? '끝' : '재시작 (메뉴로)'}</button>
+      <button class="primary" id="modal-next">${win ? (getBadges().length >= 12 ? '최종 되돌아보기' : '끝') : '재시작 (메뉴로)'}</button>
     </div>`;
   $('#modal-overlay').classList.remove('hidden');
   $('#modal-next').onclick = () => {
-    if (win) { closeModal(); playSfxEnd('끝', () => { if (S) enterLobby(S.diff); }); }
-    else backToMenu();
+    if (!win) { backToMenu(); return; }
+    closeModal();
+    // 끝.mp3는 병행 재생: 모달/로비 전환은 오디오 완료에 의존하지 않음
+    playSfxEnd('끝', () => {});
+    if (getBadges().length >= 12) showFinalSummary();
+    else if (S) enterLobby(S.diff);
   };
+}
+
+/* 올 클리어(난이도 1~12 전부): 난이도별 합산 최종 되돌아보기 */
+function showFinalSummary() {
+  const st = loadLS('burst.diffstats', {});
+  const rows = [];
+  for (let d = 1; d <= 12; d++) {
+    const e = st[d];
+    rows.push(`<tr><td>${d}</td><td>${e ? e.rounds : '-'}</td><td>${e ? e.pScore : '-'}</td><td>${e ? e.bScore : '-'}</td><td>${e ? '✓' : '-'}</td></tr>`);
+  }
+  const box = $('#modal-box');
+  box.innerHTML = `
+    <div id="modal-result">
+      <h2>최종 되돌아보기 — 난이도 1~12</h2>
+      <div class="detail">올 난이도 클리어! 🏆</div>
+      <table class="rev-table">
+        <tr><th>난이도</th><th>생존 라운드</th><th>내 점수</th><th>봇 점수</th><th>클리어</th></tr>
+        ${rows.join('')}
+      </table>
+      <button class="primary" id="modal-next">로비로</button>
+    </div>`;
+  $('#modal-overlay').classList.remove('hidden');
+  $('#modal-next').onclick = () => { closeModal(); if (S) enterLobby(S.diff); };
 }
 
 function backToMenu() {
