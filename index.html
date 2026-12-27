@@ -294,12 +294,13 @@
   #coin-flip { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 60; pointer-events: none; }
   #coin-flip.hidden { display: none; }
   #coin-flip .coin-rot { transform-style: preserve-3d; }
+  #coin-flip .coin-pop { transform-style: preserve-3d; }
   #coin-flip .coin3d { position: relative; width: 600px; height: 600px; transform-style: preserve-3d; }
   #coin-flip .coin3d img { position: absolute; inset: 0; width: 100%; height: 100%; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
   #coin-flip .coin-back { transform: rotateY(180deg); }
-  #coin-flip.spin .coin3d { animation: coin-spin .7s linear infinite; }
+  #coin-flip.spin .coin3d { animation: coin-spin .35s linear infinite; }
   @keyframes coin-spin { from { transform: rotateY(0deg); } to { transform: rotateY(360deg); } }
-  #coin-flip.land .coin3d { animation: coin-land .35s ease-out both; }
+  #coin-flip.land .coin-pop { animation: coin-land .35s ease-out both; }
   @keyframes coin-land { from { transform: scale(1.3); } to { transform: scale(1); } }
   .gal-card em { color: var(--muted); font-style: normal; }
   .gal-bar { height: 6px; background: var(--border); border-radius: 3px; margin: 2px 0 6px; }
@@ -1467,9 +1468,8 @@ function onCardClick(uid) {
       consumeHand('브레이크스루');
       doBreakthrough(card);
     } else if (t.item === '천국·지옥') {
-      const head = Math.random() < 0.5; // 앞 -> 물, 뒤 -> 헬스피리터스
       consumeHand('천국·지옥');
-      coinFlip(head, () => {
+      coinFlip(head => {
         if (!S) return;
         const def = CARD_POOL.find(c => c.name === (head ? '물' : '헬스피리터스'));
         card.def = def;
@@ -2844,7 +2844,7 @@ $('#cards').addEventListener('pointerdown', e => {
   const mv = ev => {
     const now = performance.now();
     const dt = Math.max(8, now - pt) / 1000; pt = now;
-    const nth = Math.max(-1.3, Math.min(1.3, (ev.clientX - cx) / (r.width * 0.9)));
+    const nth = Math.max(-1.3, Math.min(1.3, (cx - ev.clientX) / (r.width * 0.9))); // 드래그 방향과 카드 스윙 방향 일치
     const nph = Math.max(-0.9, Math.min(0.9, -(ev.clientY - cy) / (r.height * 0.9)));
     el._om = (nth - (el._th || 0)) / dt; //_release 관성(휩)용 속도
     el._om2 = (nph - (el._ph || 0)) / dt;
@@ -2854,23 +2854,34 @@ $('#cards').addEventListener('pointerdown', e => {
   addEventListener('pointermove', mv); addEventListener('pointerup', up);
 });
 
-/* 동전 던지기: 동전이 회전하며 나타나고, 다음 클릭에서 멈추며 결과 결정 */
-function coinFlip(head, cb) {
+/* 동전 던지기: 회전 중 클릭 순간에 보이던 면이 결과로 결정 (앞->물, 뒤->헬스피리터스) */
+function coinFlip(cb) {
   let el = $('#coin-flip');
   if (!el) {
     el = document.createElement('div');
     el.id = 'coin-flip';
     document.body.appendChild(el);
   }
-  el.innerHTML = `<div class="coin-rot"><div class="coin3d"><img class="coin-front" src="동전/앞.png" alt=""><img class="coin-back" src="동전/뒤.png" alt=""></div></div>`;
-  el.querySelector('.coin-rot').style.transform = head ? '' : 'rotateY(180deg)';
+  el.innerHTML = `<div class="coin-rot"><div class="coin-pop"><div class="coin3d"><img class="coin-front" src="동전/앞.png" alt=""><img class="coin-back" src="동전/뒤.png" alt=""></div></div></div>`;
+  el.querySelector('.coin-rot').style.transform = '';
+  el.querySelector('.coin3d').style.transform = '';
   el.classList.remove('hidden', 'spin', 'land'); void el.offsetWidth; el.classList.add('spin');
   const resolve = e => {
     e.stopPropagation(); e.preventDefault();
     window.removeEventListener('pointerdown', resolve, true);
     if (!S) { el.classList.add('hidden'); return; }
-    el.classList.remove('spin'); el.classList.add('land');
-    setTimeout(() => { el.classList.add('hidden'); cb(); }, 400);
+    const c3 = el.querySelector('.coin3d');
+    const anim = c3.getAnimations()[0];
+    let A = 0;
+    if (anim) A = ((anim.currentTime || 0) % 350) / 350 * 360; // 클릭 순간 회전 위상
+    el.classList.remove('spin');
+    const norm = ((A % 360) + 360) % 360;
+    const front = norm < 90 || norm > 270; // 면 노출 판정(반쪽 범위)
+    // 정지 후에도 클릭 순간과 같은 면이 보이도록 총 회전각을 A로 유지
+    c3.style.transform = `rotateY(${(front ? A : A - 180).toFixed(1)}deg)`;
+    el.querySelector('.coin-rot').style.transform = front ? '' : 'rotateY(180deg)';
+    el.classList.add('land');
+    setTimeout(() => { el.classList.add('hidden'); cb(front); }, 400);
   };
   window.addEventListener('pointerdown', resolve, true);
 }
