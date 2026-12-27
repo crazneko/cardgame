@@ -2228,7 +2228,7 @@ renderRank();
 /* 모바일 + 게임 중(라운드 준비 이후) 전용 명령어 콘솔: 타이핑 입력(컴퓨터 콘솔식) */
 (function cmdConsole() {
   const btn = $('#dev-cmd-btn'), ov = $('#console-overlay'), log = $('#console-log'), inp = $('#console-input');
-  let open = false, itemIdx = 0;
+  let open = false;
   const show = on => { open = on; ov.classList.toggle('hidden', !on); if (on) inp.focus(); };
   btn.onclick = () => show(!open);
   ov.addEventListener('pointerdown', e => { if (e.target === ov) show(false); });
@@ -2246,9 +2246,9 @@ renderRank();
         else S.bScore = args.length ? Math.max(0, +args[0]) : S.bScore + 10;
         out = `${cmd}=${cmd === 'score' ? S.pScore : S.bScore}`;
       } else if (cmd === 'item') {
-        const nm = args[0] && ITEM_DEFS[args[0]] ? args[0] : names[itemIdx++ % names.length];
-        grantItem(nm);
-        out = `item=${nm}`;
+        if (!args[0]) out = '아이템 목록: ' + names.join(', ');
+        else if (!ITEM_DEFS[args[0]]) out = `'${args[0]}' 없음 — 목록: ` + names.join(', ');
+        else { grantItem(args[0]); out = `item=${args[0]}`; }
       } else {
         const r = eval(raw);
         out = r === undefined ? 'undefined' : String(r);
@@ -2917,7 +2917,7 @@ $('#btn-restart').addEventListener('click', () => {
   if (confirm(T('게임을 재시작하고 메뉴로 돌아갈까요?'))) backToMenu();
 });
 buildMenu();
-const BUILD = 'v16';
+const BUILD = 'v17';
 try { $('#build-tag').textContent = 'build ' + BUILD; } catch {}
 /* Pages 캐시(max-age=600)로 eski HTML이 떠 있을 때 자기 치유: no-store로 최신 버전 확인, 다르면 캐시 우회 URL로 재로드 */
 (async () => {
