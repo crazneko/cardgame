@@ -292,10 +292,13 @@
   #cd-3d .gal-face { width: 100%; display: block; border-radius: 10px; border: 1px solid var(--border); }
   #coin-flip { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 60; pointer-events: none; }
   #coin-flip.hidden { display: none; }
-  #coin-flip img { width: 150px; height: 150px; }
-  #coin-flip.spin img { animation: coin-spin .7s linear infinite; }
+  #coin-flip .coin-rot { transform-style: preserve-3d; }
+  #coin-flip .coin3d { position: relative; width: 600px; height: 600px; transform-style: preserve-3d; }
+  #coin-flip .coin3d img { position: absolute; inset: 0; width: 100%; height: 100%; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+  #coin-flip .coin-back { transform: rotateY(180deg); }
+  #coin-flip.spin .coin3d { animation: coin-spin .7s linear infinite; }
   @keyframes coin-spin { from { transform: rotateY(0deg); } to { transform: rotateY(360deg); } }
-  #coin-flip.land img { animation: coin-land .35s ease-out both; }
+  #coin-flip.land .coin3d { animation: coin-land .35s ease-out both; }
   @keyframes coin-land { from { transform: scale(1.3); } to { transform: scale(1); } }
   .gal-card em { color: var(--muted); font-style: normal; }
   .gal-bar { height: 6px; background: var(--border); border-radius: 3px; margin: 2px 0 6px; }
@@ -2834,7 +2837,8 @@ function coinFlip(head, cb) {
     el.id = 'coin-flip';
     document.body.appendChild(el);
   }
-  el.innerHTML = `<img src="동전/${head ? '앞' : '뒤'}.png" alt="">`;
+  el.innerHTML = `<div class="coin-rot"><div class="coin3d"><img class="coin-front" src="동전/앞.png" alt=""><img class="coin-back" src="동전/뒤.png" alt=""></div></div>`;
+  el.querySelector('.coin-rot').style.transform = head ? '' : 'rotateY(180deg)';
   el.classList.remove('hidden', 'spin', 'land'); void el.offsetWidth; el.classList.add('spin');
   const resolve = e => {
     e.stopPropagation(); e.preventDefault();
