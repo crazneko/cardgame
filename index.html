@@ -590,6 +590,7 @@
     <button id="mode-solo" class="dev-btn">1인</button>
     <button id="mode-endless" class="dev-btn">엔들리스</button>
     <button id="mode-spec" class="dev-btn">관전</button>
+    <button id="mode-practice" class="dev-btn">연습</button>
   </div>
   <div id="rank-wrap" style="display:flex;align-items:center;gap:8px;margin-bottom:14px;color:var(--muted);font-size:13px;flex-wrap:wrap">
     <span>엔들리스 랭킹:</span>
@@ -765,7 +766,7 @@ function newState(diff) {
     flags: { twoHand: false, bell: false, doping: false, breakthrough: false },
     targeting: null,     // {type:'card', item}
     sel: [],             // 선택된 카드 uid
-    endless: false, spec: false,
+    endless: false, spec: false, practice: false,
     autoResolveTimer: null,
     lobbyIdx: 0,         // 로비 번호(난이도-1 ~ 난이도)
     roundItems: [],      // 이번 라운드에 쓴 아이템 이름
@@ -1002,6 +1003,7 @@ function enterDifficulty(d) {
   S = newState(d);
   S.endless = MODE === 'endless'; S.spec = MODE === 'spec';
   if (S.spec) S.bCap = S.pCap; // 관전: 양 봇 동일 상한
+  S.practice = MODE === 'practice';
   scoreSnap();
   $('#screen-menu').classList.add('hidden');
   $('#screen-game').classList.remove('hidden');
@@ -1031,7 +1033,7 @@ function startRound() {
 function newRound() {
   S.round++;
   if (S._specPend) { clearTimeout(S._specPend); S._specPend = null; }
-  const dl = dailyLoad(); dl.rounds++; dailySave(dl);
+  if (!S.practice) { const dl = dailyLoad(); dl.rounds++; dailySave(dl); }
   if (S.autoResolveTimer) { clearTimeout(S.autoResolveTimer); S.autoResolveTimer = null; }
   if (S.flowTimer) { clearTimeout(S.flowTimer); S.flowTimer = null; }
   S.flags = { twoHand: false, bell: false, doping: false, breakthrough: false };
@@ -1523,6 +1525,12 @@ function gameOver(win) {
     setTimeout(() => { if (S) backToMenu(); }, 1500);
     return;
   }
+  // 연습 모드: 기록 없이 결과 토스트 후 메뉴 복귀
+  if (S.practice) {
+    showToast(win ? '🏆 연습 승리!' : '💀 연습 패배...');
+    setTimeout(() => { if (S) backToMenu(); }, 1500);
+    return;
+  }
   // 리플레이용 로그 보존(다음 세션 newState로 초기화되므로)
   saveLS('burst.lastlog', S.log);
   if (win) {
@@ -1704,10 +1712,12 @@ let MODE = 'solo';
 function applyMode() {
   $('#mode-solo').classList.toggle('on', MODE === 'solo');
   $('#mode-endless').classList.toggle('on', MODE === 'endless');
+  $('#mode-practice').classList.toggle('on', MODE === 'practice');
 }
 $('#mode-solo').onclick = () => { MODE = 'solo'; applyMode(); };
 $('#mode-endless').onclick = () => { MODE = 'endless'; applyMode(); };
 $('#mode-spec').onclick = () => { MODE = 'spec'; applyMode(); };
+$('#mode-practice').onclick = () => { MODE = 'practice'; applyMode(); };
 applyMode();
 
 /* 엔들리스 랭킹: 온라인(ntfy 공개 토픽, 닉네임만) + 오프라인 로컬 폴백 */
