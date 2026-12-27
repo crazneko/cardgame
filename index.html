@@ -1001,6 +1001,7 @@ function makeItem(name) {
 function enterDifficulty(d) {
   S = newState(d);
   S.endless = MODE === 'endless'; S.spec = MODE === 'spec';
+  if (S.spec) S.bCap = S.pCap; // 관전: 양 봇 동일 상한
   scoreSnap();
   $('#screen-menu').classList.add('hidden');
   $('#screen-game').classList.remove('hidden');
@@ -1532,6 +1533,7 @@ function gameOver(win) {
     st[S.diff] = { rounds: S.round, pScore: S.pScore, bScore: S.bScore, w: 1, l: st[S.diff]?.l || 0, hist };
     saveLS('burst.diffstats', st);
     saveLS('burst.streak', (+loadLS('burst.streak', 0) || 0) + 1);
+    recordSoloPoints();
     const dl = dailyLoad(); dl.wins++; dailySave(dl);
     // 승리: 끝.mp3 재생 종료 후 되돌아보기
     playSfxEnd('끝', () => { if (S && S.phase === 'over') showReviewFinal(true); });
@@ -1556,6 +1558,7 @@ function gameOver(win) {
   st[S.diff] = { rounds: S.round, pScore: S.pScore, bScore: S.bScore, w: st[S.diff]?.w || 0, l: (st[S.diff]?.l || 0) + 1, hist };
   saveLS('burst.diffstats', st);
   saveLS('burst.streak', 0);
+  recordSoloPoints();
   showReviewFinal(false);
 }
 
@@ -1581,9 +1584,12 @@ function dailyMission() {
 
 /* 로비 라디오: 트랙 랜덤 순회(루프 off), 버튼으로 on/off */
 let RADIO = false;
+let radioPick = loadLS('burst.radioTrack', '');
 const RADIO_TRACKS = ['로비0~3', '로비4~6', '로비7~9', '로비10~12', '라운드 준비1', '라운드 준비2', '라운드 되돌아보기', '난이도 선택'];
 function nextRadio() {
-  BGM.src = `음악/${RADIO_TRACKS[Math.floor(Math.random() * RADIO_TRACKS.length)]}.mp3`;
+  // 선택 곡이 있으면 고정, 없으면 랜덤
+  const t = (radioPick && RADIO_TRACKS.includes(radioPick)) ? radioPick : RADIO_TRACKS[Math.floor(Math.random() * RADIO_TRACKS.length)];
+  BGM.src = `음악/${t}.mp3`;
   BGM.play().catch(() => {});
 }
 function toggleRadio() {
@@ -1719,21 +1725,43 @@ async function rankOnline() {
   if (!j) throw 0;
   return (Array.isArray(j) ? j : [])
     .map(m => { try { return JSON.parse(m.message); } catch { return null; } })
-    .filter(e => e && e.nick && e.rounds)
-    .sort((a, b) => b.rounds - a.rounds).slice(0, 5);
+    .filter(e => e && e.nick && (e.rounds || e.points))
+    .sort((a, b) => (b.rounds || 0) - (a.rounds || 0)).slice(0, 10);
 }
 function rankLocal() { return loadLS('burst.rankLocal', []); }
+function mySoloPoints() {
+  const st = loadLS('burst.diffstats', {});
+  const wins = Object.values(st).reduce((s, x) => s + (x.w || 0), 0);
+  const streak = +loadLS('burst.streak', 0) || 0;
+  return wins * 10 + streak * 5;
+}
+/* 솔로 랭킹 포인트: 승×10 + 연승×5, 판 종료 시 닉네임으로 등록 */
+function recordSoloPoints() {
+  const points = mySoloPoints();
+  const nick = ($('#rank-nick') && $('#rank-nick').value.trim()) || loadLS('burst.nick', '') || '익명';
+  const loc = loadLS('burst.rankSolo', []);
+  loc.push({ nick, points, type: 'solo' });
+  loc.sort((a, b) => b.points - a.points);
+  saveLS('burst.rankSolo', loc.slice(0, 10));
+  fetch('https://ntfy.sh/' + RANK_TOPIC, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nick, points, type: 'solo', t: Date.now() }) }).catch(() => {});
+}
 async function renderRank() {
   const el = $('#rank-list');
   if (!el) return;
-  const rows = a => a.map((e, i) => `<div class="stat-row">${i + 1}. ${e.nick} · ${e.rounds}턴</div>`).join('');
+  const rows = (a, f) => a.map((e, i) => `<div class="stat-row">${i + 1}. ${e.nick} · ${f(e)}</div>`).join('');
+  let endless = [], solo = [];
   try {
-    const online = await rankOnline();
-    el.innerHTML = online.length ? rows(online) : '<div class="stat-row">기록 없음 (첫 판으로 시작)</div>';
+    const all = await rankOnline();
+    endless = all.filter(e => e.type !== 'solo').sort((a, b) => b.rounds - a.rounds).slice(0, 5);
+    solo = all.filter(e => e.type === 'solo').sort((a, b) => b.points - a.points).slice(0, 5);
   } catch {
-    const loc = rankLocal();
-    el.innerHTML = loc.length ? rows(loc) + '<div class="stat-row">오프라인: 로컬 기록</div>' : '<div class="stat-row">오프라인: 로컬 기록 없음</div>';
+    endless = loadLS('burst.rankLocal', []);
+    solo = loadLS('burst.rankSolo', []);
   }
+  el.innerHTML =
+    `<div class="stat-row">∞ 엔들리스 랭킹</div>` + (endless.length ? rows(endless, e => e.rounds + '턴') : '<div class="stat-row">기록 없음</div>') +
+    `<div class="stat-row">솔로 랭킹 (승×10 + 연승×5)</div>` + (solo.length ? rows(solo, e => e.points + 'P') : '<div class="stat-row">기록 없음</div>') +
+    `<div class="stat-row">내 솔로 포인트: ${mySoloPoints()}P</div>`;
 }
 $('#rank-refresh').onclick = renderRank;
 try { const nk = loadLS('burst.nick', ''); if (nk) $('#rank-nick').value = nk; } catch {}
@@ -1828,6 +1856,7 @@ function backToMenu() {
   $('#screen-menu').classList.remove('hidden');
   S = null;
   playMenuMusic();
+  renderRank();
 }
 
 function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
@@ -1929,7 +1958,7 @@ function render() {
       <button class="primary" id="stage-btn">다음 라운드 준비</button>
       <div class="lobby-codex"><h4>보유 아이템 도감 (${S.hand.length})</h4><div class="codex-row">${codex}</div></div>
       <div class="bot-line">${S.lobbyLine || ''}</div>
-      <div class="lobby-set"><button class="gear-btn" id="rule-btn">📖 룰북</button> <button class="gear-btn" id="gallery-btn">🎴 도감</button> <button class="gear-btn" id="replay-btn">⏪ 리플레이</button> <button class="gear-btn" id="radio-btn">📻 라디오</button> <button class="gear-btn" id="gear-btn">⚙ 설정</button>
+      <div class="lobby-set"><button class="gear-btn" id="rule-btn">📖 룰북</button> <button class="gear-btn" id="gallery-btn">🎴 도감</button> <button class="gear-btn" id="replay-btn">⏪ 리플레이</button> <button class="gear-btn" id="radio-btn">📻 라디오</button> <select id="radio-pick" style="background:none;border:1px solid var(--border);color:var(--fg);border-radius:6px;padding:2px 4px;font-size:12px"><option value="">자동</option><option>로비0~3</option><option>로비4~6</option><option>로비7~9</option><option>로비10~12</option><option>라운드 준비1</option><option>라운드 준비2</option><option>라운드 되돌아보기</option><option>난이도 선택</option></select> <button class="gear-btn" id="gear-btn">⚙ 설정</button>
         <div id="set-panel" class="hidden">
           <label><input type="checkbox" id="set-tapsfx" ${st.tapSfx ? 'checked' : ''}> 테이블 인터랙션 소리</label>
           <label>효과 강도 <input type="range" id="set-fxgain" min="0" max="150" step="5" value="${st.fxGain ?? 100}" style="width:90px;accent-color:var(--accent)"> <span id="fxgain-val">${st.fxGain ?? 100}%</span></label>
@@ -1948,6 +1977,11 @@ function render() {
     $('#gallery-btn').onclick = showGallery;
     ov.querySelectorAll('.stat-row[data-d]').forEach(r => r.onclick = () => showStatsDetail(+r.dataset.d));
     $('#radio-btn').onclick = toggleRadio;
+    const rp = $('#radio-pick');
+    if (rp) {
+      rp.value = radioPick;
+      rp.onchange = () => { radioPick = rp.value; saveLS('burst.radioTrack', radioPick); if (RADIO) nextRadio(); };
+    }
     $('#replay-btn').onclick = showReplay;
   } else if (S.phase === 'prep') {
     ov.innerHTML = `<button class="primary" id="stage-btn">게임 시작</button>`;
