@@ -1514,7 +1514,7 @@ function showReviewFinal(win) {
     if (!win) { backToMenu(); return; }
     closeModal();
     if (getBadges().length >= 12) showFinalSummary();
-    else if (S) { S.diff = Math.min(12, S.diff + 1); enterLobby(S.diff - 1); }
+    else if (S) { S = newState(Math.min(12, S.diff + 1)); scoreSnap(); enterLobby(S.diff - 1); }
   };
 }
 
@@ -1538,7 +1538,7 @@ function showFinalSummary() {
       <button class="primary" id="modal-next">로비로</button>
     </div>`;
   $('#modal-overlay').classList.remove('hidden');
-  $('#modal-next').onclick = () => { closeModal(); if (S) { S.diff = 1; enterLobby(0); } };
+  $('#modal-next').onclick = () => { closeModal(); if (S) { S = newState(1); scoreSnap(); enterLobby(0); } };
 }
 
 function backToMenu() {
