@@ -744,18 +744,20 @@ let pendRAF = null, pendPrev = 0;
 function pendTick(now) {
   const dt = Math.min(0.033, (now - pendPrev) / 1000);
   pendPrev = now;
-  document.querySelectorAll('#cards .slot.hanging').forEach(slot => {
+  document.querySelectorAll('#cards .slot.hanging').forEach((slot, i) => {
     const el = slot.querySelector('.hangwrap');
     if (!el) return;
     // 카드별 편차 파라미터(동조 방지) + micro 노이즈
     const g = el._g || PEND.g, damp = (el._d || PEND.damp) * (el._calm ? 6 : 1);
     const noise = () => (Math.random() - 0.5) * 0.6 * dt;
+    // 아지랑이 행파: 카드 인덱스 위상차 -> 손에 물결이 지나감(컴포짓 transform만)
+    const wave = Math.sin(now / 650 + i * 1.3) * 2.2 * FX.iw;
     // 좌우(Z) + 앞뒤(X) 2축 진자
     let th = el._th || 0, om = el._om || 0;
-    om += (-g * Math.sin(th) - damp * om) * dt + noise();
+    om += (-g * Math.sin(th) - damp * om) * dt + noise() + wave * dt;
     th += om * dt;
     let ph = el._ph || 0, om2 = el._om2 || 0;
-    om2 += (-g * Math.sin(ph) - 4 * (el._calm ? 6 : 1) * om2) * dt + noise(); // 앞뒤: 감쇠 낮게 - 오래 흔들려 보임
+    om2 += (-g * Math.sin(ph) - 4 * (el._calm ? 6 : 1) * om2) * dt + noise() + wave * 0.6 * dt; // 앞뒤: 감쇠 낮게 - 오래 흔들려 보임
     ph += om2 * dt;
     // 비틀림(yaw): 스웨이에 결합된 목표 + spring + 클램프(완전 회전 금지)
     let yaw = el._yaw || 0, om3 = el._omy || 0;
@@ -830,7 +832,9 @@ function playLobbyMusic(L) {
 /* 효과음: 단발 재생(실패 무시) */
 function playSfx(name) { const a = new Audio(`효과음/${name}.mp3`); a.play().catch(() => {}); }
 /* ===== 화면 효과: 아지랑이/크로마 잔상/고스트 (로비 번호↑ = 강도↑) ===== */
-const FX = { cur: 0, spike: 0, gx: -1 };
+const FX = { cur: 0, spike: 0, gx: -1, iw: 0 };
+/* Firefox는 SVG 필터 CPU 래스터라 매 프레임 재래스터 불가 -> 필터 대신 카드 행파(컴포짓) */
+const IS_FF = /firefox/i.test(navigator.userAgent);
 /* 적응형 품질: 프레임 중과 시 리플 영역 전체화면->플레이 영역(카드 포함)으로 강등(FF는 SVG 필터 CPU 래스터) */
 const FXQ = { acc: 0, n: 0, done: false, mode: 0 };
 let FXLastT = 0, FXRegion = null;
@@ -858,9 +862,10 @@ function fxTick(t) {
   // 안개 강도
   $('#fx-fog').style.opacity = on ? (0.45 + iw * 0.25).toFixed(2) : '0';
   // 아지랑이 리플: 전체화면 기본, 프레임 중과(>22ms) 시 플레이 영역(카드 포함)으로 강등
+  FX.iw = iw;
   const region = FXQ.mode ? $('#scene') : $('#screen-game');
   if (FXRegion !== region) { if (FXRegion) FXRegion.style.filter = 'none'; FXRegion = region; }
-  const f = on ? 'url(#ripple)' : 'none';
+  const f = (on && !IS_FF) ? 'url(#ripple)' : 'none';
   if (region.style.filter !== f) region.style.filter = f;
   if (on) {
     // 반복잡 주파수 합(1730/2710/4170ms, 서로소) -> 흐름 속도가 계속 바뀌어 반복감 제거
