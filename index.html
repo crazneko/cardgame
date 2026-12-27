@@ -2886,11 +2886,12 @@ function coinFlip(cb) {
     el.classList.remove('spin');
     const norm = ((A % 360) + 360) % 360;
     const front = norm < 90 || norm > 270; // 면 노출 판정(반쪽 범위)
-    // 정지 후에도 클릭 순간과 같은 면이 보이도록 총 회전각을 A로 유지
-    c3.style.transform = `rotateY(${(front ? A : A - 180).toFixed(1)}deg)`;
+    // 결정 면을 정면(원본 이미지)으로: 위상 유지하지 않고 면만 선택
+    c3.style.transform = '';
     el.querySelector('.coin-rot').style.transform = front ? '' : 'rotateY(180deg)';
     el.classList.add('land');
-    setTimeout(() => { el.classList.add('hidden'); cb(front); }, 400);
+    cb(front); // 멈춘 순간 즉시 카드 결정
+    setTimeout(() => { el.classList.add('hidden'); el.classList.remove('land'); }, 350);
   };
   window.addEventListener('pointerdown', resolve, true);
 }
