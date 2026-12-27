@@ -287,6 +287,8 @@
   .gal-card { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; }
   .gal-card img { width: 100%; border-radius: 8px; border: 1px solid var(--border); }
   .gal-card em { color: var(--muted); font-style: normal; }
+  .gal-bar { height: 6px; background: var(--border); border-radius: 3px; margin: 2px 0 6px; }
+  .gal-bar i { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
   #set-panel { position: absolute; top: calc(100% + 8px); left: 50%; transform: translateX(-50%); background: #0d0f16; border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; display: flex; flex-direction: column; gap: 6px; font-size: 12px; white-space: nowrap; z-index: 7; }
   #set-panel label { display: flex; gap: 6px; align-items: center; }
   .tut-glow { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 10px; }
@@ -1008,6 +1010,7 @@ function enterDifficulty(d) {
   S.endless = MODE === 'endless'; S.spec = MODE === 'spec';
   if (S.spec) S.bCap = S.pCap; // 관전: 양 봇 동일 상한
   S.practice = MODE === 'practice'; S.tutorial = MODE === 'tutorial';
+  S.level = Math.ceil(d / 2); // 도감 레벨(난이도 1~12 -> 1~6)
   scoreSnap();
   $('#screen-menu').classList.add('hidden');
   $('#screen-game').classList.remove('hidden');
@@ -1418,10 +1421,18 @@ function finishDistribution(dist) {
   });
   // 튜토리얼: 아이템 지급 안내
   if (S.tutorial && S.tutStep === 3) { S.tutStep = 4; showToast('④ 아이템 획득! 하단 손패에서 클릭해 사용하세요'); }
-  // 도감 달성 추적: 획득 카드 카운트
+  // 도감 달성 추적: 획득 카드 카운트 + 레벨별 타임라인
   const cc = loadLS('burst.cardcount', {});
   dist.player.forEach(c => { cc[c.def.name] = (cc[c.def.name] || 0) + 1; });
   saveLS('burst.cardcount', cc);
+  const gal = loadLS('burst.gal', {});
+  const e0 = (gal[S.level || 1] = gal[S.level || 1] || {});
+  const now = Date.now();
+  dist.player.forEach(c => {
+    const e = e0[c.def.name] || (e0[c.def.name] = { n: 0, first: now });
+    e.n++; e.last = now;
+  });
+  saveLS('burst.gal', gal);
   // 점수판 반영 지연: 소멸 연출+치잉 후 1초 뒤 롤 시작
   S.scoreGate = Date.now() + 1000;
   setTimeout(() => { if (S) renderStatus(); }, 1000);
@@ -1674,26 +1685,61 @@ function showStatsDetail(d) {
 }
 
 /* 카드 도감: 아트 레벨 탭 + 카드 그리드 */
-function showGallery() {
+let galFilter = 'all';
+let galLevel = 1;
+function showGallery(L = galLevel) {
+  galLevel = L;
   const box = $('#modal-box');
   const cc = loadLS('burst.cardcount', {});
-  const distinct = CARD_POOL.filter(c => cc[c.name]).length;
-  const grid = L => CARD_POOL.map(c =>
-    `<div class="gal-card"><img src="카드/LEVEL${L}/앞면/${c.name}.png" alt="${c.name}" onerror="this.remove()"><span>${c.name}${cc[c.name] ? ` ×${cc[c.name]}` : ''}</span><em>${c.score}점 · ${c.item || '-'}</em></div>`).join('');
+  const gal = loadLS('burst.gal', {});
+  const total = CARD_POOL.length;
+  const ownedN = l => Object.keys(gal[l] || {}).length;
+  const bar = n => `<div class="gal-bar"><i style="width:${Math.round(n / total * 100)}%"></i></div>`;
+  const medal = l => ownedN(l) >= total;
+  const grid = l => {
+    const g = gal[l] || {};
+    return CARD_POOL
+      .filter(c => galFilter === 'all' || (galFilter === 'own' ? g[c.name] : !g[c.name]))
+      .map(c => `<div class="gal-card" data-n="${c.name}" style="cursor:pointer"><img src="카드/LEVEL${l}/앞면/${c.name}.png" alt="${c.name}" onerror="this.remove()"><span>${c.name}${g[c.name] ? ` ×${g[c.name].n}` : ''}</span><em>${c.score}점 · ${c.item || '-'}</em></div>`).join('');
+  };
+  const allOwned = [1, 2, 3, 4, 5, 6].reduce((s, l) => s + ownedN(l), 0);
+  const prog = [1, 2, 3, 4, 5, 6].map(l =>
+    `<div class="stat-row">Lv${l} ${ownedN(l)}/${total}${medal(l) ? ' 🥇' : ''}</div>${bar(ownedN(l))}`).join('');
   box.innerHTML = `
     <div id="modal-result">
       <h2>카드 도감</h2>
-      <div class="detail">달성 ${distinct}/${CARD_POOL.length} · 획득 ${Object.values(cc).reduce((s, n) => s + n, 0)}장</div>
-      <div class="gal-tabs">${[1, 2, 3, 4, 5, 6].map(L => `<button class="gear-btn gal-tab${L === 1 ? ' on' : ''}" data-l="${L}">${L}</button>`).join('')}</div>
-      <div class="gal-grid" id="gal-grid">${grid(1)}</div>
+      <div class="detail">전체 ${allOwned}/${total * 6} (${Math.round(allOwned / (total * 6) * 100)}%) · 획득 ${Object.values(cc).reduce((s, n) => s + n, 0)}장</div>
+      <div class="gal-tabs">${[1, 2, 3, 4, 5, 6].map(l => `<button class="gear-btn gal-tab${l === L ? ' on' : ''}" data-l="${l}">${l}${medal(l) ? '🥇' : ''}</button>`).join('')}</div>
+      <div class="gal-tabs" id="gal-filter">
+        ${[['all', '전체'], ['own', '보유'], ['miss', '미보유']].map(([k, t]) => `<button class="gear-btn gal-f${galFilter === k ? ' on' : ''}" data-f="${k}">${t}</button>`).join('')}
+      </div>
+      ${prog}
+      <div class="gal-grid" id="gal-grid">${grid(L)}</div>
       <button class="primary" id="modal-close">닫기</button>
     </div>`;
   $('#modal-overlay').classList.remove('hidden');
-  box.querySelectorAll('.gal-tab').forEach(b => b.onclick = () => {
-    box.querySelectorAll('.gal-tab').forEach(x => x.classList.toggle('on', x === b));
-    $('#gal-grid').innerHTML = grid(+b.dataset.l);
-  });
+  box.querySelectorAll('.gal-tab').forEach(b => b.onclick = () => showGallery(+b.dataset.l));
+  box.querySelectorAll('#gal-filter .gal-f').forEach(b => b.onclick = () => { galFilter = b.dataset.f; showGallery(L); });
+  box.querySelectorAll('#gal-grid .gal-card').forEach(el => el.onclick = () => showCardDetail(L, el.dataset.n));
   $('#modal-close').onclick = closeModal;
+}
+/* 도감 상세: 카드 정보 + 획득 타임라인 */
+function showCardDetail(L, name) {
+  const box = $('#modal-box');
+  const c = CARD_POOL.find(x => x.name === name);
+  const g = (loadLS('burst.gal', {})[L] || {})[name];
+  const f = t => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()}`; };
+  box.innerHTML = `
+    <div id="modal-result">
+      <h2>${name}</h2>
+      <img src="카드/LEVEL${L}/앞면/${name}.png" alt="${name}" style="width:40%;border-radius:10px;border:1px solid var(--border)">
+      <div class="detail">Lv${L} · ${c.score}점 · 아이템: ${c.item || '-'}</div>
+      <div class="detail">획득 ${g ? g.n : 0}회 · 최초 ${g ? f(g.first) : '-'} · 최근 ${g ? f(g.last) : '-'}</div>
+      <div class="detail">팁: ${c.item ? `${c.item} 아이템 지급` : '아이템 없음'} · 점수 ${c.score >= 5 ? '고득점, 상한 주의' : c.score <= 0 ? '저득점, 폐기 후보' : '중간 점수'}</div>
+      <button class="primary" id="gal-back">도감으로</button>
+    </div>`;
+  $('#modal-overlay').classList.remove('hidden');
+  $('#gal-back').onclick = () => showGallery(L);
 }
 
 /* 룰북 모달: 카드 풀/아이템 표(데이터에서 생성) */
@@ -2372,7 +2418,7 @@ playMenuMusic();
 $('#btn-reset-badges').onclick = () => {
   if (!confirm('모든 기록을 초기화할까요? (배지/전적/연승/미션/도감/랭킹)')) return;
   resetBadges();
-  ['burst.diffstats', 'burst.streak', 'burst.daily', 'burst.cardcount', 'burst.endlessBest', 'burst.rankLocal', 'burst.rankSolo', 'burst.lastlog'].forEach(k => { try { localStorage.removeItem(k); } catch {} });
+  ['burst.diffstats', 'burst.streak', 'burst.daily', 'burst.cardcount', 'burst.endlessBest', 'burst.rankLocal', 'burst.rankSolo', 'burst.lastlog', 'burst.gal'].forEach(k => { try { localStorage.removeItem(k); } catch {} });
   renderRank();
   const b = $('#btn-reset-badges');
   const old = b.textContent;
