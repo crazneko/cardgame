@@ -831,7 +831,7 @@ function playLobbyMusic(L) {
 function playSfx(name) { const a = new Audio(`효과음/${name}.mp3`); a.play().catch(() => {}); }
 /* ===== 화면 효과: 아지랑이/크로마 잔상/고스트 (로비 번호↑ = 강도↑) ===== */
 const FX = { cur: 0, spike: 0, gx: -1 };
-/* 적응형 품질: 프레임 중과 시 리플 영역 전체화면->테이블로 강등(FF는 SVG 필터 CPU 래스터) */
+/* 적응형 품질: 프레임 중과 시 리플 영역 전체화면->플레이 영역(카드 포함)으로 강등(FF는 SVG 필터 CPU 래스터) */
 const FXQ = { acc: 0, n: 0, done: false, mode: 0 };
 let FXLastT = 0, FXRegion = null;
 function fxProbeReset() { FXQ.acc = 0; FXQ.n = 0; FXQ.done = false; }
@@ -857,8 +857,8 @@ function fxTick(t) {
   const iw = on ? Math.min(Math.max(FX.cur, 0.45), 1.8) : 0;
   // 안개 강도
   $('#fx-fog').style.opacity = on ? (0.45 + iw * 0.25).toFixed(2) : '0';
-  // 아지랑이 리플: 전체화면 기본, 프레임 중과(>22ms) 시 테이블 영역으로 강등
-  const region = FXQ.mode ? $('#table') : $('#screen-game');
+  // 아지랑이 리플: 전체화면 기본, 프레임 중과(>22ms) 시 플레이 영역(카드 포함)으로 강등
+  const region = FXQ.mode ? $('#scene') : $('#screen-game');
   if (FXRegion !== region) { if (FXRegion) FXRegion.style.filter = 'none'; FXRegion = region; }
   const f = on ? 'url(#ripple)' : 'none';
   if (region.style.filter !== f) region.style.filter = f;
