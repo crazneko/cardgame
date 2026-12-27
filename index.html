@@ -2115,9 +2115,13 @@ function recordSoloPoints() {
   const points = mySoloPoints();
   const nick = ($('#rank-nick') && $('#rank-nick').value.trim()) || loadLS('burst.nick', '') || '익명';
   const loc = loadLS('burst.rankSolo', []);
-  loc.push({ nick, points, type: 'solo' });
-  loc.sort((a, b) => b.points - a.points);
-  saveLS('burst.rankSolo', loc.slice(0, 10));
+  // 같은 닉네임은 최고 점수 1건으로 병합(중복 행 제거)
+  const same = loc.filter(x => x.nick === nick);
+  const best = Math.max(points, ...same.map(x => x.points || 0));
+  const kept = loc.filter(x => x.nick !== nick);
+  kept.push({ nick, points: best, type: 'solo' });
+  kept.sort((a, b) => b.points - a.points);
+  saveLS('burst.rankSolo', kept.slice(0, 10));
   fetch('https://ntfy.sh/' + RANK_TOPIC, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nick, points, type: 'solo', t: Date.now() }) }).catch(() => {});
 }
 async function renderRank() {
@@ -2134,6 +2138,10 @@ async function renderRank() {
     endless = loadLS('burst.rankLocal', []);
     solo = loadLS('burst.rankSolo', []);
   }
+  // 솔로: 같은 닉네임 중복 행 제거(최고 점수만)
+  const soloBest = {};
+  solo.forEach(e => { if (!soloBest[e.nick] || (e.points || 0) > (soloBest[e.nick].points || 0)) soloBest[e.nick] = e; });
+  solo = Object.values(soloBest).sort((a, b) => (b.points || 0) - (a.points || 0)).slice(0, 5);
   rankCache = { endless, solo };
   el.innerHTML =
     `<div class="stat-row">${T('∞ 엔들리스 랭킹')}</div>` + (endless.length ? rows(endless, e => tf('{0}턴', e.rounds)) : `<div class="stat-row">${T('기록 없음')}</div>`) +
