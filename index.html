@@ -144,6 +144,8 @@
     margin: -235px 0 0 -500px; transform-style: preserve-3d;
     background:
       radial-gradient(80% 60% at 50% 40%, rgba(108,140,255,.08), transparent 70%),
+      repeating-linear-gradient(115deg, rgba(255,255,255,.05) 0 3px, transparent 3px 9px),
+      repeating-linear-gradient(25deg, rgba(255,255,255,.04) 0 2px, transparent 2px 11px),
       linear-gradient(180deg, #232a3c, #171c29);
     border: 1px solid var(--border); border-radius: 18px;
     box-shadow: 0 1px 0 rgba(255,255,255,.07) inset, 0 34px 80px rgba(0,0,0,.6);
@@ -575,8 +577,8 @@
             <div class="leg leg-l"></div>
             <div class="leg leg-r"></div>
             <div id="bot-seat"><span class="ava">🤖</span><span>봇</span></div>
-            <div id="cards"></div>
           </div>
+          <div id="cards"></div>
         </div>
       </div>
       <div id="hud">
@@ -904,17 +906,17 @@ function fxTick(t) {
   // 일렁임 모션: 컴포짓 전용 transform 흔들림(재래스터 없음, 60fps)
   const iw = on ? Math.min(FX.cur, 1.8) : 0;
   const w = $('#world');
-  w.style.setProperty('--fxw', `${(0.32 * iw * Math.sin(t / 650)).toFixed(3)}deg`);
-  w.style.setProperty('--fyw', `${(2 * iw * Math.sin(t / 900)).toFixed(2)}px`);
+  w.style.setProperty('--fxw', `${(0.5 * iw * Math.sin(t / 650)).toFixed(3)}deg`);
+  w.style.setProperty('--fyw', `${(3 * iw * Math.sin(t / 900)).toFixed(2)}px`);
   // 안개 강도
   $('#fx-fog').style.opacity = on ? (0.45 + iw * 0.25).toFixed(2) : '0';
-  // 아지랑이 리플: 무대 전체 물결 왜곡(필터 체인 최소, attribute는 임계치 기록만)
+  // 아지랑이 리플: 정적인 테이블 표면만 왜곡(카드 제외=재래스터 1회, animate 콘텐츠 없음)
   const f = on ? 'url(#ripple)' : 'none';
-  if ($('#scene').style.filter !== f) $('#scene').style.filter = f;
+  if ($('#table').style.filter !== f) $('#table').style.filter = f;
   if (on) {
-    const sc = iw * 6;
+    const sc = iw * 14;
     if (Math.abs(sc - FX.sc) > 0.5) { FX.sc = sc; $('#fx-disp').setAttribute('scale', sc.toFixed(1)); }
-    const bf = 0.006 + 0.004 * breathe;
+    const bf = 0.005 + 0.003 * breathe;
     if (Math.abs(bf - FX.bf) > 0.001) { FX.bf = bf; $('#fx-turb').setAttribute('baseFrequency', `${bf.toFixed(4)} ${(bf * 1.6).toFixed(4)}`); }
   }
   // 이중상 offset: 임계치 넘을 때만 기록
