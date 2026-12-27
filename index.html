@@ -663,32 +663,32 @@
 
 <!-- ================= 메뉴 ================= -->
 <section id="screen-menu">
-  <h1>🎴 버스트 카드 게임</h1>
-  <p class="subtitle">플레이어 vs 봇 1:1 대전 — 상한을 초과하면 패배!</p>
+  <h1 data-i18n="🎴 버스트 카드 게임">🎴 버스트 카드 게임</h1>
+  <p class="subtitle" data-i18n="플레이어 vs 봇 1:1 대전 — 상한을 초과하면 패배!">플레이어 vs 봇 1:1 대전 — 상한을 초과하면 패배!</p>
   <div id="device-pick">
-    <span>기기:</span>
+    <span data-i18n="기기:">기기:</span>
     <button id="dev-pc" class="dev-btn">PC</button>
-    <button id="dev-mobile" class="dev-btn">모바일</button>
+    <button id="dev-mobile" class="dev-btn" data-i18n="모바일">모바일</button>
   </div>
   <div id="mode-pick" style="display:flex;align-items:center;gap:8px;margin-bottom:14px;color:var(--muted);font-size:13px">
-    <span>모드:</span>
-    <button id="mode-solo" class="dev-btn">1인</button>
-    <button id="mode-endless" class="dev-btn">엔들리스</button>
-    <button id="mode-spec" class="dev-btn">관전</button>
-    <button id="mode-practice" class="dev-btn">연습</button>
-    <button id="mode-tut" class="dev-btn">튜토리얼</button>
+    <span data-i18n="모드:">모드:</span>
+    <button id="mode-solo" class="dev-btn" data-i18n="1인">1인</button>
+    <button id="mode-endless" class="dev-btn" data-i18n="엔들리스">엔들리스</button>
+    <button id="mode-spec" class="dev-btn" data-i18n="관전">관전</button>
+    <button id="mode-practice" class="dev-btn" data-i18n="연습">연습</button>
+    <button id="mode-tut" class="dev-btn" data-i18n="튜토리얼">튜토리얼</button>
   </div>
   <div id="rank-wrap" style="display:flex;align-items:center;gap:8px;margin-bottom:14px;color:var(--muted);font-size:13px;flex-wrap:wrap">
-    <span>엔들리스 랭킹:</span>
-    <input id="rank-nick" placeholder="닉네임" maxlength="8" style="width:90px;background:none;border:1px solid var(--border);color:var(--fg);border-radius:6px;padding:3px 6px">
+    <span data-i18n="엔들리스 랭킹:">엔들리스 랭킹:</span>
+    <input id="rank-nick" placeholder="닉네임" data-i18n-ph="닉네임" maxlength="8" style="width:90px;background:none;border:1px solid var(--border);color:var(--fg);border-radius:6px;padding:3px 6px">
     <button id="rank-refresh" class="dev-btn">🔄</button>
     <div id="rank-list" style="flex-basis:100%"></div>
-    <input id="rank-search" placeholder="닉네임 검색" style="width:110px;background:none;border:1px solid var(--border);color:var(--fg);border-radius:6px;padding:3px 6px">
+    <input id="rank-search" placeholder="닉네임 검색" data-i18n-ph="닉네임 검색" style="width:110px;background:none;border:1px solid var(--border);color:var(--fg);border-radius:6px;padding:3px 6px">
     <div id="rank-search-out" style="flex-basis:100%;color:var(--accent)"></div>
   </div>
   <div id="diff-grid"></div>
-  <button id="btn-reset-badges" class="danger">전체 기록 초기화</button>
-  <div class="rules-box">
+  <button id="btn-reset-badges" class="danger" data-i18n="전체 기록 초기화">전체 기록 초기화</button>
+  <div class="rules-box" data-i18n-html="rules">
     <b>기본 규칙:</b> 매 라운드 카드 3장 중 1장을 가져가고(투 핸드 시 2장), 봇이 나머지를 가져갑니다.
     누적 점수가 내 상한(플레이어 60점) <b>이상</b>이면 패배. 같은 턴 동시 초과 시 <b>재대결</b>(점수 초기화).
     봇 상한은 난이도별 표(1:6 ~ 12:168)를 적용. 아이템은 플레이어만 사용하며 <b>현재 점수가 필요 점수 이상</b>이어야 사용 가능합니다.
@@ -703,10 +703,10 @@
     <span id="phase-label"></span>
     <span class="spacer"></span>
     <span id="vol-wrap">
-      <button id="btn-mute" class="vol-btn tip" data-tip="음소거 켜기/끄기">🔊</button>
+      <button id="btn-mute" class="vol-btn tip" data-tip="음소거 켜기/끄기" data-i18n-tip="음소거 켜기/끄기">🔊</button>
       <input id="vol-slider" type="range" min="0" max="100" value="55" aria-label="볼륨">
     </span>
-    <button id="btn-restart" class="danger">재시작</button>
+    <button id="btn-restart" class="danger" data-i18n="재시작">재시작</button>
   </header>
 
   <div id="mid">
@@ -716,7 +716,7 @@
           <div id="table">
             <div class="leg leg-l"></div>
             <div class="leg leg-r"></div>
-            <div id="bot-seat"><span class="ava">🤖</span><span>봇</span></div>
+            <div id="bot-seat"><span class="ava">🤖</span><span data-i18n="봇">봇</span></div>
           </div>
           <div id="cards"></div>
         </div>
@@ -793,6 +793,34 @@
   <div id="edgeflash"></div>
 <script>
 'use strict';
+/* i18n: ko 기본 / en / ja — T(키)=한국어 원문, tf 템플릿 */
+let LANG = (typeof localStorage !== 'undefined' && localStorage.getItem('burst.lang')) || 'ko';
+const I18N = {
+  en: {
+    '모드:': 'Mode:', '1인': 'Solo', '엔들리스': 'Endless', '관전': 'Spectate', '연습': 'Practice', '튜토리얼': 'Tutorial',
+    '엔들리스 랭킹:': 'Endless ranking:', '닉네임': 'Nickname', '닉네임 검색': 'Search nickname', '전체 기록 초기화': 'Reset all records',
+    '버스트 카드 게임 — 플레이어 vs 봇': 'Bust Card Game — Player vs Bot',
+    'rules': '<b>Basic rules:</b> Each round take 1 of 3 cards (2 with Two Hands); the bot takes the rest. Cumulative score at or above your cap (player 60) means loss. Simultaneous over-cap in the same turn means <b>rematch</b> (scores reset). Bot caps follow the per-difficulty table (1:6 ~ 12:168). Only the player uses items, and only when <b>current score is at least the required score</b>.',
+    '🔥 연승 {0}': '🔥 Win streak {0}', '∞ 최고 {0}턴': '∞ Best {0} rounds', '난이도 {0} · {1}승 {2}패': 'Difficulty {0} · {1}W {2}L', ' · 최근 {0}턴': ' · last {0} rounds', '다음 라운드 준비': 'Next round', '보유 아이템 도감 ({0})': 'Item collection ({0})', '룰북': 'Rulebook', '도감': 'Gallery', '리플레이': 'Replay', '라디오': 'Radio', '자동': 'Auto', '설정': 'Settings', '테이블 인터랙션 소리': 'Table interaction sounds', '효과 강도': 'FX intensity', '볼륨': 'Volume', '효과음 볼륨': 'SFX volume', '언어': 'Language', '카메라 각도': 'Camera angle', '상향': 'Top', '근접': 'Close', '테이블 테마': 'Table theme', 'UI 테마': 'UI theme', '기본': 'Default', '오션': 'Ocean', '엠버': 'Ember', '바이올렛': 'Violet', '슬레이트': 'Slate', '포레스트': 'Forest', '골드': 'Gold', '크림슨': 'Crimson', '아이스': 'Ice', '누아르': 'Noir', '로즈': 'Rose', '제이드': 'Jade', '앰버': 'Amber', '시안': 'Cyan', '오렌지': 'Orange', '라임': 'Lime', '마젠타': 'Magenta', '스카이': 'Sky', '소멸 파티클': 'Vanish particles', '점수 글로우': 'Score glow', '먼지': 'Dust', '컨페티': 'Confetti', '쉐이크': 'Shake', '호버': 'Hover', '도감 넘김': 'Gallery flip', '먼지 입자': 'Dust particles', '카드 호버': 'Card hover', '밀집': 'Dense', '연함': 'Faint', '원형': 'Round', '리본': 'Ribbon', '소수': 'Few', '대형': 'Large', '미세': 'Fine', '중': 'Medium', '헤비': 'Heavy', '느림': 'Slow', '빠름': 'Fast', '회전': 'Rotate', '수직': 'Vertical', '대각': 'Diagonal', '강광': 'Bright', '대조': 'Contrast', '포화': 'Saturate', '세피아': 'Sepia', '색조': 'Hue', '액센트': 'Accent', '백광': 'White glow', '반전': 'Invert', '더블': 'Double', '세로': 'Vertical', '가로': 'Horizontal', '하단': 'Bottom', '확대': 'Zoom in', '축소': 'Zoom out', '페이드': 'Fade', '블러': 'Blur', '게임 시작': 'Start game',     '— {0} 단계': '— {0} phase', '난이도 {0}': 'Difficulty {0}', '봇': 'Bot', '나': 'Me', '봇 A': 'Bot A', '봇 B': 'Bot B', '(쿨다운 {0})': '(cooldown {0})', '⚠ 상한 도달 — 패배!': '⚠ Cap reached — loss!', '상한까지 {0}점 남음': '{0} pts to cap', '⚠ 상한 도달!': '⚠ Cap reached!', '봇 상한까지 {0}점 남음': 'Bot {0} pts to cap', '확정': 'Confirm', '카드 재설정': 'Reset cards', '대상 선택 취소': 'Cancel targeting', '선택 {0}/{1} — {2}장 남음 (취소: 선택한 카드 재클릭)': 'Selected {0}/{1} — {2} left (click again to cancel)',     '① [확정] 버튼을 눌러 카드를 공개하세요': '① Press [Confirm] to reveal the cards', '② 카드를 클릭해 선택하세요 (재클릭 시 취소)': '② Click a card to select (click again to cancel)', '😈 악마의 축복! [{0}] → {1}점 (×{2})!': "😈 Devil's Blessing! [{0}] → {1} pts (×{2})!", '🌈 천국! 카드가 변했습니다!': '🌈 Heaven! The card changed!', '🔥 지옥! 카드가 변했습니다!': '🔥 Hell! The card changed!', '❌ [{0}] {1}': '❌ [{0}] {1}', '💥 찢김: [{0}]': '💥 Torn: [{0}]', ' · 체크 1장 획득 🎉': ' · +1 Check 🎉', '점수 {0} 필요 (현재 {1})': 'Needs {0} pts (now {1})', '착란의 종과는 동시 사용 불가': 'Cannot use with Bell of Confusion', '투 핸드와는 동시 사용 불가': 'Cannot use with Two Hands', '투 핸드/착란의 종과는 동시 사용 불가': 'Cannot use with Two Hands / Bell of Confusion', '카드 선택 후에는 사용 불가': 'Cannot use after card selection', '미확인 카드가 없음': 'No unrevealed cards', '보유한 리셋 샷이 없음': 'No Reset Shot held', '조건 불충족': 'Conditions not met', '③ 선택 완료! 취소는 선택한 카드를 다시 클릭': '③ Selection done! Click the chosen card again to cancel', '💥 브레이크스루 — 찢긴 카드는 폐기, 봇이 1장을 선택합니다…': '💥 Breakthrough — torn card discarded, bot picks 1…', '🔔 동전 던지기 — <b>성공!</b> 봇이 남은 2장을 모두 가져갑니다…': '🔔 Coin toss — <b>success!</b> Bot takes both remaining cards…', '🔔 동전 던지기 — <b>실패…</b> 봇이 1장만 가져가고 나머지는 폐기됩니다…': '🔔 Coin toss — <b>fail…</b> Bot takes 1, rest discarded…', '🙌 투 핸드 — 봇이 남은 1장을 가져갑니다…': '🙌 Two Hands — bot takes the remaining 1…', '🤖 봇이 남은 2장 중 1장을 선택하는 중…': '🤖 Bot is choosing 1 of the remaining 2…', '④ 아이템 획득! 하단 손패에서 클릭해 사용하세요': '④ Item acquired! Click it in the hand below to use', '🏆 봇 B 승리!': '🏆 Bot B wins!', '🏆 봇 A 승리!': '🏆 Bot A wins!', '🏆 연습 승리!': '🏆 Practice win!', '💀 연습 패배...': '💀 Practice loss...', '⑤ 점수가 상한을 넘지 않게 주의! 튜토리얼 완료, 행운을 빈다': '⑤ Watch the cap! Tutorial complete, good luck', '기록 없음': 'No records', '승': 'W', '패': 'L', '{0}턴': '{0} rounds', '결과': 'Result', '라운드': 'Round', '내 점수': 'My score', '봇 점수': 'Bot score', '∞ 엔들리스 랭킹': '∞ Endless ranking', '솔로 랭킹 (승×10 + 연승×5)': 'Solo ranking (win×10 + streak×5)', '내 솔로 포인트: {0}P': 'My solo points: {0}P', '∞ 엔들리스: {0} · 솔로: {1}': '∞ Endless: {0} · Solo: {1}', '{0}위': '#{0}', '{0}난이도 클리어!': 'Difficulty {0} cleared!', '💀 패배...': '💀 Defeat...', '봇이 상한({0}점)을 초과했습니다!<br>생존 라운드: <b>{1}</b>턴 / 내 최종 점수: <b>{2}점</b> / 봇: {3}점': 'Bot exceeded the cap ({0} pts)!<br>Survival rounds: <b>{1}</b> / My final score: <b>{2}</b> / Bot: {3}', '내 점수({0}점)가 상한({1}점)에 도달했습니다.<br>생존 라운드: <b>{2}</b>턴 / 봇 점수: {3}점 (상한 {4}점)': 'My score ({0}) reached the cap ({1}).<br>Survival rounds: <b>{2}</b> / Bot score: {3} (cap {4})', '올 난이도 클리어! 🏆': 'All difficulties cleared! 🏆', '난이도': 'Difficulty', '생존 라운드': 'Survival rounds', '클리어': 'Clear', '🎴 버스트 카드 게임': '🎴 Bust Card Game', '플레이어 vs 봇 1:1 대전 — 상한을 초과하면 패배!': 'Player vs Bot 1:1 — exceed the cap and you lose!', '기기:': 'Device:', '모바일': 'Mobile', '재시작': 'Restart', '음소거 켜기/끄기': 'Toggle mute', '봇 상한 {0}점': 'Bot cap {0} pts', '로비 {0}': 'Lobby {0}', '라운드 {0}': 'Round {0}', '로비로': 'To lobby', '라운드 리플레이 {0}/{1}': 'Round replay {0}/{1}', '쓴 카드': 'Cards taken', '점수': 'Score', 'P1/나': 'P1/Me', 'P2/봇': 'P2/Bot', '◀ 이전': '◀ Prev', '다음 ▶': 'Next ▶', '닫기': 'Close', '난이도 {0} 전적': 'Difficulty {0} record', '카드 도감': 'Card gallery', '전체 {0}/{1} ({2}%) · 획득 {3}장 · 최다: {4}': 'Total {0}/{1} ({2}%) · obtained {3} · top: {4}', '전체': 'All', '보유': 'Owned', '미보유': 'Missing', '카드 검색': 'Search cards', '카드 풀': 'Card pool', '카드': 'Card', '지급 아이템': 'Granted item', '아이템(필요 점수 이상일 때 사용 가능)': 'Items (usable when score ≥ requirement)', '아이템': 'Item', '필요 점수': 'Required score', '효과': 'Effect', '찢김': 'Torn', '내 획득': 'Mine', '봇 획득': "Bot's", '폐기': 'Discarded', '×{0}축복': '×{0} blessed', '변경됨': 'Changed', '확인됨': 'Checked', '클리어 배지 없음': 'No clear badges', '보유 아이템 없음': 'No items', '보유 아이템 없음 — 카드를 획득하면 연결된 아이템을 받습니다.': 'No items — take cards to earn linked items.', '필요 점수: {0}점 (현재 내 점수 ≥ 필요 점수여야 사용 가능)': 'Needs {0} pts (usable only when my score ≥ requirement)', '필요 {0}점 {1}': 'Needs {0} pts {1}', '상시 효과': 'Passive', '남은 턴: {0}': 'Turns left: {0}', '게임을 재시작하고 메뉴로 돌아갈까요?': 'Restart the game and return to the menu?', '모든 기록을 초기화할까요? (배지/전적/연승/미션/도감/랭킹)': 'Reset all records? (badges/stats/streak/missions/gallery/ranking)', '전체 초기화 완료 ✓': 'All data cleared ✓', '다음 판은 내가 이길 건데?': "I'll win the next one, you know?", '상한? 내 약점은 안 보여.': 'The cap? Not my weak point.', '카드 3장 중 2장은 내 거야.': 'Two of the three cards are mine.', '오늘 손이 좋다 — 네 쪽은 모르겠음.': "My hand is hot today — you wouldn't know.", '재대결 세 번째면 내 승리로 간주.': 'Third rematch counts as my win.', '아이템 12장 채워도 소용없어.': "Twelve items won't help you.", '로비에 앉아 이기는 게 실력이지.': 'Winning from the lobby is real skill.', '봇의 과묵함은 실력의 증거.': "A bot's silence is proof of skill.", '🂠 테이블이 톡, 톡...': '🂠 The table taps, taps...', '봇이 구경 중...': 'The bot is watching...', '카드들이 속삭인다: 다음 라운드가 기대된다...': 'The cards whisper: the next round is exciting...', '덱이 조용히 진동 중이다...': 'The deck hums quietly...', '음식 냄새가 난다...': 'I smell food...', '체크': 'Reveals the info (name · score) of 1 face-down card.', '투 핸드': 'Select 2 cards this round.\n(The bot only takes the remaining 1)', '쿨다운': 'My current score -8, my score cap -3.', '악마의 축복': "A card's score rises by a random 2~3x.\nUsable on one card multiple times (max 99)\n(Not allowed if score ≤0 / =99)", '착란의 종': 'I pick 1 first → 50% success: bot takes both remaining\n50% fail: bot takes 1 (other discarded)\nJumps to card select immediately', '브레이크스루': 'Pick and tear 1 card (skip selection).\nBot takes 1 of the remaining 2, I take the other.\n50% chance to gain 1 Check.', '도핑': "Gain Demon's Jerky equal to the cards I took this turn.", '악마의 간': "At end of each turn while held: my score -1.\nExpires 2 turns after acquisition.", '천국·지옥': 'Coin toss changes 1 card to -3 or 9.', '리셋 샷': 'Replaces all held items with random items.\n25% chance to gain 1 extra Check.', '오늘 라운드 {n}판 플레이': 'Play {n} rounds today', '오늘 1판 승리': 'Win 1 game today', '아이템 교체 (보유 12/12)': 'Item swap (holding 12/12)', '새 아이템 <b>[{0}]</b>을(를) 받기 위해 기존 아이템 중 <b>1장</b>을(를) 선택해 버리세요. (취소 불가)': 'To receive new item <b>[{0}]</b>, pick <b>1</b> existing item to discard. (Cannot cancel)', 'Lv{0} · {1}점 · 아이템: {2}': 'Lv{0} · {1} pts · Item: {2}', '획득 {0}회 · 최초 {1} · 최근 {2}': 'Obtained {0}× · first {1} · last {2}', '{0} 아이템 지급': 'Grants {0}', '아이템 없음': 'No item', '고득점, 상한 주의': 'High score, watch the cap', '저득점, 폐기 후보': 'Low score, discard candidate', '중간 점수': 'Mid score', '팁: {0} · 점수 {1}': 'Tip: {0} · score {1}', '도감으로': 'Back to gallery', '카드 공개': 'Card reveal', '확정·셔플': 'Confirm & shuffle', '카드 선택': 'Card select', '봇 선택': 'Bot select', '결과 정산': 'Result', '로비': 'Lobby', '라운드 준비': 'Round prep', '되돌아보기': 'Review',
+  },
+  ja: {
+    '모드:': 'モード:', '1인': 'ソロ', '엔들리스': 'エンドレス', '관전': '観戦', '연습': '練習', '튜토리얼': 'チュートリアル',
+    '엔들리스 랭킹:': 'エンドレスランキング:', '닉네임': 'ニックネーム', '닉네임 검색': 'ニックネーム検索', '전체 기록 초기화': '全記録を初期化',
+    '버스트 카드 게임 — 플레이어 vs 봇': 'バストカードゲーム — プレイヤー vs ボット',
+    'rules': '<b>基本ルール:</b> 各ラウンド、3枚から1枚を取る(ツーハンド時は2枚)、残りはbotが取る。累計点数が上限(プレイヤー60点)<b>以上</b>なら敗北。同ターン同時に超過なら<b>再対決</b>(点数リセット)。bot上限は難易度別表(1:6 ~ 12:168)。アイテムはプレイヤーのみ使用可能で<b>現在点数が要件以上</b>のときのみ。',
+    '🔥 연승 {0}': '🔥 連勝 {0}', '∞ 최고 {0}턴': '∞ 最高 {0}ターン', '난이도 {0} · {1}승 {2}패': '難易度 {0} · {1}勝 {2}敗', ' · 최근 {0}턴': ' · 最近 {0}ターン', '다음 라운드 준비': '다음 라운드', '보유 아이템 도감 ({0})': '所持アイテム図鑑 ({0})', '룰북': 'ルール북', '도감': '図鑑', '리플레이': 'リプレイ', '라디오': 'ラジオ', '자동': '自動', '설정': '設定', '테이블 인터랙션 소리': 'テーブル操作音', '효과 강도': '効果の強さ', '볼륨': '音量', '효과음 볼륨': '効果音の音量', '언어': '言語', '카메라 각도': 'カメラアングル', '상향': '上向き', '근접': '近接', '테이블 테마': 'テーブルテーマ', 'UI 테마': 'UIテーマ', '기본': '標準', '오션': 'オーシャン', '엠버': 'アンバー', '바이올렛': 'バイオレット', '슬레이트': 'スレート', '포레스트': 'フォレスト', '골드': 'ゴールド', '크림슨': 'クリムゾン', '아이스': 'アイス', '누아르': 'ノワール', '로즈': 'ローズ', '제이드': 'ジェイド', '앰버': 'アンバー', '시안': 'シアン', '오렌지': 'オレンジ', '라임': 'ライム', '마젠타': 'マゼンタ', '스카이': 'スカイ', '소멸 파티클': '消滅パーティクル', '점수 글로우': '点数グロー', '먼지': '埃', '컨페티': '紙吹雪', '쉐이크': 'シェイク', '호버': 'ホバー', '도감 넘김': '図鑑めくり', '먼지 입자': '埃の粒子', '카드 호버': 'カードホバー', '밀집': '密', '연함': '薄', '원형': '円形', '리본': 'リボン', '소수': '少数', '대형': '大', '미세': '微', '중': '中', '헤비': 'ヘビー', '느림': '遅', '빠름': '速', '회전': '回転', '수직': '垂直', '대각': '対角', '강광': '強光', '대조': 'コントラスト', '포화': '彩度', '세피아': 'セピア', '색조': '色相', '액센트': 'アクセント', '백광': '白光', '반전': '反転', '더블': 'ダブル', '세로': '縦', '가로': '横', '하단': '下', '확대': '拡大', '축소': '縮小', '페이드': 'フェード', '블러': 'ブラー', '게임 시작': 'ゲーム開始',     '— {0} 단계': '— {0}フェーズ', '난이도 {0}': '難易度 {0}', '봇': 'bot', '나': '自分', '봇 A': 'bot A', '봇 B': 'bot B', '(쿨다운 {0})': '(クールダウン {0})', '⚠ 상한 도달 — 패배!': '⚠ 上限到達 — 敗北!', '상한까지 {0}점 남음': '上限まで {0}点', '⚠ 상한 도달!': '⚠ 上限到達!', '봇 상한까지 {0}점 남음': 'bot上限まで {0}点', '확정': '確定', '카드 재설정': 'カード再設定', '대상 선택 취소': '対象選択キャンセル', '선택 {0}/{1} — {2}장 남음 (취소: 선택한 카드 재클릭)': '選択 {0}/{1} — {2}枚残り (取消: 選択カード再クリック)',     '① [확정] 버튼을 눌러 카드를 공개하세요': '① [確定] ボタンでカードを公開', '② 카드를 클릭해 선택하세요 (재클릭 시 취소)': '② カードをクリックして選択 (再クリックで取消)', '😈 악마의 축복! [{0}] → {1}점 (×{2})!': '😈 悪魔の祝福! [{0}] → {1}点 (×{2})!', '🌈 천국! 카드가 변했습니다!': '🌈 天国! カードが変わりました!', '🔥 지옥! 카드가 변했습니다!': '🔥 地獄! カードが変わりました!', '❌ [{0}] {1}': '❌ [{0}] {1}', '💥 찢김: [{0}]': '💥 引き裂き: [{0}]', ' · 체크 1장 획득 🎉': ' · チェック1枚獲得 🎉', '점수 {0} 필요 (현재 {1})': '{0}点必要 (現在 {1})', '착란의 종과는 동시 사용 불가': '混沌の鐘とは同時使用不可', '투 핸드와는 동시 사용 불가': 'ツーハンドとは同時使用不可', '투 핸드/착란의 종과는 동시 사용 불가': 'ツーハンド/混沌の鐘とは同時使用不可', '카드 선택 후에는 사용 불가': 'カード選択後は使用不可', '미확인 카드가 없음': '未確認カードがありません', '보유한 리셋 샷이 없음': '所持しているリセットショットがありません', '조건 불충족': '条件を満たしていません', '③ 선택 완료! 취소는 선택한 카드를 다시 클릭': '③ 選択完了! 取り消しは選択したカードを再クリック', '💥 브레이크스루 — 찢긴 카드는 폐기, 봇이 1장을 선택합니다…': '💥 ブレイクスルー — 引き裂かれたカードは廃棄、botが1枚選択します…', '🔔 동전 던지기 — <b>성공!</b> 봇이 남은 2장을 모두 가져갑니다…': '🔔 コイントス — <b>成功!</b> botが残り2枚をすべて取得します…', '🔔 동전 던지기 — <b>실패…</b> 봇이 1장만 가져가고 나머지는 폐기됩니다…': '🔔 コイントス — <b>失敗…</b> botが1枚のみ取得し、残りは廃棄されます…', '🙌 투 핸드 — 봇이 남은 1장을 가져갑니다…': '🙌 ツーハンド — botが残り1枚を取得します…', '🤖 봇이 남은 2장 중 1장을 선택하는 중…': '🤖 botが残り2枚から1枚を選択中…', '④ 아이템 획득! 하단 손패에서 클릭해 사용하세요': '④ アイテム獲得! 下の手札からクリックして使用', '🏆 봇 B 승리!': '🏆 bot B 勝利!', '🏆 봇 A 승리!': '🏆 bot A 勝利!', '🏆 연습 승리!': '🏆 練習勝利!', '💀 연습 패배...': '💀 練習敗北...', '⑤ 점수가 상한을 넘지 않게 주의! 튜토리얼 완료, 행운을 빈다': '⑤ 点数が上限を超えないように注意! チュートリアル完了、幸運を祈る', '기록 없음': '記録なし', '승': '勝', '패': '敗', '{0}턴': '{0}ターン', '결과': '結果', '라운드': 'ラウンド', '내 점수': '自分の点数', '봇 점수': 'bot点数', '∞ 엔들리스 랭킹': '∞ エンドレスランキング', '솔로 랭킹 (승×10 + 연승×5)': 'ソロランキング (勝×10 + 連勝×5)', '내 솔로 포인트: {0}P': '自分のソロポイント: {0}P', '∞ 엔들리스: {0} · 솔로: {1}': '∞ エンドレス: {0} · ソロ: {1}', '{0}위': '{0}位', '{0}난이도 클리어!': '{0}難易度クリア!', '💀 패배...': '💀 敗北...', '봇이 상한({0}점)을 초과했습니다!<br>생존 라운드: <b>{1}</b>턴 / 내 최종 점수: <b>{2}점</b> / 봇: {3}점': 'botが上限({0}点)を超過しました!<br>生存ラウンド: <b>{1}</b>ターン / 自分の最終点数: <b>{2}点</b> / bot: {3}点', '내 점수({0}점)가 상한({1}점)에 도달했습니다.<br>생존 라운드: <b>{2}</b>턴 / 봇 점수: {3}점 (상한 {4}점)': '自分の点数({0}点)が上限({1}点)に到達しました。<br>生存ラウンド: <b>{2}</b>ターン / bot点数: {3}点 (上限 {4}点)', '올 난이도 클리어! 🏆': '全難易度クリア! 🏆', '난이도': '難易度', '생존 라운드': '生存ラウンド', '클리어': 'クリア', '🎴 버스트 카드 게임': '🎴 バストカードゲーム', '플레이어 vs 봇 1:1 대전 — 상한을 초과하면 패배!': 'プレイヤー vs ボット 1:1 対戦 — 上限を超えると敗北!', '기기:': 'デバイス:', '모바일': 'モバイル', '재시작': '再スタート', '음소거 켜기/끄기': 'ミュート切替', '봇 상한 {0}점': 'bot上限 {0}点', '로비 {0}': 'ロビー {0}', '라운드 {0}': 'ラウンド {0}', '로비로': 'ロビーへ', '라운드 리플레이 {0}/{1}': 'ラウンドリプレイ {0}/{1}', '쓴 카드': '取ったカード', '점수': '点数', 'P1/나': 'P1/自分', 'P2/봇': 'P2/bot', '◀ 이전': '◀ 前へ', '다음 ▶': '次へ ▶', '닫기': '閉じる', '난이도 {0} 전적': '難易度 {0} 戦績', '카드 도감': 'カード図鑑', '전체 {0}/{1} ({2}%) · 획득 {3}장 · 최다: {4}': '全体 {0}/{1} ({2}%) · 獲得 {3}枚 · 最多: {4}', '전체': '全体', '보유': '所持', '미보유': '未所持', '카드 검색': 'カード検索', '카드 풀': 'カードプール', '카드': 'カード', '지급 아이템': '付与アイテム', '아이템(필요 점수 이상일 때 사용 가능)': 'アイテム(必要点数以上で使用可)', '아이템': 'アイテム', '필요 점수': '必要点数', '효과': '効果', '찢김': '引き裂き', '내 획득': '自分の獲得', '봇 획득': 'bot獲得', '폐기': '廃棄', '×{0}축복': '×{0}祝福', '변경됨': '変更済み', '확인됨': '確認済み', '클리어 배지 없음': 'クリアバッジなし', '보유 아이템 없음': '所持アイテムなし', '보유 아이템 없음 — 카드를 획득하면 연결된 아이템을 받습니다.': '所持アイテムなし — カードを取得すると連動アイテムを受け取ります。', '필요 점수: {0}점 (현재 내 점수 ≥ 필요 점수여야 사용 가능)': '必要点数: {0}点 (現在点数≥必要点数のとき使用可)', '필요 {0}점 {1}': '必要 {0}点 {1}', '상시 효과': '常時効果', '남은 턴: {0}': '残りターン: {0}', '게임을 재시작하고 메뉴로 돌아갈까요?': 'ゲームを再スタートしてメニューに戻りますか?', '모든 기록을 초기화할까요? (배지/전적/연승/미션/도감/랭킹)': 'すべての記録を初期化しますか? (バッジ/戦績/連勝/ミッション/図鑑/ランキング)', '전체 초기화 완료 ✓': 'すべて初期化完了 ✓', '다음 판은 내가 이길 건데?': '次の一局は私が勝つけど?', '상한? 내 약점은 안 보여.': '上限? 私の弱点は見えないね。', '카드 3장 중 2장은 내 거야.': 'カード3枚中2枚は私のもの。', '오늘 손이 좋다 — 네 쪽은 모르겠음.': '今日の手は良い — あなたにはわからない', '재대결 세 번째면 내 승리로 간주.': '再対決3回目したら私の勝ち扱い。', '아이템 12장 채워도 소용없어.': 'アイテム12枚満たしても役に立たないよ。', '로비에 앉아 이기는 게 실력이지.': 'ロビーに座って勝つのが実力さ。', '봇의 과묵함은 실력의 증거.': 'botの無言は実力の証。', '🂠 테이블이 톡, 톡...': '🂠 テーブルがトントントン...', '봇이 구경 중...': 'botが見物中...', '카드들이 속삭인다: 다음 라운드가 기대된다...': 'カードが囁く: 次ラウンドが楽しみだ...', '덱이 조용히 진동 중이다...': 'デッキが静かに震えている...', '음식 냄새가 난다...': '食べ物の匂いがする...', '체크': '裏面カード1枚の情報(名前·点数)を確認します。', '투 핸드': 'このラウンドでカードを2枚選択します。\n(botは残り1枚のみ取得)', '쿨다운': '自分の現在点数 -8、自分の点数上限 -3。', '악마의 축복': 'カード1枚の点数が2~3倍ランダムに上昇。\n1枚に複数回使用可(最大99点)\n(点数0以下/99点のカードは不可)', '착란의 종': '自分が先に1枚選択 → 50%成功: botが残り2枚をすべて取得\n50%失敗: botが1枚のみ取得(残り1枚廃棄)\n使用直ちにカード選択画面へ移動', '브레이크스루': '引き裂くカード1枚を選択して引き裂きます(選択スキップ)。\nbotが残り2枚中1枚を持ち、私が残り1枚を受け取ります。\n50%の確率でチェック1枚獲得。', '도핑': 'このターンに私が取ったカードの数だけ悪魔の干を獲得します。', '악마의 간': '所持中、毎ターン末に自分の点数 -1。\n獲得後2ターン経過で消滅。', '천국·지옥': 'コイントスでカード1枚を -3 または 9 に変更します。', '리셋 샷': '所持アイテム全体をランダムアイテムに交換します。\n25%の確率でチェック1枚追加獲得。', '오늘 라운드 {n}판 플레이': '今日 {n}ラウンドプレイ', '오늘 1판 승리': '今日1戦勝利', '아이템 교체 (보유 12/12)': 'アイテム交換 (所持 12/12)', '새 아이템 <b>[{0}]</b>을(를) 받기 위해 기존 아이템 중 <b>1장</b>을(를) 선택해 버리세요. (취소 불가)': '新しいアイテム <b>[{0}]</b> を受け取るため、既存アイテムから <b>1枚</b> を選んで廃棄してください。(取消不可)', 'Lv{0} · {1}점 · 아이템: {2}': 'Lv{0} · {1}点 · アイテム: {2}', '획득 {0}회 · 최초 {1} · 최근 {2}': '獲得 {0}回 · 最初 {1} · 最近 {2}', '{0} 아이템 지급': '{0} アイテム付与', '아이템 없음': 'アイテムなし', '고득점, 상한 주의': '高得点、上限に注意', '저득점, 폐기 후보': '低得点、廃棄候補', '중간 점수': '中点', '팁: {0} · 점수 {1}': 'ヒント: {0} · 点数 {1}', '도감으로': '図鑑へ', '카드 공개': 'カード公開', '확정·셔플': '確定・シャッフル', '카드 선택': 'カード選択', '봇 선택': 'bot選択', '결과 정산': '結果精算', '로비': 'ロビー', '라운드 준비': 'ラウンド準備', '되돌아보기': '見返し',
+  },
+};
+function T(s) { return LANG === 'ko' ? s : (I18N[LANG] || {})[s] || s; }
+function tf(s, ...a) { return T(s).replace(/\{(\d)\}/g, (m, i) => (a[+i] !== undefined ? a[+i] : m)); }
+function applyLangStatic() {
+  document.title = T('버스트 카드 게임 — 플레이어 vs 봇');
+  document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = T(el.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-html]').forEach(el => { el.innerHTML = T(el.dataset.i18nHtml); });
+  document.querySelectorAll('[data-i18n-ph]').forEach(el => { el.placeholder = T(el.dataset.i18nPh); });
+  document.querySelectorAll('[data-i18n-tip]').forEach(el => { el.dataset.tip = T(el.dataset.i18nTip); });
+}
+applyLangStatic();
 /* =========================================================
  *  데이터 정의
  * ========================================================= */
@@ -1244,7 +1272,7 @@ function newRound() {
   // 튜토리얼: 2라운드 진입 시 완료
   if (S.tutorial && S.tutStep === 4 && S.round >= 2) {
     S.tutStep = 5;
-    showToast('⑤ 점수가 상한을 넘지 않게 주의! 튜토리얼 완료, 행운을 빈다');
+    showToast(T('⑤ 점수가 상한을 넘지 않게 주의! 튜토리얼 완료, 행운을 빈다'));
     setTimeout(() => { if (S) S.tutorial = false; }, 4000);
   }
   if (!S.practice) { const dl = dailyLoad(); dl.rounds++; dailySave(dl); }
@@ -1413,7 +1441,7 @@ function onCardClick(uid) {
       consumeHand('악마의 축복');
       card.revealed = true; // 사용 즉시 공개 (증가된 점수 확인)
       fxSpike(0.8);
-      showToast(`😈 악마의 축복! [${card.def.name}] → ${card.score}점 (×${card.blessed})!`);
+      showToast(tf('😈 악마의 축복! [{0}] → {1}점 (×{2})!', card.def.name, card.score, card.blessed));
     } else if (t.item === '브레이크스루') {
       if (card.torn) return;
       consumeHand('브레이크스루');
@@ -1427,7 +1455,7 @@ function onCardClick(uid) {
       consumeHand('천국·지옥');
       card.revealed = true; // 사용 즉시 공개 (변경된 카드 확인)
       fxSpike(0.9);
-      showToast(heaven ? '🌈 천국! 카드가 변했습니다!' : '🔥 지옥! 카드가 변했습니다!');
+      showToast(heaven ? T('🌈 천국! 카드가 변했습니다!') : T('🔥 지옥! 카드가 변했습니다!'));
     }
     S.targeting = null;
     // 타게팅 적용 클릭이 곧바로 카드 선택되지 않게 가드 (체크와 동일 400ms)
@@ -1446,20 +1474,20 @@ function onHandChipClick(idx) {
   const it = S.hand[idx];
   if (!it) return;
   if (S.phase !== 'select' || S.targeting) return;
-  if (!itemUsable(it.name)) { showToast(`❌ [${it.name}] ${unusableReason(it.name)}`); return; }
+  if (!itemUsable(it.name)) { showToast(tf('❌ [{0}] {1}', it.name, T(unusableReason(it.name)))); return; }
   useItem(it.name);
 }
 
 // 아이템 사용 불가 사유(토스트용)
 function unusableReason(name) {
   const need = ITEM_DEFS[name].need;
-  if (need !== null && S.pScore < need) return `점수 ${need} 필요 (현재 ${S.pScore})`;
-  if (name === '투 핸드' && S.flags.bell) return '착란의 종과는 동시 사용 불가';
-  if (name === '착란의 종' && S.flags.twoHand) return '투 핸드와는 동시 사용 불가';
-  if (name === '브레이크스루' && (S.flags.twoHand || S.flags.bell)) return '투 핸드/착란의 종과는 동시 사용 불가';
-  if (['투 핸드', '착란의 종', '브레이크스루'].includes(name) && S.sel.length > 0) return '카드 선택 후에는 사용 불가';
-  if (name === '체크' && !S.cards.some(c => !c.revealed)) return '미확인 카드가 없음';
-  if (name === '리셋 샷' && !S.hand.some(h => h.name === '리셋 샷')) return '보유한 리셋 샷이 없음';
+  if (need !== null && S.pScore < need) return tf('점수 {0} 필요 (현재 {1})', need, S.pScore);
+  if (name === '투 핸드' && S.flags.bell) return T('착란의 종과는 동시 사용 불가');
+  if (name === '착란의 종' && S.flags.twoHand) return T('투 핸드와는 동시 사용 불가');
+  if (name === '브레이크스루' && (S.flags.twoHand || S.flags.bell)) return T('투 핸드/착란의 종과는 동시 사용 불가');
+  if (['투 핸드', '착란의 종', '브레이크스루'].includes(name) && S.sel.length > 0) return T('카드 선택 후에는 사용 불가');
+  if (name === '체크' && !S.cards.some(c => !c.revealed)) return T('미확인 카드가 없음');
+  if (name === '리셋 샷' && !S.hand.some(h => h.name === '리셋 샷')) return T('보유한 리셋 샷이 없음');
   return '조건 불충족';
 }
 
@@ -1477,7 +1505,7 @@ function doBreakthrough(torn) {
 
   S.flags.breakthrough = true;
   render();
-  showToast(`💥 찢김: [${torn.def.name}]` + (checkBonus ? ' · 체크 1장 획득 🎉' : ''));
+  showToast(tf('💥 찢김: [{0}]', torn.def.name) + (checkBonus ? T(' · 체크 1장 획득 🎉') : ''));
   // flip-in(0.45s) 종료 후 안정된 rect로 찢기 연출 -> 찢긴 카드는 제거 -> 배분(선택 단계 없음)
   setTimeout(() => tearFx(torn.uid), 500);
   setTimeout(() => { torn._tornGone = true; render(); }, 1200);
@@ -1529,7 +1557,7 @@ function selectQuota() {
 function toggleSelect(card) {
   if (S.busy || card.owner) return;
   const quota = selectQuota();
-  if (S.tutorial && S.tutStep === 2 && !S.sel.includes(card.uid)) { S.tutStep = 3; showToast('③ 선택 완료! 취소는 선택한 카드를 다시 클릭'); }
+  if (S.tutorial && S.tutStep === 2 && !S.sel.includes(card.uid)) { S.tutStep = 3;     showToast(T('③ 선택 완료! 취소는 선택한 카드를 다시 클릭')); }
   const idx = S.sel.indexOf(card.uid);
   if (idx >= 0) {
     S.sel.splice(idx, 1); // 선택 취소
@@ -1560,27 +1588,27 @@ function runDistribution() {
     const botCard = pick(rest);
     botList = [botCard];
     picked = rest.filter(c => c !== botCard);
-    note = '💥 브레이크스루 — 찢긴 카드는 폐기, 봇이 1장을 선택합니다…';
+    note = T('💥 브레이크스루 — 찢긴 카드는 폐기, 봇이 1장을 선택합니다…');
   } else if (S.flags.bell) {
     // 착란의 종: 50% 성공 → 봇이 남은 2장 모두 / 실패 → 1장만(1장 폐기)
     const success = Math.random() < 0.5;
     if (success) {
       botList = rest.slice();
-      note = '🔔 동전 던지기 — <b>성공!</b> 봇이 남은 2장을 모두 가져갑니다…';
+      note = T('🔔 동전 던지기 — <b>성공!</b> 봇이 남은 2장을 모두 가져갑니다…');
     } else {
       const botCard = pick(rest);
       botList = [botCard];
       discList = rest.filter(c => c !== botCard);
-      note = '🔔 동전 던지기 — <b>실패…</b> 봇이 1장만 가져가고 나머지는 폐기됩니다…';
+      note = T('🔔 동전 던지기 — <b>실패…</b> 봇이 1장만 가져가고 나머지는 폐기됩니다…');
     }
   } else if (S.flags.twoHand) {
     botList = rest.slice();
-    note = '🙌 투 핸드 — 봇이 남은 1장을 가져갑니다…';
+    note = T('🙌 투 핸드 — 봇이 남은 1장을 가져갑니다…');
   } else {
     const botCard = pick(rest);
     botList = [botCard];
     discList = rest.filter(c => c !== botCard);
-    note = '🤖 봇이 남은 2장 중 1장을 선택하는 중…';
+    note = T('🤖 봇이 남은 2장 중 1장을 선택하는 중…');
   }
   showBotPick({ player: picked, bot: botList, discarded: discList, note });
 }
@@ -1621,7 +1649,7 @@ function finishDistribution(dist) {
     items: S.roundItems.slice(),
   });
   // 튜토리얼: 아이템 지급 안내
-  if (S.tutorial && S.tutStep === 3) { S.tutStep = 4; showToast('④ 아이템 획득! 하단 손패에서 클릭해 사용하세요'); }
+  if (S.tutorial && S.tutStep === 3) { S.tutStep = 4; showToast(T('④ 아이템 획득! 하단 손패에서 클릭해 사용하세요')); }
   // 도감 달성 추적: 획득 카드 카운트 + 레벨별 타임라인
   const cc = loadLS('burst.cardcount', {});
   dist.player.forEach(c => { cc[c.def.name] = (cc[c.def.name] || 0) + 1; });
@@ -1751,13 +1779,13 @@ function gameOver(win) {
   render();
   // 관전 모드: 통계/배지 없이 결과 토스트 후 메뉴 복귀
   if (S.spec) {
-    showToast(S.bScore >= S.bCap ? '🏆 봇 B 승리!' : '🏆 봇 A 승리!');
+    showToast(S.bScore >= S.bCap ? T('🏆 봇 B 승리!') : T('🏆 봇 A 승리!'));
     setTimeout(() => { if (S) backToMenu(); }, 1500);
     return;
   }
   // 연습 모드: 기록 없이 결과 토스트 후 메뉴 복귀
   if (S.practice) {
-    showToast(win ? '🏆 연습 승리!' : '💀 연습 패배...');
+    showToast(win ? T('🏆 연습 승리!') : T('💀 연습 패배...'));
     setTimeout(() => { if (S) backToMenu(); }, 1500);
     return;
   }
@@ -1869,15 +1897,15 @@ function showReplay() {
   const curve = sums.length > 1 ? `<svg viewBox="0 0 300 60" style="width:100%;height:60px"><polyline points="${pts}" fill="none" stroke="var(--accent)" stroke-width="2"/></svg>` : '';
     box.innerHTML = `
       <div id="modal-result">
-        <h2>라운드 리플레이 ${log.length ? i + 1 : 0}/${log.length}</h2>
+        <h2>${tf('라운드 리플레이 {0}/{1}', log.length ? i + 1 : 0, log.length)}</h2>
         ${curve}
         ${r ? `<table class="rev-table">
-          <tr><th></th><th>쓴 카드</th><th>점수</th></tr>
-          <tr><td>P1/나</td><td>${r.cards.map(c => `${c.name}(${c.score})`).join(', ') || '-'}</td><td>${sum(r.cards)}</td></tr>
-          <tr><td>P2/봇</td><td>${(r.bcards || []).map(c => `${c.name}(${c.score})`).join(', ') || '-'}</td><td>${sum(r.bcards)}</td></tr>
-        </table>` : '<div class="detail">기록 없음</div>'}
-        <div class="gal-tabs"><button class="gear-btn" id="rp-prev">◀ 이전</button><button class="gear-btn" id="rp-next">다음 ▶</button></div>
-        <button class="primary" id="modal-close">닫기</button>
+          <tr><th></th><th>${T('쓴 카드')}</th><th>${T('점수')}</th></tr>
+          <tr><td>${T('P1/나')}</td><td>${r.cards.map(c => `${c.name}(${c.score})`).join(', ') || '-'}</td><td>${sum(r.cards)}</td></tr>
+          <tr><td>${T('P2/봇')}</td><td>${(r.bcards || []).map(c => `${c.name}(${c.score})`).join(', ') || '-'}</td><td>${sum(r.bcards)}</td></tr>
+        </table>` : `<div class="detail">${T('기록 없음')}</div>`}
+        <div class="gal-tabs"><button class="gear-btn" id="rp-prev">${T('◀ 이전')}</button><button class="gear-btn" id="rp-next">${T('다음 ▶')}</button></div>
+        <button class="primary" id="modal-close">${T('닫기')}</button>
       </div>`;
     $('#rp-prev').onclick = () => { if (i > 0) { i--; paint(); } };
     $('#rp-next').onclick = () => { if (i < log.length - 1) { i++; paint(); } };
@@ -1891,13 +1919,13 @@ function showReplay() {
 function showStatsDetail(d) {
   const st = loadLS('burst.diffstats', {});
   const hist = (st[d] && st[d].hist) || [];
-  const rows = hist.map((h, i) => `<tr><td>${hist.length - i}</td><td>${h.w ? '승' : '패'}</td><td>${h.rounds}턴</td><td>${h.pScore}</td><td>${h.bScore}</td></tr>`).join('') || '<tr><td colspan="5">기록 없음</td></tr>';
+  const rows = hist.map((h, i) => `<tr><td>${hist.length - i}</td><td>${h.w ? T('승') : T('패')}</td><td>${tf('{0}턴', h.rounds)}</td><td>${h.pScore}</td><td>${h.bScore}</td></tr>`).join('') || `<tr><td colspan="5">${T('기록 없음')}</td></tr>`;
   const box = $('#modal-box');
   box.innerHTML = `
     <div id="modal-result">
-      <h2>난이도 ${d} 전적</h2>
-      <table class="rev-table"><tr><th>#</th><th>결과</th><th>라운드</th><th>내 점수</th><th>봇 점수</th></tr>${rows}</table>
-      <button class="primary" id="modal-close">닫기</button>
+      <h2>${tf('난이도 {0} 전적', d)}</h2>
+      <table class="rev-table"><tr><th>#</th><th>${T('결과')}</th><th>${T('라운드')}</th><th>${T('내 점수')}</th><th>${T('봇 점수')}</th></tr>${rows}</table>
+      <button class="primary" id="modal-close">${T('닫기')}</button>
     </div>`;
   $('#modal-overlay').classList.remove('hidden');
   $('#modal-close').onclick = closeModal;
@@ -1932,16 +1960,16 @@ function showGallery(L = galLevel) {
     `<div class="stat-row">Lv${l} ${ownedN(l)}/${total}${medal(l) ? ` 🥇 ${mdAll[l] ? fdate(mdAll[l]) : ''}` : ''}</div>${bar(ownedN(l))}`).join('');
   box.innerHTML = `
     <div id="modal-result">
-      <h2>카드 도감</h2>
-      <div class="detail">전체 ${allOwned}/${total * 6} (${Math.round(allOwned / (total * 6) * 100)}%) · 획득 ${Object.values(cc).reduce((s, n) => s + n, 0)}장 · 최다: ${top ? `${top[0]} ×${top[1]}` : '-'}</div>
+      <h2>${T('카드 도감')}</h2>
+      <div class="detail">${tf('전체 {0}/{1} ({2}%) · 획득 {3}장 · 최다: {4}', allOwned, total * 6, Math.round(allOwned / (total * 6) * 100), Object.values(cc).reduce((s, n) => s + n, 0), top ? `${top[0]} ×${top[1]}` : '-')}</div>
       <div class="gal-tabs">${[1, 2, 3, 4, 5, 6].map(l => `<button class="gear-btn gal-tab${l === L ? ' on' : ''}" data-l="${l}">${l}${medal(l) ? '🥇' : ''}</button>`).join('')}</div>
       <div class="gal-tabs" id="gal-filter">
-        ${[['all', '전체'], ['own', '보유'], ['miss', '미보유']].map(([k, t]) => `<button class="gear-btn gal-f${galFilter === k ? ' on' : ''}" data-f="${k}">${t}</button>`).join('')}
-        <input id="gal-search" placeholder="카드 검색" value="${galSearch}" style="width:90px;background:none;border:1px solid var(--border);color:var(--fg);border-radius:6px;padding:3px 6px">
+        ${[['all', '전체'], ['own', '보유'], ['miss', '미보유']].map(([k, t]) => `<button class="gear-btn gal-f${galFilter === k ? ' on' : ''}" data-f="${k}">${T(t)}</button>`).join('')}
+        <input id="gal-search" placeholder="${T('카드 검색')}" value="${galSearch}" style="width:90px;background:none;border:1px solid var(--border);color:var(--fg);border-radius:6px;padding:3px 6px">
       </div>
       ${prog}
       <div class="gal-grid" id="gal-grid">${grid(L)}</div>
-      <button class="primary" id="modal-close">닫기</button>
+      <button class="primary" id="modal-close">${T('닫기')}</button>
     </div>`;
   $('#modal-overlay').classList.remove('hidden');
   box.querySelectorAll('.gal-tab').forEach(b => b.onclick = () => showGallery(+b.dataset.l));
@@ -1961,10 +1989,10 @@ function showCardDetail(L, name) {
     <div id="modal-result">
       <h2>${name}</h2>
       <img src="카드/LEVEL${L}/앞면/${name}.png" alt="${name}" style="width:40%;border-radius:10px;border:1px solid var(--border)">
-      <div class="detail">Lv${L} · ${c.score}점 · 아이템: ${c.item || '-'}</div>
-      <div class="detail">획득 ${g ? g.n : 0}회 · 최초 ${g ? f(g.first) : '-'} · 최근 ${g ? f(g.last) : '-'}</div>
-      <div class="detail">팁: ${c.item ? `${c.item} 아이템 지급` : '아이템 없음'} · 점수 ${c.score >= 5 ? '고득점, 상한 주의' : c.score <= 0 ? '저득점, 폐기 후보' : '중간 점수'}</div>
-      <button class="primary" id="gal-back">도감으로</button>
+      <div class="detail">${tf('Lv{0} · {1}점 · 아이템: {2}', L, c.score, c.item || '-')}</div>
+      <div class="detail">${tf('획득 {0}회 · 최초 {1} · 최근 {2}', g ? g.n : 0, g ? f(g.first) : '-', g ? f(g.last) : '-')}</div>
+      <div class="detail">${tf('팁: {0} · 점수 {1}', c.item ? tf('{0} 아이템 지급', c.item) : T('아이템 없음'), c.score >= 5 ? T('고득점, 상한 주의') : c.score <= 0 ? T('저득점, 폐기 후보') : T('중간 점수'))}</div>
+      <button class="primary" id="gal-back">${T('도감으로')}</button>
     </div>`;
   $('#modal-overlay').classList.remove('hidden');
   $('#gal-back').onclick = () => showGallery(L);
@@ -1973,16 +2001,16 @@ function showCardDetail(L, name) {
 /* 룰북 모달: 카드 풀/아이템 표(데이터에서 생성) */
 function showRulebook() {
   const cards = CARD_POOL.map(c => `<tr><td>${c.name}</td><td>${c.score}</td><td>${c.item || '-'}</td></tr>`).join('');
-  const items = Object.entries(ITEM_DEFS).map(([n, d]) => `<tr><td>${n}</td><td>${d.need}</td><td>${d.desc.replace(/\n/g, '<br>')}</td></tr>`).join('');
+  const items = Object.entries(ITEM_DEFS).map(([n, d]) => `<tr><td>${n}</td><td>${d.need}</td><td>${T(d.desc).replace(/\n/g, '<br>')}</td></tr>`).join('');
   const box = $('#modal-box');
   box.innerHTML = `
     <div id="modal-result">
-      <h2>룰북</h2>
-      <h4>카드 풀</h4>
-      <table class="rev-table"><tr><th>카드</th><th>점수</th><th>지급 아이템</th></tr>${cards}</table>
-      <h4>아이템(필요 점수 이상일 때 사용 가능)</h4>
-      <table class="rev-table"><tr><th>아이템</th><th>필요 점수</th><th>효과</th></tr>${items}</table>
-      <button class="primary" id="modal-close">닫기</button>
+      <h2>${T('룰북')}</h2>
+      <h4>${T('카드 풀')}</h4>
+      <table class="rev-table"><tr><th>${T('카드')}</th><th>${T('점수')}</th><th>${T('지급 아이템')}</th></tr>${cards}</table>
+      <h4>${T('아이템(필요 점수 이상일 때 사용 가능)')}</h4>
+      <table class="rev-table"><tr><th>${T('아이템')}</th><th>${T('필요 점수')}</th><th>${T('효과')}</th></tr>${items}</table>
+      <button class="primary" id="modal-close">${T('닫기')}</button>
     </div>`;
   $('#modal-overlay').classList.remove('hidden');
   $('#modal-close').onclick = closeModal;
@@ -2062,9 +2090,9 @@ async function renderRank() {
   }
   rankCache = { endless, solo };
   el.innerHTML =
-    `<div class="stat-row">∞ 엔들리스 랭킹</div>` + (endless.length ? rows(endless, e => e.rounds + '턴') : '<div class="stat-row">기록 없음</div>') +
-    `<div class="stat-row">솔로 랭킹 (승×10 + 연승×5)</div>` + (solo.length ? rows(solo, e => e.points + 'P') : '<div class="stat-row">기록 없음</div>') +
-    `<div class="stat-row">내 솔로 포인트: ${mySoloPoints()}P</div>`;
+    `<div class="stat-row">${T('∞ 엔들리스 랭킹')}</div>` + (endless.length ? rows(endless, e => tf('{0}턴', e.rounds)) : `<div class="stat-row">${T('기록 없음')}</div>`) +
+    `<div class="stat-row">${T('솔로 랭킹 (승×10 + 연승×5)')}</div>` + (solo.length ? rows(solo, e => e.points + 'P') : `<div class="stat-row">${T('기록 없음')}</div>`) +
+    `<div class="stat-row">${tf('내 솔로 포인트: {0}P', mySoloPoints())}</div>`;
 }
 $('#rank-refresh').onclick = renderRank;
 $('#rank-search').oninput = () => {
@@ -2073,7 +2101,7 @@ $('#rank-search').oninput = () => {
   if (!q) { outEl.textContent = ''; return; }
   const fe = rankCache.endless.findIndex(e => e.nick === q);
   const fs = rankCache.solo.findIndex(e => e.nick === q);
-  outEl.textContent = `∞ 엔들리스: ${fe >= 0 ? fe + 1 + '위' : '기록 없음'} · 솔로: ${fs >= 0 ? fs + 1 + '위' : '기록 없음'}`;
+  outEl.textContent = tf('∞ 엔들리스: {0} · 솔로: {1}', fe >= 0 ? tf('{0}위', fe + 1) : T('기록 없음'), fs >= 0 ? tf('{0}위', fs + 1) : T('기록 없음'));
 };
 try { const nk = loadLS('burst.nick', ''); if (nk) $('#rank-nick').value = nk; } catch {}
 renderRank();
@@ -2112,11 +2140,11 @@ function showReviewFinal(win) {
   box.innerHTML = `
     <div id="modal-result">
       <h2>최종 라운드 되돌아보기</h2>
-      <div class="big ${win ? 'win' : 'lose'}">${win ? `${S.diff}난이도 클리어!` : '💀 패배...'}</div>
+      <div class="big ${win ? 'win' : 'lose'}">${win ? tf('{0}난이도 클리어!', S.diff) : T('💀 패배...')}</div>
       <div class="detail">
         ${win
-          ? `봇이 상한(${S.bCap}점)을 초과했습니다!<br>생존 라운드: <b>${S.round}</b>턴 / 내 최종 점수: <b>${S.pScore}점</b> / 봇: ${S.bScore}점`
-          : `내 점수(${S.pScore}점)가 상한(${S.pCap}점)에 도달했습니다.<br>생존 라운드: <b>${S.round}</b>턴 / 봇 점수: ${S.bScore}점 (상한 ${S.bCap}점)`}
+          ? tf('봇이 상한({0}점)을 초과했습니다!<br>생존 라운드: <b>{1}</b>턴 / 내 최종 점수: <b>{2}점</b> / 봇: {3}점', S.bCap, S.round, S.pScore, S.bScore)
+          : tf('내 점수({0}점)가 상한({1}점)에 도달했습니다.<br>생존 라운드: <b>{2}</b>턴 / 봇 점수: {3}점 (상한 {4}점)', S.pScore, S.pCap, S.round, S.bScore, S.bCap)}
       </div>
       <table class="rev-table">
         <tr><th>라운드</th><th>쓴 카드</th><th>카드 수</th><th>쓴 아이템</th><th>아이템 수</th><th>카드 점수</th></tr>
@@ -2146,12 +2174,12 @@ function showFinalSummary() {
   box.innerHTML = `
     <div id="modal-result">
       <h2>최종 되돌아보기 — 난이도 1~12</h2>
-      <div class="detail">올 난이도 클리어! 🏆</div>
+      <div class="detail">${T('올 난이도 클리어! 🏆')}</div>
       <table class="rev-table">
-        <tr><th>난이도</th><th>생존 라운드</th><th>내 점수</th><th>봇 점수</th><th>클리어</th></tr>
+        <tr><th>${T('난이도')}</th><th>${T('생존 라운드')}</th><th>${T('내 점수')}</th><th>${T('봇 점수')}</th><th>${T('클리어')}</th></tr>
         ${rows.join('')}
       </table>
-      <button class="primary" id="modal-next">로비로</button>
+      <button class="primary" id="modal-next">${T('로비로')}</button>
     </div>`;
   $('#modal-overlay').classList.remove('hidden');
   $('#modal-next').onclick = () => { closeModal(); if (S) { S = newState(1); scoreSnap(); enterLobby(0); } };
@@ -2187,10 +2215,9 @@ function showToast(msg) {
 function openReplaceModal(newName) {
   const box = $('#modal-box');
   box.innerHTML = `
-    <h2>아이템 교체 (보유 12/12)</h2>
+    <h2>${T('아이템 교체 (보유 12/12)')}</h2>
     <div class="modal-desc">
-      새 아이템 <b>[${newName}]</b>을(를) 받기 위해 기존 아이템 중 <b>1장</b>을(를) 선택해 버리세요.
-      (취소 불가)
+      ${tf('새 아이템 <b>[{0}]</b>을(를) 받기 위해 기존 아이템 중 <b>1장</b>을(를) 선택해 버리세요. (취소 불가)', newName)}
     </div>
     <div id="modal-items"></div>`;
   const wrap = $('#modal-items');
@@ -2233,28 +2260,28 @@ function render() {
   renderStatus();
   renderTable();
   renderHand();
-  $('#round-label').textContent = S.phase === 'lobby' ? `로비 ${S.lobbyIdx}`
-    : S.phase === 'prep' ? '라운드 준비'
-    : S.phase === 'review' ? '되돌아보기'
-    : `라운드 ${S.round}`;
+  $('#round-label').textContent = S.phase === 'lobby' ? tf('로비 {0}', S.lobbyIdx)
+    : S.phase === 'prep' ? T('라운드 준비')
+    : S.phase === 'review' ? T('되돌아보기')
+    : tf('라운드 {0}', S.round);
   // 로비/라운드 준비 오버레이: 로비=배지+버튼+도감+설정, 준비=버튼만
   const ov = $('#stage-overlay');
   const stage = S.phase === 'lobby' || S.phase === 'prep';
   ov.classList.toggle('hidden', !stage);
   if (S.phase === 'lobby') {
-    const badges = getBadges().map(d => `<span class="badge-chip">🏆 ${d}</span>`).join('') || '<span class="badge-empty">클리어 배지 없음</span>';
+    const badges = getBadges().map(d => `<span class="badge-chip">🏆 ${d}</span>`    ).join('') || `<span class="badge-empty">${T('클리어 배지 없음')}</span>`;
     const counts = {};
     S.hand.forEach(it => { counts[it.name] = (counts[it.name] || 0) + 1; });
     const codex = Object.entries(counts).map(([name, n]) =>
-      `<div class="codex-chip tip" data-tip="${ITEM_DEFS[name].desc}"><img src="아이템/${name.replace(/[ ·]/g, '_')}.png" alt="${name}" onerror="this.remove()"><span>${name} ×${n}</span></div>`
-    ).join('') || '<span class="badge-empty">보유 아이템 없음</span>';
+      `<div class="codex-chip tip" data-tip="${T(ITEM_DEFS[name].desc)}"><img src="아이템/${name.replace(/[ ·]/g, '_')}.png" alt="${name}" onerror="this.remove()"><span>${name} ×${n}</span></div>`
+    ).join('') || `<span class="badge-empty">${T('보유 아이템 없음')}</span>`;
     const st = getSettings();
     ov.innerHTML = `<div class="lobby-col">
       <div class="lobby-badges">${badges}${(() => {
       const n = + (loadLS('burst.streak', 0) || 0);
       const m = dailyMission();
       const eb = +loadLS('burst.endlessBest', 0) || 0;
-      return (n >= 1 ? `<span class="stat-row" style="display:inline-block">🔥 연승 ${n}</span> ` : '') + (eb ? `<span class="stat-row" style="display:inline-block">∞ 최고 ${eb}턴</span> ` : '') + (m ? `<span class="stat-row" style="display:inline-block">📋 ${m.t.replace('{n}', m.n)} (${m.prog}/${m.n})${m.prog >= m.n ? ' ✓' : ''}</span>` : '');
+      return (n >= 1 ? `<span class="stat-row" style="display:inline-block">${tf('🔥 연승 {0}', n)}</span> ` : '') + (eb ? `<span class="stat-row" style="display:inline-block">${tf('∞ 최고 {0}턴', eb)}</span> ` : '') + (m ? `<span class="stat-row" style="display:inline-block">📋 ${T(m.t).replace('{n}', m.n)} (${m.prog}/${m.n})${m.prog >= m.n ? ' ✓' : ''}</span>` : '');
     })()}</div>
     ${(() => {
       const dst = loadLS('burst.diffstats', {});
@@ -2262,28 +2289,29 @@ function render() {
         .map(d => {
           const w = dst[d].w || 0, l = dst[d].l || 0;
           const pct = w + l ? Math.round(w / (w + l) * 100) : 0;
-          return `<div class="stat-row" data-d="${d}">난이도 ${d} · ${w}승 ${l}패${dst[d].rounds ? ` · 최근 ${dst[d].rounds}턴` : ''} <span class="stat-bar"><i style="width:${pct}%"></i></span> ${pct}%</div>`;
+          return `<div class="stat-row" data-d="${d}">${tf('난이도 {0} · {1}승 {2}패', d, w, l)}${dst[d].rounds ? tf(' · 최근 {0}턴', dst[d].rounds) : ''} <span class="stat-bar"><i style="width:${pct}%"></i></span> ${pct}%</div>`;
         }).join('');
       return rows ? `<div class="lobby-stats">${rows}</div>` : '';
     })()}
-      <button class="primary" id="stage-btn">다음 라운드 준비</button>
-      <div class="lobby-codex"><h4>보유 아이템 도감 (${S.hand.length})</h4><div class="codex-row">${codex}</div></div>
-      <div class="bot-line">${S.lobbyLine || ''}</div>
-      <div class="lobby-set"><button class="gear-btn" id="rule-btn">📖 룰북</button> <button class="gear-btn" id="gallery-btn">🎴 도감</button> <button class="gear-btn" id="replay-btn">⏪ 리플레이</button> <button class="gear-btn" id="radio-btn">📻 라디오</button> <select id="radio-pick" style="background:none;border:1px solid var(--border);color:var(--fg);border-radius:6px;padding:2px 4px;font-size:12px"><option value="">자동</option><option>로비0~3</option><option>로비4~6</option><option>로비7~9</option><option>로비10~12</option><option>라운드 준비1</option><option>라운드 준비2</option><option>라운드 되돌아보기</option><option>난이도 선택</option><option value="1">난이도 1</option><option value="2">난이도 2</option><option value="3">난이도 3</option><option value="4">난이도 4</option><option value="5">난이도 5</option><option value="6">난이도 6</option><option value="7">난이도 7</option><option value="8">난이도 8</option><option value="9">난이도 9</option><option value="10">난이도 10</option><option value="11">난이도 11</option><option value="12">난이도 12</option></select> <button class="gear-btn" id="gear-btn">⚙ 설정</button>
+      <button class="primary" id="stage-btn">${T('다음 라운드 준비')}</button>
+      <div class="lobby-codex"><h4>${tf('보유 아이템 도감 ({0})', S.hand.length)}</h4><div class="codex-row">${codex}</div></div>
+      <div class="bot-line">${T(S.lobbyLine || '')}</div>
+      <div class="lobby-set"><button class="gear-btn" id="rule-btn">📖 ${T('룰북')}</button> <button class="gear-btn" id="gallery-btn">🎴 ${T('도감')}</button> <button class="gear-btn" id="replay-btn">⏪ ${T('리플레이')}</button> <button class="gear-btn" id="radio-btn">📻 ${T('라디오')}</button> <select id="radio-pick" style="background:none;border:1px solid var(--border);color:var(--fg);border-radius:6px;padding:2px 4px;font-size:12px"><option value="">${T('자동')}</option><option>로비0~3</option><option>로비4~6</option><option>로비7~9</option><option>로비10~12</option><option>라운드 준비1</option><option>라운드 준비2</option><option>라운드 되돌아보기</option><option>난이도 선택</option>${[1,2,3,4,5,6,7,8,9,10,11,12].map(d => `<option value="${d}">${tf('난이도 {0}', d)}</option>`).join('')}</select> <button class="gear-btn" id="gear-btn">⚙ ${T('설정')}</button>
         <div id="set-panel" class="hidden">
-          <label><input type="checkbox" id="set-tapsfx" ${st.tapSfx ? 'checked' : ''}> 테이블 인터랙션 소리</label>
-          <label>효과 강도 <input type="range" id="set-fxgain" min="0" max="150" step="5" value="${st.fxGain ?? 100}" style="width:90px;accent-color:var(--accent)"> <span id="fxgain-val">${st.fxGain ?? 100}%</span></label>
-          <label>BGM 볼륨 <input type="range" id="set-bgmpct" min="0" max="100" value="${st.bgmPct ?? 100}" style="width:90px;accent-color:var(--accent)"> <span id="bgmpct-val">${st.bgmPct ?? 100}%</span></label>
-          <label>효과음 볼륨 <input type="range" id="set-sfxpct" min="0" max="100" value="${st.sfxPct ?? 100}" style="width:90px;accent-color:var(--accent)"> <span id="sfxpct-val">${st.sfxPct ?? 100}%</span></label>
-          <label>카메라 각도 <select id="set-cam" style="background:none;border:1px solid var(--border);color:var(--fg);border-radius:6px;padding:2px 4px"><option value="auto">자동</option><option value="top">상향</option><option value="close">근접</option></select></label>
-          <label>테이블 테마 <select id="set-tt" style="background:none;border:1px solid var(--border);color:var(--fg);border-radius:6px;padding:2px 4px"><option value="">기본</option><option value="ocean">오션</option><option value="ember">엠버</option><option value="violet">바이올렛</option><option value="slate">슬레이트</option><option value="forest">포레스트</option><option value="gold">골드</option><option value="crimson">크림슨</option><option value="ice">아이스</option><option value="noir">누아르</option></select></label>
-          <label>UI 테마 <select id="set-ut" style="background:none;border:1px solid var(--border);color:var(--fg);border-radius:6px;padding:2px 4px"><option value="">기본</option><option value="rose">로즈</option><option value="jade">제이드</option><option value="amber">앰버</option><option value="cyan">시안</option><option value="orange">오렌지</option><option value="lime">라임</option><option value="magenta">마젠타</option><option value="sky">스카이</option><option value="gold">골드</option></select></label>
+          <label><input type="checkbox" id="set-tapsfx" ${st.tapSfx ? 'checked' : ''}> ${T('테이블 인터랙션 소리')}</label>
+          <label>${T('효과 강도')} <input type="range" id="set-fxgain" min="0" max="150" step="5" value="${st.fxGain ?? 100}" style="width:90px;accent-color:var(--accent)"> <span id="fxgain-val">${st.fxGain ?? 100}%</span></label>
+          <label>BGM ${T('볼륨')} <input type="range" id="set-bgmpct" min="0" max="100" value="${st.bgmPct ?? 100}" style="width:90px;accent-color:var(--accent)"> <span id="bgmpct-val">${st.bgmPct ?? 100}%</span></label>
+          <label>${T('효과음 볼륨')} <input type="range" id="set-sfxpct" min="0" max="100" value="${st.sfxPct ?? 100}" style="width:90px;accent-color:var(--accent)"> <span id="sfxpct-val">${st.sfxPct ?? 100}%</span></label>
+          <label>${T('언어')} <select id="set-lang" style="background:none;border:1px solid var(--border);color:var(--fg);border-radius:6px;padding:2px 4px"><option value="ko">한국어</option><option value="en">English</option><option value="ja">日本語</option></select></label>
+          <label>${T('카메라 각도')} <select id="set-cam" style="background:none;border:1px solid var(--border);color:var(--fg);border-radius:6px;padding:2px 4px"><option value="auto">${T('자동')}</option><option value="top">${T('상향')}</option><option value="close">${T('근접')}</option></select></label>
+          <label>${T('테이블 테마')} <select id="set-tt" style="background:none;border:1px solid var(--border);color:var(--fg);border-radius:6px;padding:2px 4px"><option value="">${T('기본')}</option><option value="ocean">${T('오션')}</option><option value="ember">${T('엠버')}</option><option value="violet">${T('바이올렛')}</option><option value="slate">${T('슬레이트')}</option><option value="forest">${T('포레스트')}</option><option value="gold">${T('골드')}</option><option value="crimson">${T('크림슨')}</option><option value="ice">${T('아이스')}</option><option value="noir">${T('누아르')}</option></select></label>
+          <label>${T('UI 테마')} <select id="set-ut" style="background:none;border:1px solid var(--border);color:var(--fg);border-radius:6px;padding:2px 4px"><option value="">${T('기본')}</option><option value="rose">${T('로즈')}</option><option value="jade">${T('제이드')}</option><option value="amber">${T('앰버')}</option><option value="cyan">${T('시안')}</option><option value="orange">${T('오렌지')}</option><option value="lime">${T('라임')}</option><option value="magenta">${T('마젠타')}</option><option value="sky">${T('스카이')}</option><option value="gold">${T('골드')}</option></select></label>
           <div style="display:flex;flex-wrap:wrap;gap:4px 8px">
             ${[['vp', '소멸 파티클', ['기본', '골드', '아이스', '엠버', '바이올렛', '제이드', '로즈', '레인보우', '모노', '누아르']], ['gl', '점수 글로우', ['기본', '로즈', '제이드', '앰버', '시안', '오렌지', '라임', '마젠타', '스카이', '레인보우']], ['du', '먼지', ['기본', '골드', '아이스', '엠버', '바이올렛', '제이드', '로즈', '레인보우', '밀집', '연함']], ['cf', '컨페티', ['기본', '골드', '원형', '리본', '밀집', '소수', '레인보우', '모노', '대형', '미세']], ['sh', '쉐이크', ['미세', '중', '기본', '대형', '헤비', '느림', '빠름', '회전', '수직', '대각']], ['hv', '호버', ['기본', '강광', '대조', '포화', '세피아', '색조', '액센트', '백광', '반전', '더블']], ['fl', '도감 넘김', ['기본', '반전', '세로', '가로', '하단', '확대', '축소', '페이드', '블러', '회전']]].map(([k, lab, names]) =>
-              `<label style="gap:3px">${lab} <select data-fxs="${k}" style="background:none;border:1px solid var(--border);color:var(--fg);border-radius:6px;padding:2px 4px">${names.map((n, i) => `<option value="${i}">${i + 1}.${n}</option>`).join('')}</select></label>`).join('')}
+              `<label style="gap:3px">${T(lab)} <select data-fxs="${k}" style="background:none;border:1px solid var(--border);color:var(--fg);border-radius:6px;padding:2px 4px">${names.map((n, i) => `<option value="${i}">${i + 1}.${T(n)}</option>`).join('')}</select></label>`).join('')}
           </div>
           <div style="display:flex;flex-wrap:wrap;gap:2px 10px">
-            ${[['vpart', '소멸 파티클'], ['glow', '점수 글로우'], ['dust', '먼지 입자'], ['confetti', '컨페티'], ['shake', '쉐이크'], ['hover', '카드 호버'], ['flip', '도감 넘김']].map(([k, t]) => `<label><input type="checkbox" data-fx="${k}" ${loadLS('burst.fxt', {})[k] !== false ? 'checked' : ''}> ${t}</label>`).join('')}
+            ${[['vpart', '소멸 파티클'], ['glow', '점수 글로우'], ['dust', '먼지 입자'], ['confetti', '컨페티'], ['shake', '쉐이크'], ['hover', '카드 호버'], ['flip', '도감 넘김']].map(([k, t]) => `<label><input type="checkbox" data-fx="${k}" ${loadLS('burst.fxt', {})[k] !== false ? 'checked' : ''}> ${T(t)}</label>`).join('')}
           </div>
         </div>
       </div>
@@ -2312,6 +2340,17 @@ function render() {
     const ttSel = $('#set-tt'), utSel = $('#set-ut');
     if (ttSel) { ttSel.value = loadLS('burst.themeTT', ''); ttSel.onchange = () => { saveLS('burst.themeTT', ttSel.value); applyTheme(); }; }
     if (utSel) { utSel.value = loadLS('burst.themeUT', ''); utSel.onchange = () => { saveLS('burst.themeUT', utSel.value); applyTheme(); }; }
+    const langSel = $('#set-lang');
+    if (langSel) {
+      langSel.value = LANG;
+      langSel.onchange = () => {
+    LANG = langSel.value;
+    try { localStorage.setItem('burst.lang', LANG); } catch {}
+    applyLangStatic();
+    buildMenu();
+    render();
+  };
+    }
     const camSel = $('#set-cam');
     if (camSel) {
       camSel.value = loadLS('burst.camOpt', 'auto');
@@ -2328,19 +2367,19 @@ function render() {
     }
     $('#replay-btn').onclick = showReplay;
   } else if (S.phase === 'prep') {
-    ov.innerHTML = `<button class="primary" id="stage-btn">게임 시작</button>`;
+    ov.innerHTML = `<button class="primary" id="stage-btn">${T('게임 시작')}</button>`;
     $('#stage-btn').onclick = startRound;
   }
-  $('#diff-label').textContent = `난이도 ${S.diff} · 봇 상한 ${S.bCap}`;
-  $('#phase-label').textContent = PHASE_LABEL[S.phase] ? `— ${PHASE_LABEL[S.phase]} 단계` : '';
+  $('#diff-label').textContent = tf('난이도 {0} · 봇 상한 {1}', S.diff, S.bCap);
+  $('#phase-label').textContent = PHASE_LABEL[S.phase] ? tf('— {0} 단계', T(PHASE_LABEL[S.phase])) : '';
 }
 
 function renderStatus() {
   if (S.scoreGate && Date.now() < S.scoreGate) return; // 연출 후 지연 반영 구간
   // 관전 모드 시트 라벨
   const wb = document.querySelector('#stat-bot .sb-who'), wp = document.querySelector('#stat-player .sb-who');
-  if (wb) wb.textContent = S.spec ? '봇 B' : '봇';
-  if (wp) wp.textContent = S.spec ? '봇 A' : '나';
+  if (wb) wb.textContent = S.spec ? T('봇 B') : T('봇');
+  if (wp) wp.textContent = S.spec ? T('봇 A') : T('나');
   // 봇 점수 롤 먼저, 완료 후 내 점수 롤 (순차 반영)
   if (!scoreAnim['#b-score']) animDigits('#b-score', S.bScore); // 엔트리 초기화(첫 렌더 즉시 맞춤)
   if (!scoreAnim['#p-score']) animDigits('#p-score', S.pScore);
@@ -2358,13 +2397,13 @@ function renderStatus() {
   digits('#p-cap', S.pCap);
   digits('#b-cap', S.bCap);
   const capMod = S.pCap - 60;
-  $('#p-cap-mod').innerHTML = capMod < 0 ? `<span class="cap-mod">(쿨다운 ${capMod})</span>` : '';
+  $('#p-cap-mod').innerHTML = capMod < 0 ? `<span class="cap-mod">${tf('(쿨다운 {0})', capMod)}</span>` : '';
 
   gauge('#p-gauge', S.pScore, S.pCap);
   gauge('#b-gauge', S.bScore, S.bCap);
 
-  $('#p-hint').textContent = S.pScore >= S.pCap ? '⚠ 상한 도달 — 패배!' : (S.pCap - S.pScore <= 9 ? `상한까지 ${S.pCap - S.pScore}점 남음` : '');
-  $('#b-hint').textContent = S.bScore >= S.bCap ? '⚠ 상한 도달!' : (S.bCap - S.bScore <= 5 ? `봇 상한까지 ${S.bCap - S.bScore}점 남음` : '');
+  $('#p-hint').textContent = S.pScore >= S.pCap ? T('⚠ 상한 도달 — 패배!') : (S.pCap - S.pScore <= 9 ? tf('상한까지 {0}점 남음', S.pCap - S.pScore) : '');
+  $('#b-hint').textContent = S.bScore >= S.bCap ? T('⚠ 상한 도달!') : (S.bCap - S.bScore <= 5 ? tf('봇 상한까지 {0}점 남음', S.bCap - S.bScore) : '');
   $('#stat-player').classList.toggle('bust', S.pScore >= S.pCap);
   $('#stat-bot').classList.toggle('bust', S.bScore >= S.bCap);
 }
@@ -2436,25 +2475,25 @@ function renderTable() {
   if (S.phase === 'reveal') {
     const btn = document.createElement('button');
     btn.className = 'primary';
-    btn.textContent = '확정';
+    btn.textContent = T('확정');
     btn.onclick = onConfirm;
     controls.appendChild(btn);
     const re = document.createElement('button');
-    re.textContent = '카드 재설정';
+    re.textContent = T('카드 재설정');
     re.onclick = redealCards;
     controls.appendChild(re);
     } else if (S.phase === 'select') {
       const quota = selectQuota();
       if (S.targeting) {
         const btn = document.createElement('button');
-        btn.textContent = '대상 선택 취소';
+        btn.textContent = T('대상 선택 취소');
         btn.onclick = cancelTargeting;
         controls.appendChild(btn);
       }
       if (S.sel.length > 0 && !S.autoResolveTimer) {
         const note = document.createElement('span');
         note.className = 'note';
-        note.textContent = `선택 ${S.sel.length}/${quota} — ${quota - S.sel.length}장 남음 (취소: 선택한 카드 재클릭)`;
+        note.textContent = tf('선택 {0}/{1} — {2}장 남음 (취소: 선택한 카드 재클릭)', S.sel.length, quota, quota - S.sel.length);
         controls.appendChild(note);
       }
     }
@@ -2476,8 +2515,8 @@ function renderTable() {
   // 뷰 전환: 매달림(확정 전)=상향 근접, 안착(확정 후)=정면
   const sceneEl = $('#scene');
   // 튜토리얼 단계 안내: 공개/선택 페이즈 진입 시
-  if (S.tutorial && S.phase === 'reveal' && S.tutStep === 0) { S.tutStep = 1; showToast('① [확정] 버튼을 눌러 카드를 공개하세요'); }
-  if (S.tutorial && S.phase === 'select' && S.tutStep === 1) { S.tutStep = 2; showToast('② 카드를 클릭해 선택하세요 (재클릭 시 취소)'); }
+  if (S.tutorial && S.phase === 'reveal' && S.tutStep === 0) { S.tutStep = 1; showToast(T('① [확정] 버튼을 눌러 카드를 공개하세요')); }
+  if (S.tutorial && S.phase === 'select' && S.tutStep === 1) { S.tutStep = 2; showToast(T('② 카드를 클릭해 선택하세요 (재클릭 시 취소)')); }
   // 카메라 각도 옵션: 자동=연출 따라감 / 상향=항상 view-top / 근접=항상 view-hang
   const camOpt = loadLS('burst.camOpt', 'auto');
   const topView = camOpt === 'top' ? true : camOpt === 'close' ? false : (S.phase === 'reveal' || S.phase === 'confirm');
@@ -2580,13 +2619,13 @@ function renderCard(c) {
   }
 
   // 소유자/상태 배지
-  if (c.torn) div.insertAdjacentHTML('beforeend', `<span class="badge torn">찢김</span>`);
-  else if (c.owner === 'me') div.insertAdjacentHTML('beforeend', `<span class="badge owner-me">내 획득</span>`);
-  else if (c.owner === 'bot') div.insertAdjacentHTML('beforeend', `<span class="badge owner-bot">봇 획득</span>`);
-  else if (c.owner === 'discard') div.insertAdjacentHTML('beforeend', `<span class="badge discarded">폐기</span>`);
-  if (c.blessed) div.insertAdjacentHTML('beforeend', `<span class="badge blessed">×${c.blessed}축복</span>`);
-  else if (c.changed) div.insertAdjacentHTML('beforeend', `<span class="badge changed">변경됨</span>`);
-  if (c.revealed && !c.owner) div.insertAdjacentHTML('beforeend', `<span class="badge revealed">확인됨</span>`);
+  if (c.torn) div.insertAdjacentHTML('beforeend', `<span class="badge torn">${T('찢김')}</span>`);
+  else if (c.owner === 'me') div.insertAdjacentHTML('beforeend', `<span class="badge owner-me">${T('내 획득')}</span>`);
+  else if (c.owner === 'bot') div.insertAdjacentHTML('beforeend', `<span class="badge owner-bot">${T('봇 획득')}</span>`);
+  else if (c.owner === 'discard') div.insertAdjacentHTML('beforeend', `<span class="badge discarded">${T('폐기')}</span>`);
+  if (c.blessed) div.insertAdjacentHTML('beforeend', `<span class="badge blessed">${tf('×{0}축복', c.blessed)}</span>`);
+  else if (c.changed) div.insertAdjacentHTML('beforeend', `<span class="badge changed">${T('변경됨')}</span>`);
+  if (c.revealed && !c.owner) div.insertAdjacentHTML('beforeend', `<span class="badge revealed">${T('확인됨')}</span>`);
 
   const scoreCls = c.score < 0 ? 'neg' : 'pos';
   const art = document.createElement('img');
@@ -2619,18 +2658,18 @@ function elChip(it, interactive) {
   const chip = document.createElement('div');
   chip.className = 'item-chip tip';
   const def = ITEM_DEFS[it.name];
-  const tipLines = [def.desc];
-  if (def.need !== null) tipLines.push(`필요 점수: ${def.need}점 (현재 내 점수 ≥ 필요 점수여야 사용 가능)`);
+  const tipLines = [T(def.desc)];
+  if (def.need !== null) tipLines.push(tf('필요 점수: {0}점 (현재 내 점수 ≥ 필요 점수여야 사용 가능)', def.need));
   chip.setAttribute('data-tip', tipLines.join('\n'));
 
   let sub = '';
   if (def.need !== null) {
     const ok = S.pScore >= def.need;
-    sub = `<span class="chip-sub ${ok ? 'need-ok' : 'need-no'}">필요 ${def.need}점 ${ok ? '✓' : '✗'}</span>`;
+    sub = `<span class="chip-sub ${ok ? 'need-ok' : 'need-no'}">${tf('필요 {0}점 {1}', def.need, ok ? '✓' : '✗')}</span>`;
   } else {
-    sub = `<span class="chip-sub">상시 효과</span>`;
+    sub = `<span class="chip-sub">${T('상시 효과')}</span>`;
   }
-  const turns = it.name === '악마의 간' ? `<span class="chip-turns">남은 턴: ${it.turns}</span>` : '';
+  const turns = it.name === '악마의 간' ? `<span class="chip-turns">${tf('남은 턴: {0}', it.turns)}</span>` : '';
   const iconFile = it.name.replace(/[ ·]/g, '_');
   chip.innerHTML = `<img class="chip-icon" src="아이템/${iconFile}.png" alt="${it.name}" onerror="this.remove()">` +
     `<span class="chip-meta">${sub}${turns}</span>`;
@@ -2654,7 +2693,7 @@ function renderHand() {
     wrap.appendChild(chip);
   });
   if (S.hand.length === 0) {
-    wrap.innerHTML = `<span style="color:var(--muted);font-size:13px">보유 아이템 없음 — 카드를 획득하면 연결된 아이템을 받습니다.</span>`;
+    wrap.innerHTML = `<span style="color:var(--muted);font-size:13px">${T('보유 아이템 없음 — 카드를 획득하면 연결된 아이템을 받습니다.')}</span>`;
   }
 }
 
@@ -2663,28 +2702,29 @@ function renderHand() {
  * ========================================================= */
 function buildMenu() {
   const grid = $('#diff-grid');
+  grid.innerHTML = '';
   for (let d = 1; d <= 12; d++) {
     const btn = document.createElement('button');
     btn.className = 'diff-btn';
-    btn.innerHTML = `<b>난이도 ${d}</b><span>봇 상한 ${BOT_CAPS[d - 1]}점</span>`;
+    btn.innerHTML = `<b>${tf('난이도 {0}', d)}</b><span>${tf('봇 상한 {0}점', BOT_CAPS[d - 1])}</span>`;
     btn.onclick = () => enterDifficulty(d);
     grid.appendChild(btn);
   }
 }
 $('#btn-restart').addEventListener('click', () => {
-  if (confirm('게임을 재시작하고 메뉴로 돌아갈까요?')) backToMenu();
+  if (confirm(T('게임을 재시작하고 메뉴로 돌아갈까요?'))) backToMenu();
 });
 buildMenu();
 playMenuMusic();
 /* 메뉴: 배지 초기화 버튼 */
 $('#btn-reset-badges').onclick = () => {
-  if (!confirm('모든 기록을 초기화할까요? (배지/전적/연승/미션/도감/랭킹)')) return;
+  if (!confirm(T('모든 기록을 초기화할까요? (배지/전적/연승/미션/도감/랭킹)'))) return;
   resetBadges();
   ['burst.diffstats', 'burst.streak', 'burst.daily', 'burst.cardcount', 'burst.endlessBest', 'burst.rankLocal', 'burst.rankSolo', 'burst.lastlog', 'burst.gal'].forEach(k => { try { localStorage.removeItem(k); } catch {} });
   renderRank();
   const b = $('#btn-reset-badges');
   const old = b.textContent;
-  b.textContent = '전체 초기화 완료 ✓';
+  b.textContent = T('전체 초기화 완료 ✓');
   setTimeout(() => { b.textContent = old; }, 1200);
 };
 /* 로비 테이블 인터랙션: 클릭 시 플러버 대사 + 효과음 + 펄스 */
@@ -2698,7 +2738,7 @@ const LOBBY_LINES = [
 $('#table').addEventListener('click', () => {
   if (!S || (S.phase !== 'lobby' && S.phase !== 'prep')) return;
   if (getSettings().tapSfx) playSfx('버튼_클릭');
-  showToast(LOBBY_LINES[randInt(LOBBY_LINES.length)]);
+  showToast(T(LOBBY_LINES[randInt(LOBBY_LINES.length)]));
   const t = $('#table');
   t.classList.remove('tap-bounce'); void t.offsetWidth; t.classList.add('tap-bounce');
 });
