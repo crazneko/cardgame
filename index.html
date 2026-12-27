@@ -868,8 +868,8 @@ function fxCapNear() {
 function fxTick(t) {
   requestAnimationFrame(fxTick);
   const breathe = 0.7 + 0.3 * Math.sin(t / 1100);
-  // 로비0=효과 없음, 로비1부터 점증, 번호↑ 강도↑; 이벤트 가산은 로비1부터
-  const lobby = S ? S.lobbyIdx * 0.15 : 0;
+  // 강도: 로비0도 하한 0.3(일렁임 기본 on), 번호↑ 점증; 이벤트 가산은 로비1부터
+  const lobby = S ? Math.max(0.3, S.lobbyIdx * 0.15) : 0;
   const evt = (S && S.lobbyIdx > 0) ? (FX.spike + fxCapNear() * 0.9) : 0;
   const target = lobby * (0.45 + 0.55 * breathe) + evt;
   FX.cur += (target - FX.cur) * 0.06;
