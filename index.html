@@ -896,19 +896,19 @@ function fxTick(t) {
   // 안개 강도
   $('#fx-fog').style.opacity = on ? (0.45 + iw * 0.25).toFixed(2) : '0';
   $('#fx-smoke').style.opacity = on ? (0.7 + iw * 0.3).toFixed(2) : '0';
-  // 아지랑이 리플(렌즈 굴절): Chromium 전체화면 필터. FF는 최종 결정: 필터 불가(머신 proof 다수)
-  // -> FF는 컴포짓 모션(펠트 wobble/행마 스웨이/ 연기)만으로 일렁임 표현
+  // 아지랑이 리플(렌즈 굴절): 전 브라우저 전체화면 필터(사용자 결정: 스크린샷 비교로 FF도 워프 룩 요청)
+  // FF 렉 리스크 감수; 끊김 재보고 시 설정 토글로 폴백 가능
   FX.iw = iw;
-  const region = IS_FF ? $('#screen-game') : (FXQ.mode ? $('#scene') : $('#screen-game'));
+  const region = FXQ.mode ? $('#scene') : $('#screen-game');
   if (FXRegion !== region) { if (FXRegion) FXRegion.style.filter = 'none'; FXRegion = region; }
-  const f = (on && !IS_FF) ? 'url(#ripple)' : 'none';
+  const f = on ? 'url(#ripple)' : 'none';
   if (region.style.filter !== f) region.style.filter = f;
   if (on) {
-    // 펠트 wobble(컴포짓, FF 중심): 화면 레벨 일렁감
+    // 펠트 wobble(컴포짓 보조): 화면 레벨 일렁감
     $('#table').style.transform =
       `skewX(${(3.5 * iw * Math.sin(t / 700)).toFixed(3)}deg) translateY(${(14 * iw * Math.sin(t / 950)).toFixed(2)}px)`;
   }
-  if (on && !IS_FF) {
+  if (on) {
     // 반복잡 주파수 합(서로소 주기, ~1.25x 빠르게) -> 흐름 속도가 계속 바뀌어 반복감 제거
     const f1 = Math.sin(t / 1380), f2 = Math.sin(t / 2170 + 1.7), f3 = Math.sin(t / 3340 + 4.2);
     // 유한 범위만(t 드리프트 제거: 필터 영역 밖 노이즈 유출 = 네모 아티팩트 원인), 서로소 주기 합으로 비반복 유지
