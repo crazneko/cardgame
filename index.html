@@ -341,21 +341,7 @@
   .rev-table th { color: var(--muted); font-weight: 600; }
   .rev-table .rev-total td { font-weight: 800; color: var(--accent); }
 
-  /* ===== 비트 동조 (BGM에 맞춘 흔들림/움찔) ===== */
-  body.beat #screen-game { animation: beat-shake .16s ease-out; }
-  @keyframes beat-shake {
-    0% { transform: translate(0, 0); }
-    30% { transform: translate(-3px, 2px) rotate(-0.2deg); }
-    60% { transform: translate(3px, -2px) rotate(0.2deg); }
-    100% { transform: translate(0, 0); }
-  }
-  .card.jolt { animation: card-jolt .16s ease-out; }
-  @keyframes card-jolt {
-    0% { transform: translateY(0); }
-    35% { transform: translateY(-7px); }
-    100% { transform: translateY(0); }
-  }
-  /* 매달린 카드: 비트마다 사슬 꼭대기 기준 톡톡침 스웨이 */
+  /* 매달린 카드: 사슬 꼭대기 기준 진자 스웨이 */
   #cards .slot .hangwrap {
     position: relative;
     display: flex; flex-direction: column; align-items: center;
@@ -751,33 +737,8 @@ function applyVol() {
   BGM.volume = MUTED ? 0 : VOL;
   $('#btn-mute').textContent = MUTED ? '🔇' : '🔊';
 }
-// BGM 구간별 시각 비트 동조 BPM (1~3:125, 4~6:96, 7~9:150, 10~12:128)
-function bpmFor(diff) { return diff <= 3 ? 125 : diff <= 6 ? 96 : diff <= 9 ? 150 : 128; }
-let beatTimer = null;
-function stopBeatSync() {
-  if (beatTimer) { clearInterval(beatTimer); beatTimer = null; }
-  document.body.classList.remove('beat');
-}
-function startBeatSync(bpm) {
-  stopBeatSync();
-  const interval = 60000 / bpm;
-  beatTimer = setInterval(() => {
-    // 화면 흔들림 + 카드 움찔 (애니메이션 재시작을 위해 클래스 토글)
-    document.body.classList.remove('beat');
-    void document.body.offsetWidth;
-    document.body.classList.add('beat');
-    pendImpulse(); // 매달린 카드는 중력 진자에 임펄스(톡톡침)
-    document.querySelectorAll('#cards .slot').forEach(sl => {
-      if (sl.classList.contains('hanging')) return; // 매달림=진자 물리가 담당
-      const el = sl.querySelector('.card');
-      el.classList.remove('jolt');
-      void el.offsetWidth;
-      el.classList.add('jolt');
-    });
-  }, interval);
-}
 /* ===== 중력 진자: 매달린 카드(사슬 꼭대기 기준) =====
- * 복원 토큥 -(g/L)sinθ + 감쇠 -cω; 비트 임펄스로 ω 가감 */
+ * 복원 토큥 -(g/L)sinθ + 감쇠 -cω */
 const PEND = { g: 61, damp: 9 };
 let pendRAF = null, pendPrev = 0;
 function pendTick(now) {
@@ -842,22 +803,6 @@ function pendStart() {
 function pendStop() {
   if (pendRAF) { cancelAnimationFrame(pendRAF); pendRAF = null; }
 }
-function pendImpulse() {
-  document.querySelectorAll('#cards .slot.hanging .hangwrap').forEach(el => {
-    const imp = () => (Math.random() < 0.5 ? -1 : 1) * (0.7 + Math.random() * 0.5);
-    el._om = (el._om || 0) + imp();
-    el._om2 = (el._om2 || 0) + imp() * 4; // 앞뒤(X) 가시성
-    el._omy = (el._omy || 0) + (Math.random() < 0.5 ? -1 : 1) * (0.5 + Math.random() * 0.4); // 살짝 비틀림
-  });
-  // 더블 탭(톡-톡): 2차 임펄스 지연
-  setTimeout(() => {
-    document.querySelectorAll('#cards .slot.hanging .hangwrap').forEach(el => {
-      el._om = (el._om || 0) + imp0();
-      el._om2 = (el._om2 || 0) + imp0() * 3;
-    });
-  }, 90);
-}
-function imp0() { return (Math.random() < 0.5 ? -1 : 1) * (0.4 + Math.random() * 0.3); }
 
 /* 로컬 저장: 클리어 배지 + 설정(재방문 유지) */
 function loadLS(key, fb) { try { return JSON.parse(localStorage.getItem(key)) ?? fb; } catch (e) { return fb; } }
@@ -868,16 +813,15 @@ function markBadge(d) {
   if (!b.includes(d)) { b.push(d); b.sort((x, y) => x - y); saveLS('burst.badges', b); }
 }
 function resetBadges() { saveLS('burst.badges', []); }
-function getSettings() { return loadLS('burst.settings', { shake: true, tapSfx: true }); }
+function getSettings() { return loadLS('burst.settings', { tapSfx: true }); }
 function setSettings(p) { saveLS('burst.settings', { ...getSettings(), ...p }); }
 
-/* 트랙 재생(루프): bpm 주면 비트 동조(설정 켜짐일 때만), 없으면 정지 */
-function playTrack(file, bpm) {
+/* 트랙 재생(루프) */
+function playTrack(file) {
   BGM.src = `음악/${file}.mp3`;
   BGM.play().catch(() => {});
-  bpm && getSettings().shake ? startBeatSync(bpm) : stopBeatSync();
 }
-function playBgm(diff) { playTrack(diff, bpmFor(diff)); }
+function playBgm(diff) { playTrack(diff); }
 function playMenuMusic() { playTrack('난이도 선택'); }
 function playLobbyMusic(L) {
   playTrack(L <= 3 ? '로비0~3' : L <= 6 ? '로비4~6' : L <= 9 ? '로비7~9' : '로비10~12');
@@ -1598,14 +1542,12 @@ function render() {
       <div class="lobby-codex"><h4>보유 아이템 도감 (${S.hand.length})</h4><div class="codex-row">${codex}</div></div>
       <div class="lobby-set"><button class="gear-btn" id="gear-btn">⚙ 설정</button>
         <div id="set-panel" class="hidden">
-          <label><input type="checkbox" id="set-shake" ${st.shake ? 'checked' : ''}> 화면 흔들림/비트 동조</label>
           <label><input type="checkbox" id="set-tapsfx" ${st.tapSfx ? 'checked' : ''}> 테이블 인터랙션 소리</label>
         </div>
       </div>
     </div>`;
     $('#stage-btn').onclick = enterPrep;
     $('#gear-btn').onclick = () => $('#set-panel').classList.toggle('hidden');
-    $('#set-shake').onchange = e => setSettings({ shake: e.target.checked });
     $('#set-tapsfx').onchange = e => setSettings({ tapSfx: e.target.checked });
   } else if (S.phase === 'prep') {
     ov.innerHTML = `<button class="primary" id="stage-btn">게임 시작</button>`;
