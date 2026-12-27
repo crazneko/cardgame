@@ -475,6 +475,11 @@
   }
   #side.nameflip #status-in { transform: rotateY(180deg); }
   #status, #status-back { backface-visibility: hidden; }
+  /* 플립 중면(0.25s)에 면 전환: 앞면(점수)과 뒷면(이름) 동시 노출 방지 */
+  #status { transition: visibility 0s 0s; }
+  #side.nameflip #status { visibility: hidden; transition: visibility 0s .25s; }
+  #status-back { visibility: hidden; transition: visibility 0s 0s; }
+  #side.nameflip #status-back { visibility: visible; transition: visibility 0s .25s; }
   #status-back {
     position: absolute; inset: 0; transform: rotateY(180deg);
     display: flex; align-items: center; justify-content: center;
