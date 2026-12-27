@@ -2841,6 +2841,7 @@ $('#cards').addEventListener('pointerdown', e => {
   const r = slot.getBoundingClientRect();
   const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
   let pt = performance.now();
+  const sx = e.clientX, sy = e.clientY;
   const mv = ev => {
     const now = performance.now();
     const dt = Math.max(8, now - pt) / 1000; pt = now;
@@ -2850,7 +2851,15 @@ $('#cards').addEventListener('pointerdown', e => {
     el._om2 = (nph - (el._ph || 0)) / dt;
     el._th = nth; el._ph = nph;
   };
-  const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); };
+  const up = ev => {
+    removeEventListener('pointermove', mv); removeEventListener('pointerup', up);
+    // 드래그 없이 톡 치면: 손가락 친 방향 반대로 관성 킥(앞뒤 흔들거림)
+    if (Math.hypot(ev.clientX - sx, ev.clientY - sy) < 6) {
+      const kick = 5 + Math.random() * 2;
+      el._om2 = (el._om2 || 0) + (ev.clientY < cy ? kick : -kick);
+      el._om = (el._om || 0) + (ev.clientX < cx ? -1.5 : 1.5);
+    }
+  };
   addEventListener('pointermove', mv); addEventListener('pointerup', up);
 });
 
