@@ -297,24 +297,6 @@
       radial-gradient(38% 34% at 55% 15%, rgba(0,0,0,.4), transparent 70%);
     animation: fx-fog-drift 26s ease-in-out infinite alternate;
   }
-  /* 아지랑이: 부드러운 열기 plume이 위로 일렁임(라인 없음, 컴포짓 전용) */
-  @keyframes fx-shimmer-drift {
-    0% { transform: translateY(0) scaleY(1) skewX(0deg); }
-    25% { transform: translateY(-8px) scaleY(1.05) skewX(1.4deg); }
-    50% { transform: translateY(-16px) scaleY(1.1) skewX(0deg); }
-    75% { transform: translateY(-24px) scaleY(1.12) skewX(-1.4deg); }
-    100% { transform: translateY(-26px) scaleY(1.12) skewX(0deg); }
-  }
-  #fx-shimmer {
-    position: absolute; inset: 0; pointer-events: none; z-index: 5;
-    opacity: 0; mix-blend-mode: screen;
-    background:
-      radial-gradient(34% 48% at 25% 60%, rgba(190,210,255,.22), transparent 72%),
-      radial-gradient(30% 44% at 60% 45%, rgba(190,210,255,.18), transparent 72%),
-      radial-gradient(36% 52% at 80% 65%, rgba(190,210,255,.2), transparent 72%);
-    animation: fx-shimmer-drift 7s ease-in-out infinite alternate;
-  }
-
   #fx-vignette {
     position: fixed; inset: 0; pointer-events: none; z-index: 40;
     /* 주변부 비네트: 그라데이션만(블러 컴포짓 제거) */
@@ -550,6 +532,14 @@
 </head>
 <body>
 
+<!-- 아지랑이 리플: 물결치듯 왜곡(최소 체인: turbulence+displacement) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="ripple" x="-2%" y="-2%" width="104%" height="104%">
+    <feTurbulence id="fx-turb" type="fractalNoise" baseFrequency="0.008 0.013" numOctaves="1" seed="3" result="n"/>
+    <feDisplacementMap id="fx-disp" in="SourceGraphic" in2="n" scale="0" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+</svg>
+
 <!-- ================= 메뉴 ================= -->
 <section id="screen-menu">
   <h1>🎴 버스트 카드 게임</h1>
@@ -595,7 +585,6 @@
           <div id="controls"></div>
         </div>
       </div>
-      <div id="fx-shimmer"></div>
     </div>
 
     <div id="side">
@@ -894,7 +883,7 @@ function playLobbyMusic(L) {
 /* 효과음: 단발 재생(실패 무시) */
 function playSfx(name) { const a = new Audio(`효과음/${name}.mp3`); a.play().catch(() => {}); }
 /* ===== 화면 효과: 아지랑이/크로마 잔상/고스트 (로비 번호↑ = 강도↑) ===== */
-const FX = { cur: 0, spike: 0, gx: -1 };
+const FX = { cur: 0, spike: 0, gx: -1, sc: -1, bf: -1 };
 function fxSpike(v) { FX.spike = Math.min(2.5, FX.spike + v); }
 function fxCapNear() {
   if (!S) return 0;
@@ -917,9 +906,17 @@ function fxTick(t) {
   const w = $('#world');
   w.style.setProperty('--fxw', `${(0.32 * iw * Math.sin(t / 650)).toFixed(3)}deg`);
   w.style.setProperty('--fyw', `${(2 * iw * Math.sin(t / 900)).toFixed(2)}px`);
-  // shimmer/안개 강도 (테이블 skew는 다리 슬리버 유발로 제거, 왜곡은 #world 흔들림이 담당)
-  $('#fx-shimmer').style.opacity = on ? (0.5 + iw * 0.35).toFixed(2) : '0';
+  // 안개 강도
   $('#fx-fog').style.opacity = on ? (0.45 + iw * 0.25).toFixed(2) : '0';
+  // 아지랑이 리플: 무대 전체 물결 왜곡(필터 체인 최소, attribute는 임계치 기록만)
+  const f = on ? 'url(#ripple)' : 'none';
+  if ($('#scene').style.filter !== f) $('#scene').style.filter = f;
+  if (on) {
+    const sc = iw * 6;
+    if (Math.abs(sc - FX.sc) > 0.5) { FX.sc = sc; $('#fx-disp').setAttribute('scale', sc.toFixed(1)); }
+    const bf = 0.006 + 0.004 * breathe;
+    if (Math.abs(bf - FX.bf) > 0.001) { FX.bf = bf; $('#fx-turb').setAttribute('baseFrequency', `${bf.toFixed(4)} ${(bf * 1.6).toFixed(4)}`); }
+  }
   // 이중상 offset: 임계치 넘을 때만 기록
   const gx = iw * 4;
   if (Math.abs(gx - FX.gx) > 0.4) { FX.gx = gx; document.body.style.setProperty('--gx', `${gx.toFixed(1)}px`); }
