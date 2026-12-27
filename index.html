@@ -871,9 +871,9 @@ function fxTick(t) {
   if (region.style.filter !== f) region.style.filter = f;
   if (on) {
     if (IS_FF) {
-      // 패턴 정적 유지: scale만 임계치 기록(스파이크 최소화), 스크롤 쓰기 없음
+      // 패턴 정적 유지: scale는 거친 임계치(4.0)로만 기록 -> 주기적 래스터 스파이크(뚝뚝) 최소화
       const sc = iw * 14;
-      if (Math.abs(sc - FXQ.scQ) > 0.5) { FXQ.scQ = sc; $('#fx-disp').setAttribute('scale', sc.toFixed(1)); }
+      if (Math.abs(sc - FXQ.scQ) > 4) { FXQ.scQ = sc; $('#fx-disp').setAttribute('scale', sc.toFixed(1)); }
     } else {
       // 반복잡 주파수 합(1730/2710/4170ms, 서로소) -> 흐름 속도가 계속 바뀌어 반복감 제거
       const f1 = Math.sin(t / 1730), f2 = Math.sin(t / 2710 + 1.7), f3 = Math.sin(t / 4170 + 4.2);
