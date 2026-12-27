@@ -1169,9 +1169,9 @@ function fxProbeReset() { FXQ.acc = 0; FXQ.n = 0; FXQ.done = false; }
 function fxTick(t) {
   requestAnimationFrame(fxTick);
   const breathe = 0.85 + 0.15 * Math.sin(t / 1100);
-  // 강도: 항상 켜짐(베이스) + 난이도(로비Idx) 이차 램프: 1=베이스, 12=최강; 점수/이벤트 가산도 없음
+  // 강도: 난이도 전용 이차 램프: 1=0(없음) ~ 12=최강(2.2); 점수/이벤트 가산도 없음
   const diff = S ? S.lobbyIdx / 11 : 0;
-  const lobby = 0.5 + diff * diff * 1.9;
+  const lobby = diff * diff * 2.2;
   const target = lobby * breathe * FXG;
   FX.cur += (target - FX.cur) * 0.06;
   const on = FX.cur > 0.03;
