@@ -283,8 +283,8 @@
   /* 주변부 시야 흐림: 가장자리 블러+비네트(중앙 가독성 유지) */
   #fx-vignette {
     position: fixed; inset: 0; pointer-events: none; z-index: 40;
-    backdrop-filter: blur(3px);
-    -webkit-backdrop-filter: blur(3px);
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
     -webkit-mask-image: radial-gradient(ellipse at center, transparent 42%, black 78%);
     mask-image: radial-gradient(ellipse at center, transparent 42%, black 78%);
     background: radial-gradient(ellipse at center, transparent 55%, rgba(5,6,10,.55) 100%);
@@ -515,8 +515,8 @@
 
 <!-- 화면 효과 필터: 열파 왜곡 + 크로마 잔상 + 고스트 -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <filter id="fx" x="-5%" y="-5%" width="110%" height="110%">
-    <feTurbulence id="fx-turb" type="fractalNoise" baseFrequency="0.006 0.009" numOctaves="2" seed="7" result="noise"/>
+  <filter id="fx" x="-2%" y="-2%" width="104%" height="104%">
+    <feTurbulence id="fx-turb" type="fractalNoise" baseFrequency="0.006 0.009" numOctaves="1" seed="7" result="noise"/>
     <feDisplacementMap id="fx-disp" in="SourceGraphic" in2="noise" scale="0" xChannelSelector="R" yChannelSelector="G" result="disp"/>
     <feColorMatrix in="disp" type="matrix" values="1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0" result="cr"/>
     <feOffset id="fx-ro" in="cr" dx="0" dy="0" result="cro"/>
@@ -881,7 +881,7 @@ function fxCapNear() {
 }
 function fxTick(t) {
   requestAnimationFrame(fxTick);
-  if (++FX.frame % 3) return; // 필터attribute 갱신 스로틀(~20fps)
+  if (++FX.frame % 6) return; // 필터attribute 갱신 스로틀(~10fps): 래스터 비용 절감
   const breathe = 0.7 + 0.3 * Math.sin(t / 1100);
   // 로비0=효과 없음, 로비1부터 점증, 번호↑ 강도↑; 이벤트 가산은 로비1부터
   const lobby = S ? S.lobbyIdx * 0.15 : 0;
@@ -891,10 +891,7 @@ function fxTick(t) {
   FX.spike *= 0.95;
   const on = FX.cur > 0.03 || (S && S.lobbyIdx > 0 && FX.spike > 0.03);
   const f = on ? 'url(#fx)' : 'none';
-  if ($('#screen-menu').style.filter !== f) {
-    $('#screen-menu').style.filter = f;
-    $('#screen-game').style.filter = f;
-  }
+  if ($('#scene').style.filter !== f) $('#scene').style.filter = f; // 3D 무대 영역만: 래스터 지역 축소
   $('#fx-vignette').style.opacity = on ? '1' : '0';
   if (!on) return;
   const i = Math.min(FX.cur, 1.8);
