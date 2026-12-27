@@ -299,6 +299,31 @@
       radial-gradient(38% 34% at 55% 15%, rgba(0,0,0,.4), transparent 70%);
     animation: fx-fog-drift 26s ease-in-out infinite alternate;
   }
+  /* 2D 화면 리플: 화면 전체를 지나는 물결 광대(컴포짓 transform만, FF 저비용) */
+  @keyframes fx-rip-a {
+    0% { transform: translate3d(-4%, -2%, 0) rotate(-1.2deg); }
+    50% { transform: translate3d(3%, 2%, 0) rotate(1deg); }
+    100% { transform: translate3d(-4%, -2%, 0) rotate(-1.2deg); }
+  }
+  @keyframes fx-rip-b {
+    0% { transform: translate3d(3%, 1%, 0) rotate(0.8deg); }
+    50% { transform: translate3d(-3%, -2%, 0) rotate(-1deg); }
+    100% { transform: translate3d(3%, 1%, 0) rotate(0.8deg); }
+  }
+  #fx-ripple { position: fixed; inset: 0; pointer-events: none; z-index: 39; overflow: hidden; mix-blend-mode: overlay; opacity: 0; }
+  #fx-ripple::before, #fx-ripple::after {
+    content: ''; position: absolute; inset: -35%;
+    background:
+      repeating-linear-gradient(104deg, rgba(190,210,255,.12) 0 46px, transparent 46px 128px),
+      repeating-linear-gradient(68deg, rgba(140,170,255,.09) 0 74px, transparent 74px 190px);
+    animation: fx-rip-a 11s ease-in-out infinite;
+  }
+  #fx-ripple::after {
+    background:
+      repeating-linear-gradient(86deg, rgba(160,190,255,.10) 0 34px, transparent 34px 96px),
+      repeating-linear-gradient(122deg, rgba(190,210,255,.07) 0 88px, transparent 88px 210px);
+    animation: fx-rip-b 17s ease-in-out infinite;
+  }
   #fx-vignette {
     position: fixed; inset: 0; pointer-events: none; z-index: 40;
     /* 주변부 비네트: 그라데이션만(블러 컴포짓 제거) */
@@ -622,6 +647,7 @@
 
 <!-- ================= 모달 ================= -->
 <div id="fx-fog"></div>
+<div id="fx-ripple"></div>
 <div id="fx-vignette"></div>
 <div id="modal-overlay" class="hidden">
   <div id="modal-box"></div>
@@ -771,15 +797,6 @@ function pendTick(now) {
     const sk = Math.sin(now / 650 + i * 1.3 + 0.7) * 0.22 * FX.iw; // 카드 기하 왜곡(물결)
     const bob = Math.sin(now / 650 + i * 1.3 + 0.4) * 5 * FX.iw; // 위상차 상하 일렁임
     el.style.transform = `rotate(${th.toFixed(4)}rad) rotateX(${ph.toFixed(4)}rad) rotateY(${yaw.toFixed(4)}rad) skewX(${sk.toFixed(4)}rad) translateY(${bob.toFixed(2)}px)`;
-    // 물결 일렁임: 카드 시트를 형태 변형(skew/scale 위상차) -> 내용물이 틀 밖으로 새지 않고 카드 자체로 일렁임
-    const cardEl = el.querySelector('.card');
-    if (cardEl) {
-      const w1 = Math.sin(now / 600 + i * 1.3) * 0.1 * FX.iw;
-      const w2 = Math.sin(now / 750 + i * 1.3 + 0.9) * 0.05 * FX.iw;
-      const w3 = Math.sin(now / 900 + i * 0.7) * 0.03 * FX.iw;
-      cardEl.style.transform =
-        `skewX(${w1.toFixed(4)}rad) scaleX(${(1 - w2).toFixed(4)}) scaleY(${(1 + w2).toFixed(4)}) rotate(${w3.toFixed(4)}rad)`;
-    }
     // 사슬 링크: 위(고정)~아래(θ) 사이 보간 목표각으로 래그 스프링 -> 구부러짐
     const chain = slot.querySelector('.chain');
     if (!chain) return;
@@ -872,6 +889,7 @@ function fxTick(t) {
   const iw = on ? Math.min(Math.max(FX.cur, 0.45), 1.8) : 0;
   // 안개 강도
   $('#fx-fog').style.opacity = on ? (0.45 + iw * 0.25).toFixed(2) : '0';
+  $('#fx-ripple').style.opacity = on ? (0.35 + iw * 0.5).toFixed(2) : '0';
   // 아지랑이 리플: 전체화면 기본, 프레임 중과(>22ms) 시 플레이 영역(카드 포함)으로 강등
   FX.iw = iw;
   // FF: 정적 페이즈(로비/준비/리뷰)만 #scene 필터(래스터 1회); 라운드/confirm은 필터 off+카드 젤리 모션
