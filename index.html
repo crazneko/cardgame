@@ -1156,7 +1156,7 @@ function playLobbyMusic(L) {
 const sfxVol = () => (MUTED ? 0 : VOL * SFXP);
 function playSfx(name) { const a = new Audio(`효과음/${name}.mp3`); a.volume = sfxVol(); a.play().catch(() => {}); }
 /* ===== 화면 효과: 아지랑이/크로마 잔상/고스트 (로비 번호↑ = 강도↑) ===== */
-const FX = { cur: 0, spike: 0, gx: -1, iw: 0 };
+const FX = { cur: 0, gx: -1, iw: 0 };
 let FXG = 1; // 효과 강도 마스터(설정 슬라이더 0~150%)
 /* Firefox UA 감지: calm-warp 모드(문서 애니메이션 동결 + 필터 쓰기 스로틀)on/off 용 */
 const IS_FF = /firefox/i.test(navigator.userAgent);
@@ -1166,21 +1166,15 @@ if (IS_FF) document.body.classList.add('ff-calm');
 const FXQ = { acc: 0, n: 0, done: false, mode: 0, scQ: -1, lastW: 0 };
 let FXLastT = 0, FXRegion = null;
 function fxProbeReset() { FXQ.acc = 0; FXQ.n = 0; FXQ.done = false; }
-function fxSpike(v) { FX.spike = Math.min(2.5, FX.spike + v); }
-function fxCapNear() {
-  if (!S) return 0;
-  return (S.pCap - S.pScore <= 10 || S.bCap - S.bScore <= 3) ? 1 : 0;
-}
 function fxTick(t) {
   requestAnimationFrame(fxTick);
-  const breathe = 0.7 + 0.3 * Math.sin(t / 1100);
-  // 강도: 난이도(로비Idx) 이차 램프: 1=사실상 없음(~0.02), 6=중간(~0.66), 12=최강(2.2); 이벤트 가산도 1 제외
-  const lobby = S ? Math.pow(S.lobbyIdx / 11, 2) * 2.2 : 0;
-  const evt = S ? (FX.spike + fxCapNear() * 0.9) * (S.lobbyIdx > 0 ? 1 : 0) : 0;
-  const target = (lobby * (0.45 + 0.55 * breathe) + evt) * FXG;
+  const breathe = 0.85 + 0.15 * Math.sin(t / 1100);
+  // 강도: 항상 켜짐(베이스) + 난이도(로비Idx) 이차 램프: 1=베이스, 12=최강; 점수/이벤트 가산도 없음
+  const diff = S ? S.lobbyIdx / 11 : 0;
+  const lobby = 0.5 + diff * diff * 1.9;
+  const target = lobby * breathe * FXG;
   FX.cur += (target - FX.cur) * 0.06;
-  FX.spike *= 0.95;
-  const on = FX.cur > 0.03 || (S && S.lobbyIdx > 0 && FX.spike > 0.03);
+  const on = FX.cur > 0.03;
   document.body.classList.toggle('no-fx', !on);
   // 앰비언트(비네트/안개/ 연기)도 강도에 비례해 페이드: 난이도1=0 -> 12=풀
   const vis = Math.min(1, FX.cur);
@@ -1277,7 +1271,6 @@ function startRound() {
   if (!S.endless) { S.pScore = 0; S.bScore = 0; }
   scoreSnap();
   playBgm(S.diff);
-  fxSpike(1.0); // 라운드 시작 워프 버스트: 일렁임 존재감 확보
   fxProbeReset(); // 라운드(진자 animate) 진입 시 품질 프로브 재시작
   newRound();
 }
@@ -1421,7 +1414,6 @@ function useItem(name) {
       consumeHand('착란의 종');
       S.flags.bell = true;
       S.flags.lock = true;
-      fxSpike(1.2);
       break;
     case '브레이크스루':
       S.targeting = { type: 'card', item: '브레이크스루' };
@@ -1461,7 +1453,6 @@ function onCardClick(uid) {
       card.blessed = Math.round(card.score / card.def.score); // 누적 배수(배지 표시용)
       consumeHand('악마의 축복');
       card.revealed = true; // 사용 즉시 공개 (증가된 점수 확인)
-      fxSpike(0.8);
       showToast(tf('😈 악마의 축복! [{0}] → {1}점 (×{2})!', card.def.name, card.score, card.blessed));
     } else if (t.item === '브레이크스루') {
       if (card.torn) return;
@@ -1476,7 +1467,6 @@ function onCardClick(uid) {
         card.score = def.score;
         card.changed = true;
         card.revealed = true; // 사용 즉시 공개 (변경된 카드 확인)
-        fxSpike(0.9);
         render();
         showToast(head ? T('🔥 지옥! 카드가 변했습니다!') : T('🌈 천국! 카드가 변했습니다!'));
       });
