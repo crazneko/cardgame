@@ -299,31 +299,6 @@
       radial-gradient(38% 34% at 55% 15%, rgba(0,0,0,.4), transparent 70%);
     animation: fx-fog-drift 26s ease-in-out infinite alternate;
   }
-  /* 2D 화면 리플: 화면 전체를 지나는 물결 광대(컴포짓 transform만, FF 저비용) */
-  @keyframes fx-rip-a {
-    0% { transform: translate3d(-4%, -2%, 0) rotate(-1.2deg); }
-    50% { transform: translate3d(3%, 2%, 0) rotate(1deg); }
-    100% { transform: translate3d(-4%, -2%, 0) rotate(-1.2deg); }
-  }
-  @keyframes fx-rip-b {
-    0% { transform: translate3d(3%, 1%, 0) rotate(0.8deg); }
-    50% { transform: translate3d(-3%, -2%, 0) rotate(-1deg); }
-    100% { transform: translate3d(3%, 1%, 0) rotate(0.8deg); }
-  }
-  #fx-ripple { position: fixed; inset: 0; pointer-events: none; z-index: 39; overflow: hidden; mix-blend-mode: overlay; opacity: 0; }
-  #fx-ripple::before, #fx-ripple::after {
-    content: ''; position: absolute; inset: -35%;
-    background:
-      repeating-linear-gradient(104deg, rgba(190,210,255,.18) 0 46px, transparent 46px 128px),
-      repeating-linear-gradient(68deg, rgba(140,170,255,.14) 0 74px, transparent 74px 190px);
-    animation: fx-rip-a 11s ease-in-out infinite;
-  }
-  #fx-ripple::after {
-    background:
-      repeating-linear-gradient(86deg, rgba(160,190,255,.10) 0 34px, transparent 34px 96px),
-      repeating-linear-gradient(122deg, rgba(190,210,255,.07) 0 88px, transparent 88px 210px);
-    animation: fx-rip-b 17s ease-in-out infinite;
-  }
   /* 검은 연기/안개 플룸 + 아지랑이 스트릭(컴포짓 transform만) */
   @keyframes fx-smoke-drift {
     0% { transform: translate3d(-3%, 2%, 0) rotate(-2deg) scale(1); }
@@ -677,7 +652,6 @@
 
 <!-- ================= 모달 ================= -->
 <div id="fx-fog"></div>
-<div id="fx-ripple"></div>
 <div id="fx-smoke"></div>
 <div id="fx-vignette"></div>
 <div id="modal-overlay" class="hidden">
@@ -920,7 +894,6 @@ function fxTick(t) {
   const iw = on ? Math.min(Math.max(FX.cur, 0.45), 1.8) : 0;
   // 안개 강도
   $('#fx-fog').style.opacity = on ? (0.45 + iw * 0.25).toFixed(2) : '0';
-  $('#fx-ripple').style.opacity = on ? (0.35 + iw * 0.5).toFixed(2) : '0';
   $('#fx-smoke').style.opacity = on ? (0.7 + iw * 0.3).toFixed(2) : '0';
   // 아지랑이 리플: 전체화면 기본, 프레임 중과(>22ms) 시 플레이 영역(카드 포함)으로 강등
   FX.iw = iw;
