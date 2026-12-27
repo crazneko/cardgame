@@ -324,6 +324,35 @@
       repeating-linear-gradient(122deg, rgba(190,210,255,.07) 0 88px, transparent 88px 210px);
     animation: fx-rip-b 17s ease-in-out infinite;
   }
+  /* 검은 연기/안개 플룸 + 아지랑이 스트릭(컴포짓 transform만) */
+  @keyframes fx-smoke-drift {
+    0% { transform: translate3d(-3%, 2%, 0) rotate(-2deg) scale(1); }
+    50% { transform: translate3d(4%, -3%, 0) rotate(2deg) scale(1.15); }
+    100% { transform: translate3d(-3%, 2%, 0) rotate(-2deg) scale(1); }
+  }
+  @keyframes fx-shimmer-waver {
+    0% { transform: translate3d(-2%, 0, 0) skewX(-3deg) scaleY(1); }
+    33% { transform: translate3d(2%, -1%, 0) skewX(2deg) scaleY(1.08); }
+    66% { transform: translate3d(-1%, 1%, 0) skewX(-1deg) scaleY(0.96); }
+    100% { transform: translate3d(-2%, 0, 0) skewX(-3deg) scaleY(1); }
+  }
+  #fx-smoke { position: fixed; inset: 0; pointer-events: none; z-index: 38; overflow: hidden; opacity: 0; }
+  #fx-smoke::before {
+    content: ''; position: absolute; inset: -35%;
+    background:
+      radial-gradient(38% 30% at 28% 68%, rgba(0, 0, 0, .55), transparent 70%),
+      radial-gradient(30% 26% at 62% 40%, rgba(0, 0, 0, .45), transparent 70%),
+      radial-gradient(34% 28% at 82% 72%, rgba(0, 0, 0, .5), transparent 70%);
+    animation: fx-smoke-drift 15s ease-in-out infinite;
+  }
+  #fx-smoke::after {
+    content: ''; position: absolute; inset: -35%;
+    background:
+      radial-gradient(16% 55% at 38% 58%, rgba(200, 220, 255, .08), transparent 70%),
+      radial-gradient(13% 48% at 64% 42%, rgba(170, 200, 255, .06), transparent 70%),
+      radial-gradient(18% 60% at 84% 66%, rgba(200, 220, 255, .07), transparent 70%);
+    animation: fx-shimmer-waver 6s ease-in-out infinite;
+  }
   #fx-vignette {
     position: fixed; inset: 0; pointer-events: none; z-index: 40;
     /* 주변부 비네트: 그라데이션만(블러 컴포짓 제거) */
@@ -648,6 +677,7 @@
 <!-- ================= 모달 ================= -->
 <div id="fx-fog"></div>
 <div id="fx-ripple"></div>
+<div id="fx-smoke"></div>
 <div id="fx-vignette"></div>
 <div id="modal-overlay" class="hidden">
   <div id="modal-box"></div>
@@ -890,6 +920,7 @@ function fxTick(t) {
   // 안개 강도
   $('#fx-fog').style.opacity = on ? (0.45 + iw * 0.25).toFixed(2) : '0';
   $('#fx-ripple').style.opacity = on ? (0.35 + iw * 0.5).toFixed(2) : '0';
+  $('#fx-smoke').style.opacity = on ? (0.5 + iw * 0.35).toFixed(2) : '0';
   // 아지랑이 리플: 전체화면 기본, 프레임 중과(>22ms) 시 플레이 영역(카드 포함)으로 강등
   FX.iw = iw;
   // FF: 정적 페이즈(로비/준비/리뷰)만 #scene 필터(래스터 1회); 라운드/confirm은 필터 off+카드 젤리 모션
