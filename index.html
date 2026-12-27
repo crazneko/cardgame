@@ -1554,12 +1554,19 @@ function closeModal() { $('#modal-overlay').classList.add('hidden'); }
 /* =========================================================
  *  렌더링
  * ========================================================= */
-// 오른쪽 점수판 플립: 호버 카드 이름 표시(null이면 되돌림)
+let sideFlipTimer = 0;
+// 오른쪽 점수판 플립: 호버 카드 이름 표시. 카드 사이 갭 통과로 즉시 되돌림되지 않고
+// 뒷면에 고정된 채 이름만 교체(마지막 카드 이탈 150ms 후 되돌림)
 function sideFlip(name) {
   const side = document.getElementById('side');
   if (!side) return;
-  side.classList.toggle('nameflip', !!name);
-  if (name) document.getElementById('status-back').textContent = name;
+  clearTimeout(sideFlipTimer);
+  if (name) {
+    side.classList.add('nameflip');
+    document.getElementById('status-back').textContent = name;
+  } else {
+    sideFlipTimer = setTimeout(() => side.classList.remove('nameflip'), 150);
+  }
 }
 
 function render() {
