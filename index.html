@@ -299,16 +299,19 @@
   }
   /* 아지랑이: 부드러운 열기 plume이 위로 일렁임(라인 없음, 컴포짓 전용) */
   @keyframes fx-shimmer-drift {
-    from { transform: translateY(0) scaleY(1); }
-    to { transform: translateY(-26px) scaleY(1.12); }
+    0% { transform: translateY(0) scaleY(1) skewX(0deg); }
+    25% { transform: translateY(-8px) scaleY(1.05) skewX(1.4deg); }
+    50% { transform: translateY(-16px) scaleY(1.1) skewX(0deg); }
+    75% { transform: translateY(-24px) scaleY(1.12) skewX(-1.4deg); }
+    100% { transform: translateY(-26px) scaleY(1.12) skewX(0deg); }
   }
   #fx-shimmer {
     position: absolute; inset: 0; pointer-events: none; z-index: 5;
     opacity: 0; mix-blend-mode: screen;
     background:
-      radial-gradient(34% 48% at 25% 60%, rgba(190,210,255,.14), transparent 72%),
-      radial-gradient(30% 44% at 60% 45%, rgba(190,210,255,.11), transparent 72%),
-      radial-gradient(36% 52% at 80% 65%, rgba(190,210,255,.12), transparent 72%);
+      radial-gradient(34% 48% at 25% 60%, rgba(190,210,255,.22), transparent 72%),
+      radial-gradient(30% 44% at 60% 45%, rgba(190,210,255,.18), transparent 72%),
+      radial-gradient(36% 52% at 80% 65%, rgba(190,210,255,.2), transparent 72%);
     animation: fx-shimmer-drift 7s ease-in-out infinite alternate;
   }
 
