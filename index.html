@@ -2861,8 +2861,15 @@ $('#table').addEventListener('click', () => {
   const t = $('#table');
   t.classList.remove('tap-bounce'); void t.offsetWidth; t.classList.add('tap-bounce');
 });
-// 첫 사용자 제스처까지 autoplay 차단 -> 그 시점에 현재 트랙 재시도
-document.addEventListener('pointerdown', () => { BGM.play().catch(() => {}); }, { capture: true, once: true });
+// 첫 사용자 제스처까지 autoplay 차단 -> 제스처마다 재생 성공할 때까지 재시도(pointerdown/touchstart/keydown)
+function bgmUnlock() {
+  if (!BGM.paused) return stopUnlock();
+  BGM.play().then(stopUnlock).catch(() => {});
+}
+function stopUnlock() {
+  ['pointerdown', 'touchstart', 'keydown'].forEach(ev => document.removeEventListener(ev, bgmUnlock, true));
+}
+['pointerdown', 'touchstart', 'keydown'].forEach(ev => document.addEventListener(ev, bgmUnlock, { capture: true }));
 
 /* 3D 히트테스트 공백 보완: 카드 박스+24px 내 클릭은 해당 카드로 흡수 (코너/모서리 오클릭 방지) */
 document.addEventListener('click', e => {
