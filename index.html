@@ -1479,6 +1479,8 @@ function gameOver(win) {
 
 /* 최종: 모든 라운드 되돌아보기(승/패 공통, 난이도 무관) */
 function showReviewFinal(win) {
+  // 되돌아보기 화면 BGM: 라운드 되돌아보기.mp3 루프
+  playTrack('라운드 되돌아보기');
   const log = S.log || [];
   const rows = log.map(r => `
     <tr>
