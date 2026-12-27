@@ -887,9 +887,9 @@ function fxCapNear() {
 function fxTick(t) {
   requestAnimationFrame(fxTick);
   const breathe = 0.7 + 0.3 * Math.sin(t / 1100);
-  // 강도: 로비0=0.55(전 페이즈 on), 번호↑ 선형 강화(+0.15/레벨); 이벤트 가산은 로비1부터
-  const lobby = S ? 0.55 + S.lobbyIdx * 0.15 : 0;
-  const evt = S ? (FX.spike + (S.lobbyIdx > 0 ? fxCapNear() * 0.9 : 0)) : 0;
+  // 강도: 난이도(로비Idx) 비례: 1=없음(0), 12=최강(*0.2 -> 2.2); 이벤트 가산도 1 제외
+  const lobby = S ? S.lobbyIdx * 0.2 : 0;
+  const evt = S ? (FX.spike + fxCapNear() * 0.9) * (S.lobbyIdx > 0 ? 1 : 0) : 0;
   const target = lobby * (0.45 + 0.55 * breathe) + evt;
   FX.cur += (target - FX.cur) * 0.06;
   FX.spike *= 0.95;
@@ -897,8 +897,8 @@ function fxTick(t) {
   document.body.classList.toggle('no-fx', !on);
   $('#fx-vignette').style.opacity = on ? '1' : '0';
   // 일렁임 모션: 컴포짓 전용 transform 흔들림(재래스터 없음, 60fps)
-  // 켜진 상태의 하한: 로비1부터도 육안 확인되게
-  const iw = on ? Math.min(Math.max(FX.cur, 0.45), 1.8) : 0;
+  // 하한 제거: 강도는 난이도에 비례해 0(난이도1)~1.8(난이도12)로 연속 증가
+  const iw = on ? Math.min(FX.cur, 1.8) : 0;
   // 안개 강도
   $('#fx-fog').style.opacity = on ? (0.45 + iw * 0.25).toFixed(2) : '0';
   $('#fx-smoke').style.opacity = on ? (0.7 + iw * 0.3).toFixed(2) : '0';
