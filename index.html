@@ -1282,6 +1282,7 @@ function newRound() {
   if (!S.practice) { const dl = dailyLoad(); dl.rounds++; dailySave(dl); }
   if (S.autoResolveTimer) { clearTimeout(S.autoResolveTimer); S.autoResolveTimer = null; }
   if (S.flowTimer) { clearTimeout(S.flowTimer); S.flowTimer = null; }
+  if (S.scoreGateTimer) { clearTimeout(S.scoreGateTimer); S.scoreGateTimer = null; }
   S.flags = { twoHand: false, bell: false, doping: false, breakthrough: false, lock: false };
   S.targeting = null;
   S.sel = [];
@@ -2394,7 +2395,11 @@ function render() {
 }
 
 function renderStatus() {
-  if (S.scoreGate && Date.now() < S.scoreGate) return; // 연출 후 지연 반영 구간
+  if (S.scoreGate && Date.now() < S.scoreGate) {
+    // 연출 후 지연 반영 구간: 게이트 만료 시점 재렌더 예약(그 사이 반영 요청 유실 방지)
+    if (!S.scoreGateTimer) S.scoreGateTimer = setTimeout(() => { S.scoreGateTimer = null; if (S) render(); }, S.scoreGate - Date.now() + 30);
+    return;
+  }
   // 관전 모드 시트 라벨
   const wb = document.querySelector('#stat-bot .sb-who'), wp = document.querySelector('#stat-player .sb-who');
   if (wb) wb.textContent = S.spec ? T('봇 B') : T('봇');
@@ -2403,8 +2408,8 @@ function renderStatus() {
   if (!scoreAnim['#b-score']) animDigits('#b-score', S.bScore); // 엔트리 초기화(첫 렌더 즉시 맞춤)
   if (!scoreAnim['#p-score']) animDigits('#p-score', S.pScore);
   const pA = scoreAnim['#p-score'], bA = scoreAnim['#b-score'];
-  const pChanged = pA && (!pA.cur || pA.cur !== S.pScore); // cur null(스냅 직후)도 반영 대상
-  const bChanged = bA && (!bA.cur || bA.cur !== S.bScore);
+  const pChanged = pA && pA.cur !== S.pScore; // cur 0도 실제 값: !== 로만 판정(0일 때 체인 유실 방지)
+  const bChanged = bA && bA.cur !== S.bScore;
   if (bChanged) animDigits('#b-score', S.bScore, () => { if (pChanged) animDigits('#p-score', S.pScore); });
   else animDigits('#p-score', S.pScore);
   if ((bChanged || pChanged) && fxOn('glow')) {
@@ -2444,7 +2449,7 @@ function animDigits(sel, target, onDone) {
     return;
   }
   if (a.cur === a.target || a.timer) return;
-  const dir = target > a.cur ? 1 : -1;
+  let dir = target > a.cur ? 1 : -1;
   // 롤 간격: 적게 오르면 천천히, 많이 오르면 빠르게(총 시간 유사화)
   const delta = Math.abs(target - a.cur);
   const stepMs = Math.max(90, Math.min(360, Math.round(360 / delta)));
@@ -2456,6 +2461,8 @@ function animDigits(sel, target, onDone) {
       if (d) d();
       return;
     }
+    const want = a.target > a.cur ? 1 : a.target < a.cur ? -1 : 0;
+    if (want) dir = want; // 롤 중 목표가 반대로 바뀌면 방향 즉시 재계산
     a.cur += dir;
     a.step++;
     digits(sel, a.cur);
@@ -2814,6 +2821,7 @@ function dbgRun(cmd) {
   const op = parts[0], arg = parts.slice(1).join(' ');
   const out = $('#dbg-out');
   if (op === 'item') {
+    if (!S) return out.textContent = '게임 중이 아닙니다';
     if (!ITEM_NAMES.includes(arg)) return out.textContent = `알 수 없는 아이템: ${arg || '(빈칸)'}\n후보: ${ITEM_NAMES.join(', ')}`;
     S.hand.push(makeItem(arg));
     render();
@@ -2821,6 +2829,7 @@ function dbgRun(cmd) {
   }
   if (op === 'score' || op === 'bscore') {
     const d = parseInt(arg, 10);
+    if (!S) return out.textContent = '게임 중이 아닙니다';
     if (isNaN(d)) return out.textContent = `사용: ${op} +5 / ${op} -3`;
     if (op === 'score') S.pScore = Math.max(0, S.pScore + d);
     else S.bScore = Math.max(0, S.bScore + d);
