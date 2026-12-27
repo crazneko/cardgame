@@ -853,9 +853,9 @@ function fxTick(t) {
   const iw = on ? Math.min(Math.max(FX.cur, 0.45), 1.8) : 0;
   // 안개 강도
   $('#fx-fog').style.opacity = on ? (0.45 + iw * 0.25).toFixed(2) : '0';
-  // 아지랑이 리플: 화면 전체(카드/UI 포함) 왜곡 — 사용자 요청
+  // 아지랑이 리플: 플레이 영역(#scene) 왜곡. #cam에는 금지: preserve-3d 체인이 눌려 투영이 깨짐
   const f = on ? 'url(#ripple)' : 'none';
-  if ($('#screen-game').style.filter !== f) $('#screen-game').style.filter = f;
+  if ($('#scene').style.filter !== f) $('#scene').style.filter = f;
   if (on) {
     // 반복잡 주파수 합(1730/2710/4170ms, 서로소) -> 흐름 속도가 계속 바뀌어 반복감 제거
     const f1 = Math.sin(t / 1730), f2 = Math.sin(t / 2710 + 1.7), f3 = Math.sin(t / 4170 + 4.2);
