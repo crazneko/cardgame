@@ -751,7 +751,7 @@ function pendTick(now) {
     const g = el._g || PEND.g, damp = (el._d || PEND.damp) * (el._calm ? 6 : 1);
     const noise = () => (Math.random() - 0.5) * 0.6 * dt;
     // 아지랑이 행파: 카드 인덱스 위상차 -> 손에 물결이 지나감(컴포짓 transform만)
-    const wave = Math.sin(now / 650 + i * 1.3) * 2.2 * FX.iw;
+    const wave = Math.sin(now / 650 + i * 1.3) * 6 * FX.iw;
     // 좌우(Z) + 앞뒤(X) 2축 진자
     let th = el._th || 0, om = el._om || 0;
     om += (-g * Math.sin(th) - damp * om) * dt + noise() + wave * dt;
@@ -768,7 +768,8 @@ function pendTick(now) {
     hist.push(th); if (hist.length > 64) hist.shift();
     el._th = th; el._om = om; el._ph = ph; el._om2 = om2;
     el._yaw = yaw; el._omy = om3;
-    el.style.transform = `rotate(${th.toFixed(4)}rad) rotateX(${ph.toFixed(4)}rad) rotateY(${yaw.toFixed(4)}rad)`;
+    const sk = Math.sin(now / 650 + i * 1.3 + 0.7) * 0.06 * FX.iw; // 카드 기하 왜곡(물결)
+    el.style.transform = `rotate(${th.toFixed(4)}rad) rotateX(${ph.toFixed(4)}rad) rotateY(${yaw.toFixed(4)}rad) skewX(${sk.toFixed(4)}rad)`;
     // 사슬 링크: 위(고정)~아래(θ) 사이 보간 목표각으로 래그 스프링 -> 구부러짐
     const chain = slot.querySelector('.chain');
     if (!chain) return;
@@ -836,7 +837,7 @@ const FX = { cur: 0, spike: 0, gx: -1, iw: 0 };
 /* Firefox는 SVG 필터 CPU 래스터라 매 프레임 재래스터 불가 -> 필터 대신 카드 행파(컴포짓) */
 const IS_FF = /firefox/i.test(navigator.userAgent);
 /* 적응형 품질: 프레임 중과 시 리플 영역 전체화면->플레이 영역(카드 포함)으로 강등(FF는 SVG 필터 CPU 래스터) */
-const FXQ = { acc: 0, n: 0, done: false, mode: 0 };
+const FXQ = { acc: 0, n: 0, done: false, mode: 0, scQ: -1 };
 let FXLastT = 0, FXRegion = null;
 function fxProbeReset() { FXQ.acc = 0; FXQ.n = 0; FXQ.done = false; }
 function fxSpike(v) { FX.spike = Math.min(2.5, FX.spike + v); }
@@ -863,19 +864,26 @@ function fxTick(t) {
   $('#fx-fog').style.opacity = on ? (0.45 + iw * 0.25).toFixed(2) : '0';
   // 아지랑이 리플: 전체화면 기본, 프레임 중과(>22ms) 시 플레이 영역(카드 포함)으로 강등
   FX.iw = iw;
-  const region = FXQ.mode ? $('#scene') : $('#screen-game');
+  // FF: 정적 테이블 표면만(쓰기 시에만 래스터) / 그 외: 전체화면->플레이 영역 강등
+  const region = IS_FF ? $('#table') : (FXQ.mode ? $('#scene') : $('#screen-game'));
   if (FXRegion !== region) { if (FXRegion) FXRegion.style.filter = 'none'; FXRegion = region; }
-  const f = (on && !IS_FF) ? 'url(#ripple)' : 'none';
+  const f = on ? 'url(#ripple)' : 'none';
   if (region.style.filter !== f) region.style.filter = f;
   if (on) {
-    // 반복잡 주파수 합(1730/2710/4170ms, 서로소) -> 흐름 속도가 계속 바뀌어 반복감 제거
-    const f1 = Math.sin(t / 1730), f2 = Math.sin(t / 2710 + 1.7), f3 = Math.sin(t / 4170 + 4.2);
-    $('#fx-off').setAttribute('dx', (t * 0.018 + 26 * f1 + 14 * f2).toFixed(1));
-    $('#fx-off').setAttribute('dy', (t * 0.007 + 18 * f2 + 10 * f3).toFixed(1));
-    $('#fx-disp').setAttribute('scale', (iw * 14 * (1 + 0.25 * f3)).toFixed(1));
-    if (!FXQ.done) {
-      if (FXLastT) { FXQ.n++; FXQ.acc += t - FXLastT; }
-      if (FXQ.n >= 20) { FXQ.done = true; if (FXQ.acc / FXQ.n > 22) FXQ.mode = 1; }
+    if (IS_FF) {
+      // 패턴 정적 유지: scale만 임계치 기록(스파이크 최소화), 스크롤 쓰기 없음
+      const sc = iw * 14;
+      if (Math.abs(sc - FXQ.scQ) > 0.5) { FXQ.scQ = sc; $('#fx-disp').setAttribute('scale', sc.toFixed(1)); }
+    } else {
+      // 반복잡 주파수 합(1730/2710/4170ms, 서로소) -> 흐름 속도가 계속 바뀌어 반복감 제거
+      const f1 = Math.sin(t / 1730), f2 = Math.sin(t / 2710 + 1.7), f3 = Math.sin(t / 4170 + 4.2);
+      $('#fx-off').setAttribute('dx', (t * 0.018 + 26 * f1 + 14 * f2).toFixed(1));
+      $('#fx-off').setAttribute('dy', (t * 0.007 + 18 * f2 + 10 * f3).toFixed(1));
+      $('#fx-disp').setAttribute('scale', (iw * 14 * (1 + 0.25 * f3)).toFixed(1));
+      if (!FXQ.done) {
+        if (FXLastT) { FXQ.n++; FXQ.acc += t - FXLastT; }
+        if (FXQ.n >= 20) { FXQ.done = true; if (FXQ.acc / FXQ.n > 22) FXQ.mode = 1; }
+      }
     }
   }
   FXLastT = t;
