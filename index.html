@@ -866,7 +866,7 @@ const ITEM_DEFS = {
   '도핑':         { need: 1,  desc: '이번 턴에 내가 가져간 카드 수만큼\n악마의 간을 획득합니다.' },
   '악마의 간':    { need: null, desc: '보유 중 매 턴 말에 내 점수 -1.\n획득 후 2턴이 지나면 소멸.' },
   '천국·지옥':     { need: 2,  desc: '동전 던지기로 카드 1장을 -3 또는 9로 변경합니다.' },
-  '리셋 샷':      { need: 2,  desc: '보유 아이템 전체를 무작위 아이템으로 교체합니다.\n25% 확률로 체크 1장 추가 획득.' },
+  '리셋 샷':      { need: 2,  desc: '자기 자신을 제외한 보유 아이템을 무작위 아이템으로 교체합니다.\n25% 확률로 체크 1장 추가 획득.' },
 };
 const ITEM_NAMES = Object.keys(ITEM_DEFS);
 // 리셋 샷의 무작위 교체 풀: 악마의 간(토큰) 제외 9종
@@ -1412,9 +1412,10 @@ function useItem(name) {
       S.targeting = { type: 'card', item: '천국·지옥' };
       break;
     case '리셋 샷': {
-      consumeHand('리셋 샷');
-      // 보유 아이템 전체를 무작위 아이템으로 교체
+      // 자기 자신(사용한 1장) 제외하고 보유 아이템 전체 교체
+      let kept = false;
       S.hand.forEach(it => {
+        if (!kept && it.name === '리셋 샷') { kept = true; return; }
         it.name = pick(REPLACE_POOL);
         delete it.turns;
       });
