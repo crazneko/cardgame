@@ -959,7 +959,7 @@ function pendTick(now) {
     om += (-g * Math.sin(th) - damp * om) * dt + noise() + wave * dt;
     th += om * dt;
     let ph = el._ph || 0, om2 = el._om2 || 0;
-    om2 += (-g * Math.sin(ph) - 4 * (el._calm ? 6 : 1) * om2) * dt + noise() + wave * 0.6 * dt; // 앞뒤: 감쇠 낮게 - 오래 흔들려 보임
+    om2 += (-g * Math.sin(ph) - 2 * (el._calm ? 6 : 1) * om2) * dt + noise() + wave * 0.6 * dt; // 앞뒤: 감쇠 더 낮게 - 친 후 오래 흔들림
     ph += om2 * dt;
     // 비틀림(yaw): 스웨이에 결합된 목표 + spring + 클램프(완전 회전 금지)
     let yaw = el._yaw || 0, om3 = el._omy || 0;
@@ -2859,7 +2859,7 @@ $('#cards').addEventListener('pointerdown', e => {
     removeEventListener('pointermove', mv); removeEventListener('pointerup', up);
     // 드래그 없이 톡 치면: 손가락 친 방향 반대로 관성 킥(앞뒤 흔들거림)
     if (Math.hypot(ev.clientX - sx, ev.clientY - sy) < 6) {
-      const kick = 9 + Math.random() * 3; // 앞뒤 임펄스: 진폭 ~1.2rad(앞면 유지 한도) 안의 강한 스윙
+      const kick = 13 + Math.random() * 3; // 앞뒤 임펄스 강화: 진폭 ~1.7-2rad 체감 강한 스윙
       el._om2 = (el._om2 || 0) + (ev.clientY < cy ? kick : -kick);
       el._om = (el._om || 0) + (ev.clientX < cx ? -2.5 : 2.5);
       el._omy = (el._omy || 0) + (Math.random() - 0.5) * 4; // 비틀림 섞어 생동감
