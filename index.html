@@ -466,6 +466,12 @@
   }
 
   /* ===== 모달 ===== */
+  #console-overlay { position: fixed; inset: 0; z-index: 95; display: flex; align-items: flex-end; justify-content: center; background: rgba(0, 0, 0, .45); padding: 0 10px calc(12px + env(safe-area-inset-bottom)); }
+  #console-overlay.hidden { display: none; }
+  #console-box { width: 100%; max-width: 560px; display: flex; flex-direction: column; gap: 6px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 10px; }
+  #console-log { max-height: 34vh; overflow-y: auto; font-size: 12px; color: var(--muted); white-space: pre-wrap; word-break: break-all; }
+  #console-log:empty { display: none; }
+  #console-input { background: none; border: 1px solid var(--border); color: var(--fg); border-radius: 8px; padding: 8px 10px; font-size: 14px; }
   #nick-gate { position: fixed; inset: 0; z-index: 90; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, .78); }
   #nick-gate.hidden { display: none; }
   #nick-gate-box { display: flex; flex-direction: column; gap: 10px; align-items: center; padding: 26px 34px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); text-align: center; }
@@ -694,6 +700,7 @@
     <span data-i18n="기기:">기기:</span>
     <button id="dev-pc" class="dev-btn">PC</button>
     <button id="dev-mobile" class="dev-btn" data-i18n="모바일">모바일</button>
+    <button id="dev-console-btn" class="dev-btn hidden">console</button>
   </div>
   <div id="mode-pick" style="display:flex;align-items:center;gap:8px;margin-bottom:14px;color:var(--muted);font-size:13px">
     <span data-i18n="모드:">모드:</span>
@@ -803,7 +810,13 @@
 <div id="fx-fog"></div>
 <div id="fx-smoke"></div>
 <div id="fx-vignette"></div>
-<div id="nick-gate" class="hidden">
+  <div id="console-overlay" class="hidden">
+    <div id="console-box">
+      <div id="console-log"></div>
+      <input id="console-input" type="text" placeholder="명령어 입력 (JS 평가)" autocomplete="off">
+    </div>
+  </div>
+  <div id="nick-gate" class="hidden">
   <div id="nick-gate-box">
     <h2 data-i18n="닉네임">닉네임</h2>
     <p data-i18n="닉네임을 입력해야 난이도 선택으로 넘어갈 수 있어요 (랭킹 기록에 사용)">닉네임을 입력해야 난이도 선택으로 넘어갈 수 있어요 (랭킹 기록에 사용)</p>
@@ -2097,6 +2110,7 @@ function applyDevice() {
   document.body.classList.toggle('device-mobile', DEVICE === 'mobile');
   $('#dev-pc').classList.toggle('on', DEVICE === 'pc');
   $('#dev-mobile').classList.toggle('on', DEVICE === 'mobile');
+  try { if (window.consoleShow) window.consoleShow(DEVICE === 'mobile'); } catch {}
 }
 let MODE = 'solo';
 function applyMode() {
@@ -2208,6 +2222,25 @@ try { const nk = loadLS('burst.nick', ''); if (nk) $('#rank-nick').value = nk; }
   $('#nick-gate-input').onkeydown = e => { if (e.key === 'Enter') ok(); };
 })();
 renderRank();
+/* 모바일 모드 전용 명령어 콘솔: 입력은 JS로 평가(디버그/치트용) */
+(function consoleCtl() {
+  const btn = $('#dev-console-btn'), ov = $('#console-overlay'), log = $('#console-log'), inp = $('#console-input');
+  const show = on => { ov.classList.toggle('hidden', !on); if (on) inp.focus(); };
+  btn.onclick = () => show(ov.classList.contains('hidden'));
+  ov.addEventListener('pointerdown', e => { if (e.target === ov) show(false); });
+  inp.addEventListener('keydown', e => {
+    if (e.key !== 'Enter') return;
+    const code = inp.value.trim();
+    if (!code) return;
+    inp.value = '';
+    let out;
+    try { const r = eval(code); out = r === undefined ? 'undefined' : String(r); } catch (err) { out = String(err); }
+    log.textContent += '> ' + code + '\n' + out + '\n';
+    log.scrollTop = log.scrollHeight;
+  });
+  window.consoleShow = on => { btn.classList.toggle('hidden', !on); if (!on) show(false); };
+  window.consoleShow(DEVICE === 'mobile');
+})();
 $('#dev-pc').onclick = () => { DEVICE = 'pc'; try { localStorage.setItem('burst.device', 'pc'); } catch {} applyDevice(); };
 $('#dev-mobile').onclick = () => { DEVICE = 'mobile'; try { localStorage.setItem('burst.device', 'mobile'); } catch {} applyDevice(); };
 applyDevice();
@@ -2855,7 +2888,7 @@ $('#btn-restart').addEventListener('click', () => {
   if (confirm(T('게임을 재시작하고 메뉴로 돌아갈까요?'))) backToMenu();
 });
 buildMenu();
-const BUILD = 'v11';
+const BUILD = 'v12';
 try { $('#build-tag').textContent = 'build ' + BUILD; } catch {}
 /* Pages 캐시(max-age=600)로 eski HTML이 떠 있을 때 자기 치유: no-store로 최신 버전 확인, 다르면 캐시 우회 URL로 재로드 */
 (async () => {
