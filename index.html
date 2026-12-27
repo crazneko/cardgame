@@ -588,8 +588,14 @@
   <div id="mode-pick" style="display:flex;align-items:center;gap:8px;margin-bottom:14px;color:var(--muted);font-size:13px">
     <span>모드:</span>
     <button id="mode-solo" class="dev-btn">1인</button>
-    <button id="mode-duo" class="dev-btn">2P</button>
     <button id="mode-endless" class="dev-btn">엔들리스</button>
+    <button id="mode-spec" class="dev-btn">관전</button>
+  </div>
+  <div id="rank-wrap" style="display:flex;align-items:center;gap:8px;margin-bottom:14px;color:var(--muted);font-size:13px;flex-wrap:wrap">
+    <span>엔들리스 랭킹:</span>
+    <input id="rank-nick" placeholder="닉네임" maxlength="8" style="width:90px;background:none;border:1px solid var(--border);color:var(--fg);border-radius:6px;padding:3px 6px">
+    <button id="rank-refresh" class="dev-btn">🔄</button>
+    <div id="rank-list" style="flex-basis:100%"></div>
   </div>
   <div id="diff-grid"></div>
   <button id="btn-reset-badges" class="danger">클리어 배지 초기화</button>
@@ -759,8 +765,7 @@ function newState(diff) {
     flags: { twoHand: false, bell: false, doping: false, breakthrough: false },
     targeting: null,     // {type:'card', item}
     sel: [],             // 선택된 카드 uid
-    pTurn: 1, sel2: [],  // 2P 교대 선택
-    mode2p: false, endless: false,
+    endless: false, spec: false,
     autoResolveTimer: null,
     lobbyIdx: 0,         // 로비 번호(난이도-1 ~ 난이도)
     roundItems: [],      // 이번 라운드에 쓴 아이템 이름
@@ -995,8 +1000,7 @@ function makeItem(name) {
 /* 메뉴에서 난이도 선택: 로비(난이도-1)부터 시작 */
 function enterDifficulty(d) {
   S = newState(d);
-  S.mode2p = MODE === 'duo'; S.endless = MODE === 'endless';
-  if (S.mode2p) S.bCap = 60; // 2P: 대칭 상한
+  S.endless = MODE === 'endless'; S.spec = MODE === 'spec';
   scoreSnap();
   $('#screen-menu').classList.add('hidden');
   $('#screen-game').classList.remove('hidden');
@@ -1025,6 +1029,7 @@ function startRound() {
 
 function newRound() {
   S.round++;
+  if (S._specPend) { clearTimeout(S._specPend); S._specPend = null; }
   const dl = dailyLoad(); dl.rounds++; dailySave(dl);
   if (S.autoResolveTimer) { clearTimeout(S.autoResolveTimer); S.autoResolveTimer = null; }
   if (S.flowTimer) { clearTimeout(S.flowTimer); S.flowTimer = null; }
@@ -1306,18 +1311,6 @@ function selectQuota() {
 
 function toggleSelect(card) {
   if (S.busy || card.owner) return;
-  // 2P 교대: P1 선택 -> P2 선택 -> 배분
-  if (S.mode2p) {
-    if (S.pTurn === 1) {
-      if (S.sel.length) return;
-      S.sel.push(card.uid); S.pTurn = 2; render(); return;
-    }
-    if (S.sel2.length) return;
-    S.sel2.push(card.uid);
-    S.busy = true; render();
-    setTimeout(() => { if (!S || S.phase !== 'select') return; S.busy = false; runDistribution(); }, 450);
-    return;
-  }
   const quota = selectQuota();
   const idx = S.sel.indexOf(card.uid);
   if (idx >= 0) {
@@ -1340,14 +1333,6 @@ function toggleSelect(card) {
 }
 
 function runDistribution() {
-  // 2P: 양측 선택을 그대로 배분(남은 2장 폐기)
-  if (S.mode2p) {
-    const p1 = S.cards.find(c => c.uid === S.sel[0]);
-    const p2 = S.cards.find(c => c.uid === S.sel2[0]);
-    const rest = S.cards.filter(c => c !== p1 && c !== p2);
-    showBotPick({ player: [p1], bot: [p2], discarded: rest, note: '🎮 2P — 양측 선택 공개' });
-    return;
-  }
   let picked = S.cards.filter(c => S.sel.includes(c.uid));
   const rest = S.cards.filter(c => !S.sel.includes(c.uid) && !c.torn);
   let botList = [], discList = [], note = '';
@@ -1531,6 +1516,12 @@ function gameOver(win) {
   S.phase = 'over';
   stopBgm();
   render();
+  // 관전 모드: 통계/배지 없이 결과 토스트 후 메뉴 복귀
+  if (S.spec) {
+    showToast(S.bScore >= S.bCap ? '🏆 봇 B 승리!' : '🏆 봇 A 승리!');
+    setTimeout(() => { if (S) backToMenu(); }, 1500);
+    return;
+  }
   // 리플레이용 로그 보존(다음 세션 newState로 초기화되므로)
   saveLS('burst.lastlog', S.log);
   if (win) {
@@ -1546,10 +1537,18 @@ function gameOver(win) {
     playSfxEnd('끝', () => { if (S && S.phase === 'over') showReviewFinal(true); });
     return;
   }
-  // 엔들리스: 생존 라운드 최고 기록
+  // 엔들리스: 생존 라운드 최고 기록 + 랭킹 등록(닉네임)
   if (S.endless) {
     const eb = +loadLS('burst.endlessBest', 0) || 0;
     if (S.round > eb) saveLS('burst.endlessBest', S.round);
+    const nick = ($('#rank-nick') && $('#rank-nick').value.trim()) || loadLS('burst.nick', '') || '';
+    if (nick) {
+      try { localStorage.setItem('burst.nick', nick); } catch {}
+      const loc = rankLocal(); loc.push({ nick, rounds: S.round });
+      loc.sort((a, b) => b.rounds - a.rounds);
+      saveLS('burst.rankLocal', loc.slice(0, 10));
+      fetch('https://ntfy.sh/' + RANK_TOPIC, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nick, rounds: S.round, t: Date.now() }) }).catch(() => {});
+    }
   }
   // 패배: 즉시 되돌아보기 표
   const st = loadLS('burst.diffstats', {});
@@ -1605,9 +1604,15 @@ function showReplay() {
   const paint = () => {
     const r = log[i];
     const sum = a => (a || []).reduce((s, c) => s + c.score, 0);
+  // 라운드 점수 곡선: 라운드별 P1 카드 점수 합 -> SVG polyline
+  const sums = log.map(r => sum(r.cards));
+  const mx = Math.max(...sums, 1), mn = Math.min(...sums, 0);
+  const pts = sums.map((v, i) => `${sums.length > 1 ? (i / (sums.length - 1)) * 280 + 10 : 150},${(55 - ((v - mn) / (mx - mn || 1)) * 45).toFixed(1)}`).join(' ');
+  const curve = sums.length > 1 ? `<svg viewBox="0 0 300 60" style="width:100%;height:60px"><polyline points="${pts}" fill="none" stroke="var(--accent)" stroke-width="2"/></svg>` : '';
     box.innerHTML = `
       <div id="modal-result">
         <h2>라운드 리플레이 ${log.length ? i + 1 : 0}/${log.length}</h2>
+        ${curve}
         ${r ? `<table class="rev-table">
           <tr><th></th><th>쓴 카드</th><th>점수</th></tr>
           <tr><td>P1/나</td><td>${r.cards.map(c => `${c.name}(${c.score})`).join(', ') || '-'}</td><td>${sum(r.cards)}</td></tr>
@@ -1692,13 +1697,47 @@ function applyDevice() {
 let MODE = 'solo';
 function applyMode() {
   $('#mode-solo').classList.toggle('on', MODE === 'solo');
-  $('#mode-duo').classList.toggle('on', MODE === 'duo');
   $('#mode-endless').classList.toggle('on', MODE === 'endless');
 }
 $('#mode-solo').onclick = () => { MODE = 'solo'; applyMode(); };
-$('#mode-duo').onclick = () => { MODE = 'duo'; applyMode(); };
 $('#mode-endless').onclick = () => { MODE = 'endless'; applyMode(); };
+$('#mode-spec').onclick = () => { MODE = 'spec'; applyMode(); };
 applyMode();
+
+/* 엔들리스 랭킹: 온라인(ntfy 공개 토픽, 닉네임만) + 오프라인 로컬 폴백 */
+const RANK_TOPIC = 'burst-card-endless-ranking';
+async function rankOnline() {
+  // 오프라인/네트워크행 환경에서도 2.5초 내 폴백: fetch+본문 통째로 타이머와 레이스
+  const j = await Promise.race([
+    (async () => {
+      const r = await fetch('https://ntfy.sh/' + RANK_TOPIC + '/json');
+      if (!r.ok) throw 0;
+      return r.json();
+    })(),
+    new Promise(res => setTimeout(() => res(null), 2500)),
+  ]);
+  if (!j) throw 0;
+  return (Array.isArray(j) ? j : [])
+    .map(m => { try { return JSON.parse(m.message); } catch { return null; } })
+    .filter(e => e && e.nick && e.rounds)
+    .sort((a, b) => b.rounds - a.rounds).slice(0, 5);
+}
+function rankLocal() { return loadLS('burst.rankLocal', []); }
+async function renderRank() {
+  const el = $('#rank-list');
+  if (!el) return;
+  const rows = a => a.map((e, i) => `<div class="stat-row">${i + 1}. ${e.nick} · ${e.rounds}턴</div>`).join('');
+  try {
+    const online = await rankOnline();
+    el.innerHTML = online.length ? rows(online) : '<div class="stat-row">기록 없음 (첫 판으로 시작)</div>';
+  } catch {
+    const loc = rankLocal();
+    el.innerHTML = loc.length ? rows(loc) + '<div class="stat-row">오프라인: 로컬 기록</div>' : '<div class="stat-row">오프라인: 로컬 기록 없음</div>';
+  }
+}
+$('#rank-refresh').onclick = renderRank;
+try { const nk = loadLS('burst.nick', ''); if (nk) $('#rank-nick').value = nk; } catch {}
+renderRank();
 $('#dev-pc').onclick = () => { DEVICE = 'pc'; try { localStorage.setItem('burst.device', 'pc'); } catch {} applyDevice(); };
 $('#dev-mobile').onclick = () => { DEVICE = 'mobile'; try { localStorage.setItem('burst.device', 'mobile'); } catch {} applyDevice(); };
 applyDevice();
@@ -1920,12 +1959,10 @@ function render() {
 
 function renderStatus() {
   if (S.scoreGate && Date.now() < S.scoreGate) return; // 연출 후 지연 반영 구간
-  // 2P 시트 라벨: 봇/나 -> P2/P1
+  // 관전 모드 시트 라벨
   const wb = document.querySelector('#stat-bot .sb-who'), wp = document.querySelector('#stat-player .sb-who');
-  if (wb) wb.textContent = S.mode2p ? 'P2' : '봇';
-  if (wp) wp.textContent = S.mode2p ? 'P1' : '나';
-  const seatT = document.querySelector('#bot-seat span:last-child'); if (seatT) seatT.textContent = S.mode2p ? 'P2' : '봇';
-  const ava = document.querySelector('#bot-seat .ava'); if (ava) ava.textContent = S.mode2p ? '🧑' : '🤖';
+  if (wb) wb.textContent = S.spec ? '봇 B' : '봇';
+  if (wp) wp.textContent = S.spec ? '봇 A' : '나';
   // 봇 점수 롤 먼저, 완료 후 내 점수 롤 (순차 반영)
   if (!scoreAnim['#b-score']) animDigits('#b-score', S.bScore); // 엔트리 초기화(첫 렌더 즉시 맞춤)
   if (!scoreAnim['#p-score']) animDigits('#p-score', S.pScore);
@@ -2024,25 +2061,33 @@ function renderTable() {
     controls.appendChild(re);
     } else if (S.phase === 'select') {
       const quota = selectQuota();
-      if (S.mode2p) {
-        const n2 = document.createElement('span');
-        n2.className = 'note';
-        n2.textContent = S.pTurn === 1 ? 'P1 차례 — 카드 선택' : 'P2 차례 — 카드 선택';
-        controls.appendChild(n2);
+      if (S.targeting) {
+        const btn = document.createElement('button');
+        btn.textContent = '대상 선택 취소';
+        btn.onclick = cancelTargeting;
+        controls.appendChild(btn);
       }
-    if (S.targeting) {
-      const btn = document.createElement('button');
-      btn.textContent = '대상 선택 취소';
-      btn.onclick = cancelTargeting;
-      controls.appendChild(btn);
+      if (S.sel.length > 0 && !S.autoResolveTimer) {
+        const note = document.createElement('span');
+        note.className = 'note';
+        note.textContent = `선택 ${S.sel.length}/${quota} — ${quota - S.sel.length}장 남음 (취소: 선택한 카드 재클릭)`;
+        controls.appendChild(note);
+      }
     }
-    if (S.sel.length > 0 && !S.autoResolveTimer) {
-      const note = document.createElement('span');
-      note.className = 'note';
-      note.textContent = `선택 ${S.sel.length}/${quota} — ${quota - S.sel.length}장 남음 (취소: 선택한 카드 재클릭)`;
-      controls.appendChild(note);
+    // 관전 모드: 봇 A 측 자동 진행(확정/선택)
+    if (S.spec && !S._specPend) {
+      S._specPend = setTimeout(() => {
+        S._specPend = null;
+        if (!S) return;
+        if (S.phase === 'reveal') {
+          const b = [...document.querySelectorAll('button')].find(x => x.offsetParent && x.textContent.includes('확정'));
+          if (b) b.click();
+        } else if (S.phase === 'select') {
+          const c = S.cards.find(x => !x.owner);
+          if (c) onCardClick(c.uid);
+        }
+      }, 500);
     }
-  }
 
   // 뷰 전환: 매달림(확정 전)=상향 근접, 안착(확정 후)=정면
   const sceneEl = $('#scene');
@@ -2204,7 +2249,6 @@ function renderHand() {
   const wrap = $('#hand');
   wrap.innerHTML = '';
   $('#hand-count').textContent = S.hand.length;
-  if (S.mode2p) { wrap.insertAdjacentHTML('beforeend', '<span class="note">2P 모드: 아이템 불가</span>'); return; }
   $('#hand-count').classList.toggle('count-warn', S.hand.length >= 12);
 
   S.hand.forEach((it, i) => {
