@@ -718,6 +718,7 @@
     누적 점수가 내 상한(플레이어 60점) <b>이상</b>이면 패배. 같은 턴 동시 초과 시 <b>재대결</b>(점수 초기화).
     봇 상한은 난이도별 표(1:6 ~ 12:168)를 적용. 아이템은 플레이어만 사용하며 <b>현재 점수가 필요 점수 이상</b>이어야 사용 가능합니다.
   </div>
+  <div id="build-tag" style="color:var(--muted);font-size:11px;text-align:right;opacity:.7"></div>
 </section>
 
 <!-- ================= 게임 ================= -->
@@ -2845,6 +2846,8 @@ $('#btn-restart').addEventListener('click', () => {
   if (confirm(T('게임을 재시작하고 메뉴로 돌아갈까요?'))) backToMenu();
 });
 buildMenu();
+const BUILD = 'v5';
+try { $('#build-tag').textContent = 'build ' + BUILD; } catch {}
 playMenuMusic();
 /* 메뉴: 배지 초기화 버튼 */
 $('#btn-reset-badges').onclick = () => {
