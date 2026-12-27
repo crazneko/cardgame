@@ -585,6 +585,12 @@
     <button id="dev-pc" class="dev-btn">PC</button>
     <button id="dev-mobile" class="dev-btn">모바일</button>
   </div>
+  <div id="mode-pick" style="display:flex;align-items:center;gap:8px;margin-bottom:14px;color:var(--muted);font-size:13px">
+    <span>모드:</span>
+    <button id="mode-solo" class="dev-btn">1인</button>
+    <button id="mode-duo" class="dev-btn">2P</button>
+    <button id="mode-endless" class="dev-btn">엔들리스</button>
+  </div>
   <div id="diff-grid"></div>
   <button id="btn-reset-badges" class="danger">클리어 배지 초기화</button>
   <div class="rules-box">
@@ -753,6 +759,8 @@ function newState(diff) {
     flags: { twoHand: false, bell: false, doping: false, breakthrough: false },
     targeting: null,     // {type:'card', item}
     sel: [],             // 선택된 카드 uid
+    pTurn: 1, sel2: [],  // 2P 교대 선택
+    mode2p: false, endless: false,
     autoResolveTimer: null,
     lobbyIdx: 0,         // 로비 번호(난이도-1 ~ 난이도)
     roundItems: [],      // 이번 라운드에 쓴 아이템 이름
@@ -987,6 +995,8 @@ function makeItem(name) {
 /* 메뉴에서 난이도 선택: 로비(난이도-1)부터 시작 */
 function enterDifficulty(d) {
   S = newState(d);
+  S.mode2p = MODE === 'duo'; S.endless = MODE === 'endless';
+  if (S.mode2p) S.bCap = 60; // 2P: 대칭 상한
   scoreSnap();
   $('#screen-menu').classList.add('hidden');
   $('#screen-game').classList.remove('hidden');
@@ -1004,8 +1014,8 @@ function enterPrep() {
   S.phase = 'prep'; playTrack(S.diff <= 6 ? '라운드 준비1' : '라운드 준비2'); render();
 }
 function startRound() {
-  // 다음 라운드: 점수 초기화
-  S.pScore = 0; S.bScore = 0;
+  // 다음 라운드: 점수 초기화(엔들리스는 누적 = 생존 라운드가 점수)
+  if (!S.endless) { S.pScore = 0; S.bScore = 0; }
   scoreSnap();
   playBgm(S.diff);
   fxSpike(1.0); // 라운드 시작 워프 버스트: 일렁임 존재감 확보
@@ -1069,6 +1079,7 @@ function onConfirm() {
       s.classList.remove('hanging');
     });
     setTimeout(() => {
+      if (!S) return; // 중도 이탈 가드
       S.phase = 'select'; // 눕힘 완료 후 카메라 뷰 전환
       S.busy = false;
       render();
@@ -1295,6 +1306,18 @@ function selectQuota() {
 
 function toggleSelect(card) {
   if (S.busy || card.owner) return;
+  // 2P 교대: P1 선택 -> P2 선택 -> 배분
+  if (S.mode2p) {
+    if (S.pTurn === 1) {
+      if (S.sel.length) return;
+      S.sel.push(card.uid); S.pTurn = 2; render(); return;
+    }
+    if (S.sel2.length) return;
+    S.sel2.push(card.uid);
+    S.busy = true; render();
+    setTimeout(() => { if (!S || S.phase !== 'select') return; S.busy = false; runDistribution(); }, 450);
+    return;
+  }
   const quota = selectQuota();
   const idx = S.sel.indexOf(card.uid);
   if (idx >= 0) {
@@ -1317,6 +1340,14 @@ function toggleSelect(card) {
 }
 
 function runDistribution() {
+  // 2P: 양측 선택을 그대로 배분(남은 2장 폐기)
+  if (S.mode2p) {
+    const p1 = S.cards.find(c => c.uid === S.sel[0]);
+    const p2 = S.cards.find(c => c.uid === S.sel2[0]);
+    const rest = S.cards.filter(c => c !== p1 && c !== p2);
+    showBotPick({ player: [p1], bot: [p2], discarded: rest, note: '🎮 2P — 양측 선택 공개' });
+    return;
+  }
   let picked = S.cards.filter(c => S.sel.includes(c.uid));
   const rest = S.cards.filter(c => !S.sel.includes(c.uid) && !c.torn);
   let botList = [], discList = [], note = '';
@@ -1356,6 +1387,7 @@ function showBotPick(dist) {
   S.phase = 'botpick';
   render();
   S.flowTimer = setTimeout(() => {
+    if (!S) return; // 중도 이탈 가드
     // 1) 내 선택 공개
     dist.player.forEach(c => { c.owner = 'me'; c.faceDown = false; });
     render();
@@ -1382,8 +1414,13 @@ function finishDistribution(dist) {
   S.log.push({
     round: S.round,
     cards: dist.player.map(c => ({ name: c.def.name, score: c.score })),
+    bcards: dist.bot.map(c => ({ name: c.def.name, score: c.score })),
     items: S.roundItems.slice(),
   });
+  // 도감 달성 추적: 획득 카드 카운트
+  const cc = loadLS('burst.cardcount', {});
+  dist.player.forEach(c => { cc[c.def.name] = (cc[c.def.name] || 0) + 1; });
+  saveLS('burst.cardcount', cc);
   // 점수판 반영 지연: 소멸 연출+치잉 후 1초 뒤 롤 시작
   S.scoreGate = Date.now() + 1000;
   setTimeout(() => { if (S) renderStatus(); }, 1000);
@@ -1494,6 +1531,8 @@ function gameOver(win) {
   S.phase = 'over';
   stopBgm();
   render();
+  // 리플레이용 로그 보존(다음 세션 newState로 초기화되므로)
+  saveLS('burst.lastlog', S.log);
   if (win) {
     markBadge(S.diff);
     // 난이도별 통계 기록(전적 패널/최종 되돌아보기 합산용) + 연승/데일리/상세 히스토리
@@ -1506,6 +1545,11 @@ function gameOver(win) {
     // 승리: 끝.mp3 재생 종료 후 되돌아보기
     playSfxEnd('끝', () => { if (S && S.phase === 'over') showReviewFinal(true); });
     return;
+  }
+  // 엔들리스: 생존 라운드 최고 기록
+  if (S.endless) {
+    const eb = +loadLS('burst.endlessBest', 0) || 0;
+    if (S.round > eb) saveLS('burst.endlessBest', S.round);
   }
   // 패배: 즉시 되돌아보기 표
   const st = loadLS('burst.diffstats', {});
@@ -1553,6 +1597,33 @@ function toggleRadio() {
 }
 BGM.addEventListener('ended', () => { if (RADIO) nextRadio(); });
 
+/* 라운드 리플레이: log를 라운드별 스텝으로 넘겨보기 */
+function showReplay() {
+  const log = (S && S.log && S.log.length) ? S.log : (loadLS('burst.lastlog', []) || []);
+  let i = 0;
+  const box = $('#modal-box');
+  const paint = () => {
+    const r = log[i];
+    const sum = a => (a || []).reduce((s, c) => s + c.score, 0);
+    box.innerHTML = `
+      <div id="modal-result">
+        <h2>라운드 리플레이 ${log.length ? i + 1 : 0}/${log.length}</h2>
+        ${r ? `<table class="rev-table">
+          <tr><th></th><th>쓴 카드</th><th>점수</th></tr>
+          <tr><td>P1/나</td><td>${r.cards.map(c => `${c.name}(${c.score})`).join(', ') || '-'}</td><td>${sum(r.cards)}</td></tr>
+          <tr><td>P2/봇</td><td>${(r.bcards || []).map(c => `${c.name}(${c.score})`).join(', ') || '-'}</td><td>${sum(r.bcards)}</td></tr>
+        </table>` : '<div class="detail">기록 없음</div>'}
+        <div class="gal-tabs"><button class="gear-btn" id="rp-prev">◀ 이전</button><button class="gear-btn" id="rp-next">다음 ▶</button></div>
+        <button class="primary" id="modal-close">닫기</button>
+      </div>`;
+    $('#rp-prev').onclick = () => { if (i > 0) { i--; paint(); } };
+    $('#rp-next').onclick = () => { if (i < log.length - 1) { i++; paint(); } };
+    $('#modal-close').onclick = closeModal;
+  };
+  paint();
+  $('#modal-overlay').classList.remove('hidden');
+}
+
 /* 전적 상세 모달: 난이도별 최근 5판 */
 function showStatsDetail(d) {
   const st = loadLS('burst.diffstats', {});
@@ -1572,11 +1643,14 @@ function showStatsDetail(d) {
 /* 카드 도감: 아트 레벨 탭 + 카드 그리드 */
 function showGallery() {
   const box = $('#modal-box');
+  const cc = loadLS('burst.cardcount', {});
+  const distinct = CARD_POOL.filter(c => cc[c.name]).length;
   const grid = L => CARD_POOL.map(c =>
-    `<div class="gal-card"><img src="카드/LEVEL${L}/앞면/${c.name}.png" alt="${c.name}" onerror="this.remove()"><span>${c.name}</span><em>${c.score}점 · ${c.item || '-'}</em></div>`).join('');
+    `<div class="gal-card"><img src="카드/LEVEL${L}/앞면/${c.name}.png" alt="${c.name}" onerror="this.remove()"><span>${c.name}${cc[c.name] ? ` ×${cc[c.name]}` : ''}</span><em>${c.score}점 · ${c.item || '-'}</em></div>`).join('');
   box.innerHTML = `
     <div id="modal-result">
       <h2>카드 도감</h2>
+      <div class="detail">달성 ${distinct}/${CARD_POOL.length} · 획득 ${Object.values(cc).reduce((s, n) => s + n, 0)}장</div>
       <div class="gal-tabs">${[1, 2, 3, 4, 5, 6].map(L => `<button class="gear-btn gal-tab${L === 1 ? ' on' : ''}" data-l="${L}">${L}</button>`).join('')}</div>
       <div class="gal-grid" id="gal-grid">${grid(1)}</div>
       <button class="primary" id="modal-close">닫기</button>
@@ -1615,6 +1689,16 @@ function applyDevice() {
   $('#dev-pc').classList.toggle('on', DEVICE === 'pc');
   $('#dev-mobile').classList.toggle('on', DEVICE === 'mobile');
 }
+let MODE = 'solo';
+function applyMode() {
+  $('#mode-solo').classList.toggle('on', MODE === 'solo');
+  $('#mode-duo').classList.toggle('on', MODE === 'duo');
+  $('#mode-endless').classList.toggle('on', MODE === 'endless');
+}
+$('#mode-solo').onclick = () => { MODE = 'solo'; applyMode(); };
+$('#mode-duo').onclick = () => { MODE = 'duo'; applyMode(); };
+$('#mode-endless').onclick = () => { MODE = 'endless'; applyMode(); };
+applyMode();
 $('#dev-pc').onclick = () => { DEVICE = 'pc'; try { localStorage.setItem('burst.device', 'pc'); } catch {} applyDevice(); };
 $('#dev-mobile').onclick = () => { DEVICE = 'mobile'; try { localStorage.setItem('burst.device', 'mobile'); } catch {} applyDevice(); };
 applyDevice();
@@ -1790,7 +1874,8 @@ function render() {
       <div class="lobby-badges">${badges}${(() => {
       const n = + (loadLS('burst.streak', 0) || 0);
       const m = dailyMission();
-      return (n >= 1 ? `<span class="stat-row" style="display:inline-block">🔥 연승 ${n}</span> ` : '') + (m ? `<span class="stat-row" style="display:inline-block">📋 ${m.t.replace('{n}', m.n)} (${m.prog}/${m.n})${m.prog >= m.n ? ' ✓' : ''}</span>` : '');
+      const eb = +loadLS('burst.endlessBest', 0) || 0;
+      return (n >= 1 ? `<span class="stat-row" style="display:inline-block">🔥 연승 ${n}</span> ` : '') + (eb ? `<span class="stat-row" style="display:inline-block">∞ 최고 ${eb}턴</span> ` : '') + (m ? `<span class="stat-row" style="display:inline-block">📋 ${m.t.replace('{n}', m.n)} (${m.prog}/${m.n})${m.prog >= m.n ? ' ✓' : ''}</span>` : '');
     })()}</div>
     ${(() => {
       const dst = loadLS('burst.diffstats', {});
@@ -1805,7 +1890,7 @@ function render() {
       <button class="primary" id="stage-btn">다음 라운드 준비</button>
       <div class="lobby-codex"><h4>보유 아이템 도감 (${S.hand.length})</h4><div class="codex-row">${codex}</div></div>
       <div class="bot-line">${S.lobbyLine || ''}</div>
-      <div class="lobby-set"><button class="gear-btn" id="rule-btn">📖 룰북</button> <button class="gear-btn" id="gallery-btn">🎴 도감</button> <button class="gear-btn" id="radio-btn">📻 라디오</button> <button class="gear-btn" id="gear-btn">⚙ 설정</button>
+      <div class="lobby-set"><button class="gear-btn" id="rule-btn">📖 룰북</button> <button class="gear-btn" id="gallery-btn">🎴 도감</button> <button class="gear-btn" id="replay-btn">⏪ 리플레이</button> <button class="gear-btn" id="radio-btn">📻 라디오</button> <button class="gear-btn" id="gear-btn">⚙ 설정</button>
         <div id="set-panel" class="hidden">
           <label><input type="checkbox" id="set-tapsfx" ${st.tapSfx ? 'checked' : ''}> 테이블 인터랙션 소리</label>
           <label>효과 강도 <input type="range" id="set-fxgain" min="0" max="150" step="5" value="${st.fxGain ?? 100}" style="width:90px;accent-color:var(--accent)"> <span id="fxgain-val">${st.fxGain ?? 100}%</span></label>
@@ -1824,6 +1909,7 @@ function render() {
     $('#gallery-btn').onclick = showGallery;
     ov.querySelectorAll('.stat-row[data-d]').forEach(r => r.onclick = () => showStatsDetail(+r.dataset.d));
     $('#radio-btn').onclick = toggleRadio;
+    $('#replay-btn').onclick = showReplay;
   } else if (S.phase === 'prep') {
     ov.innerHTML = `<button class="primary" id="stage-btn">게임 시작</button>`;
     $('#stage-btn').onclick = startRound;
@@ -1834,6 +1920,12 @@ function render() {
 
 function renderStatus() {
   if (S.scoreGate && Date.now() < S.scoreGate) return; // 연출 후 지연 반영 구간
+  // 2P 시트 라벨: 봇/나 -> P2/P1
+  const wb = document.querySelector('#stat-bot .sb-who'), wp = document.querySelector('#stat-player .sb-who');
+  if (wb) wb.textContent = S.mode2p ? 'P2' : '봇';
+  if (wp) wp.textContent = S.mode2p ? 'P1' : '나';
+  const seatT = document.querySelector('#bot-seat span:last-child'); if (seatT) seatT.textContent = S.mode2p ? 'P2' : '봇';
+  const ava = document.querySelector('#bot-seat .ava'); if (ava) ava.textContent = S.mode2p ? '🧑' : '🤖';
   // 봇 점수 롤 먼저, 완료 후 내 점수 롤 (순차 반영)
   if (!scoreAnim['#b-score']) animDigits('#b-score', S.bScore); // 엔트리 초기화(첫 렌더 즉시 맞춤)
   if (!scoreAnim['#p-score']) animDigits('#p-score', S.pScore);
@@ -1930,8 +2022,14 @@ function renderTable() {
     re.textContent = '카드 재설정';
     re.onclick = redealCards;
     controls.appendChild(re);
-  } else if (S.phase === 'select') {
-    const quota = selectQuota();
+    } else if (S.phase === 'select') {
+      const quota = selectQuota();
+      if (S.mode2p) {
+        const n2 = document.createElement('span');
+        n2.className = 'note';
+        n2.textContent = S.pTurn === 1 ? 'P1 차례 — 카드 선택' : 'P2 차례 — 카드 선택';
+        controls.appendChild(n2);
+      }
     if (S.targeting) {
       const btn = document.createElement('button');
       btn.textContent = '대상 선택 취소';
@@ -2106,6 +2204,7 @@ function renderHand() {
   const wrap = $('#hand');
   wrap.innerHTML = '';
   $('#hand-count').textContent = S.hand.length;
+  if (S.mode2p) { wrap.insertAdjacentHTML('beforeend', '<span class="note">2P 모드: 아이템 불가</span>'); return; }
   $('#hand-count').classList.toggle('count-warn', S.hand.length >= 12);
 
   S.hand.forEach((it, i) => {
