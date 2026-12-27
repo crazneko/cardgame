@@ -299,17 +299,11 @@
       radial-gradient(38% 34% at 55% 15%, rgba(0,0,0,.4), transparent 70%);
     animation: fx-fog-drift 26s ease-in-out infinite alternate;
   }
-  /* 검은 연기/안개 플룸 + 아지랑이 스트릭(컴포짓 transform만) */
+  /* 검은 연기/안개 플룸(컴포짓 transform만) */
   @keyframes fx-smoke-drift {
     0% { transform: translate3d(-3%, 2%, 0) rotate(-2deg) scale(1); }
     50% { transform: translate3d(4%, -3%, 0) rotate(2deg) scale(1.15); }
     100% { transform: translate3d(-3%, 2%, 0) rotate(-2deg) scale(1); }
-  }
-  @keyframes fx-shimmer-waver {
-    0% { transform: translate3d(-2%, 0, 0) skewX(-3deg) scaleY(1); }
-    33% { transform: translate3d(2%, -1%, 0) skewX(2deg) scaleY(1.08); }
-    66% { transform: translate3d(-1%, 1%, 0) skewX(-1deg) scaleY(0.96); }
-    100% { transform: translate3d(-2%, 0, 0) skewX(-3deg) scaleY(1); }
   }
   #fx-smoke { position: fixed; inset: 0; pointer-events: none; z-index: 38; overflow: hidden; opacity: 0; }
   #fx-smoke::before {
@@ -320,15 +314,6 @@
       radial-gradient(36% 30% at 82% 72%, rgba(0, 0, 0, .65), transparent 72%),
       radial-gradient(46% 38% at 55% 55%, rgba(52, 58, 76, .35), transparent 75%);
     animation: fx-smoke-drift 15s ease-in-out infinite;
-  }
-  #fx-smoke::after {
-    content: ''; position: absolute; inset: -35%;
-    background:
-      repeating-linear-gradient(90deg, rgba(210, 225, 255, .1) 0 3px, transparent 3px 17px),
-      radial-gradient(16% 55% at 38% 58%, rgba(200, 220, 255, .22), transparent 70%),
-      radial-gradient(13% 48% at 64% 42%, rgba(170, 200, 255, .18), transparent 70%),
-      radial-gradient(18% 60% at 84% 66%, rgba(200, 220, 255, .2), transparent 70%);
-    animation: fx-shimmer-waver 6s ease-in-out infinite;
   }
   #fx-vignette {
     position: fixed; inset: 0; pointer-events: none; z-index: 40;
@@ -896,35 +881,27 @@ function fxTick(t) {
   // 안개 강도
   $('#fx-fog').style.opacity = on ? (0.45 + iw * 0.25).toFixed(2) : '0';
   $('#fx-smoke').style.opacity = on ? (0.7 + iw * 0.3).toFixed(2) : '0';
-  // 아지랑이 리플: 전체화면 기본, 프레임 중과(>22ms) 시 플레이 영역(카드 포함)으로 강등
+  // 아지랑이 리플(렌즈 굴절): 전체화면 displacement 필터, 모든 페이즈/브라우저 공통
+  // 프레임 중과(>22ms) 시 플레이 영역(카드 포함)으로 강등
   FX.iw = iw;
-  // FF: 정적 페이즈(로비/준비/리뷰)만 #scene 필터(래스터 1회); 라운드/confirm은 필터 off+카드 젤리 모션
-  // (#cards에 필터는 박스 클립으로 카드 잘림, preserve-3d 자식과 충돌 -> 금지)
-  const ffStatic = IS_FF && S && ['lobby', 'prep', 'review'].includes(S.phase);
-  const region = IS_FF ? (ffStatic ? $('#scene') : $('#table')) : (FXQ.mode ? $('#scene') : $('#screen-game'));
+  const region = FXQ.mode ? $('#scene') : $('#screen-game');
   if (FXRegion !== region) { if (FXRegion) FXRegion.style.filter = 'none'; FXRegion = region; }
-  const f = (on && (!IS_FF || ffStatic)) ? 'url(#ripple)' : 'none';
+  const f = on ? 'url(#ripple)' : 'none';
   if (region.style.filter !== f) region.style.filter = f;
   if (on) {
     if (IS_FF) {
-      if (ffStatic) {
-        // 정적 콘텐츠: scale 임계치 기록만(래스터 스파이크 최소화), 시프트 쓰기 없음
-        const sc = iw * 24;
-        if (Math.abs(sc - FXQ.scQ) > 6) { FXQ.scQ = sc; $('#fx-disp').setAttribute('scale', sc.toFixed(1)); }
-      }
-      // 펠트 일렁임: 필터 재래스터 대신 transform(컴포짓)으로만 모션
+      // 펠트 일렁임: 필터 재래스터 보조 모션(컴포짓)
       $('#table').style.transform =
         `skewX(${(0.5 * iw * Math.sin(t / 700)).toFixed(3)}deg) translateY(${(3 * iw * Math.sin(t / 950)).toFixed(2)}px)`;
-    } else {
-      // 반복잡 주파수 합(1730/2710/4170ms, 서로소) -> 흐름 속도가 계속 바뀌어 반복감 제거
-      const f1 = Math.sin(t / 1730), f2 = Math.sin(t / 2710 + 1.7), f3 = Math.sin(t / 4170 + 4.2);
-      $('#fx-off').setAttribute('dx', (t * 0.018 + 26 * f1 + 14 * f2).toFixed(1));
-      $('#fx-off').setAttribute('dy', (t * 0.007 + 18 * f2 + 10 * f3).toFixed(1));
-      $('#fx-disp').setAttribute('scale', (iw * 14 * (1 + 0.25 * f3)).toFixed(1));
-      if (!FXQ.done) {
-        if (FXLastT) { FXQ.n++; FXQ.acc += t - FXLastT; }
-        if (FXQ.n >= 20) { FXQ.done = true; if (FXQ.acc / FXQ.n > 22) FXQ.mode = 1; }
-      }
+    }
+    // 반복잡 주파수 합(1730/2710/4170ms, 서로소) -> 흐름 속도가 계속 바뀌어 반복감 제거
+    const f1 = Math.sin(t / 1730), f2 = Math.sin(t / 2710 + 1.7), f3 = Math.sin(t / 4170 + 4.2);
+    $('#fx-off').setAttribute('dx', (t * 0.018 + 26 * f1 + 14 * f2).toFixed(1));
+    $('#fx-off').setAttribute('dy', (t * 0.007 + 18 * f2 + 10 * f3).toFixed(1));
+    $('#fx-disp').setAttribute('scale', (iw * 14 * (1 + 0.25 * f3)).toFixed(1));
+    if (!FXQ.done) {
+      if (FXLastT) { FXQ.n++; FXQ.acc += t - FXLastT; }
+      if (FXQ.n >= 20) { FXQ.done = true; if (FXQ.acc / FXQ.n > 22) FXQ.mode = 1; }
     }
   }
   FXLastT = t;
