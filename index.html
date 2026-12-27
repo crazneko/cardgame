@@ -143,10 +143,10 @@
     position: absolute; left: 50%; top: 50%; width: 1000px; height: 470px;
     margin: -235px 0 0 -500px; transform-style: preserve-3d;
     background:
-      radial-gradient(80% 60% at 50% 40%, rgba(108,140,255,.08), transparent 70%),
-      repeating-linear-gradient(115deg, rgba(255,255,255,.05) 0 3px, transparent 3px 9px),
-      repeating-linear-gradient(25deg, rgba(255,255,255,.04) 0 2px, transparent 2px 11px),
-      linear-gradient(180deg, #232a3c, #171c29);
+      radial-gradient(80% 60% at 50% 40%, rgba(108,140,255,.05), transparent 70%),
+      repeating-linear-gradient(115deg, rgba(255,255,255,.02) 0 3px, transparent 3px 9px),
+      repeating-linear-gradient(25deg, rgba(255,255,255,.015) 0 2px, transparent 2px 11px),
+      linear-gradient(180deg, #10141d, #0b0e14);
     border: 1px solid var(--border); border-radius: 18px;
     box-shadow: 0 1px 0 rgba(255,255,255,.07) inset, 0 34px 80px rgba(0,0,0,.6);
   }
@@ -165,7 +165,7 @@
   #hud-bottom { margin-top: auto; } /* hud-top 제거 후 버튼이 위로 밀리는 것 방지 */
   #cards {
     position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%);
-    display: flex; gap: 26px; justify-content: center; transform-style: preserve-3d;
+    display: flex; gap: 12px; justify-content: center; transform-style: preserve-3d;
   }
 
   .card {
@@ -538,8 +538,8 @@
 
 <!-- 아지랑이 리플: 물결치듯 왜곡(turbulence 노이즈 + 시프트 + 변위) -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <filter id="ripple" x="-2%" y="-2%" width="104%" height="104%">
-    <feTurbulence type="fractalNoise" baseFrequency="0.004 0.006" numOctaves="1" seed="3" result="n"/>
+  <filter id="ripple" x="-10%" y="-10%" width="120%" height="120%">
+    <feTurbulence type="fractalNoise" baseFrequency="0.007 0.010" numOctaves="1" seed="3" result="n"/>
     <feOffset id="fx-off" in="n" dx="0" dy="0" result="no"/>
     <feDisplacementMap id="fx-disp" in="SourceGraphic" in2="no" scale="0" xChannelSelector="R" yChannelSelector="G"/>
   </filter>
@@ -891,8 +891,9 @@ function fxTick(t) {
   if (on) {
     // 반복잡 주파수 합(1730/2710/4170ms, 서로소) -> 흐름 속도가 계속 바뀌어 반복감 제거
       const f1 = Math.sin(t / 1730), f2 = Math.sin(t / 2710 + 1.7), f3 = Math.sin(t / 4170 + 4.2);
-      $('#fx-off').setAttribute('dx', (t * 0.018 + 26 * f1 + 14 * f2).toFixed(1));
-      $('#fx-off').setAttribute('dy', (t * 0.007 + 18 * f2 + 10 * f3).toFixed(1));
+    // 유한 범위만(t 드리프트 제거: 필터 영역 밖 노이즈 유출 = 네모 아티팩트 원인), 서로소 주기 합으로 비반복 유지
+    $('#fx-off').setAttribute('dx', (26 * f1 + 14 * f2).toFixed(1));
+    $('#fx-off').setAttribute('dy', (18 * f2 + 10 * f3).toFixed(1));
       $('#fx-disp').setAttribute('scale', (iw * 28 * (1 + 0.25 * f3)).toFixed(1));
       if (!FXQ.done) {
         if (FXLastT) { FXQ.n++; FXQ.acc += t - FXLastT; }
