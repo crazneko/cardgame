@@ -911,9 +911,9 @@ function fxTick(t) {
   w.style.setProperty('--fyw', `${(3 * iw * Math.sin(t / 900)).toFixed(2)}px`);
   // 안개 강도
   $('#fx-fog').style.opacity = on ? (0.45 + iw * 0.25).toFixed(2) : '0';
-  // 아지랑이 리플: 정적인 테이블 표면만 왜곡(카드 제외=재래스터 1회, animate 콘텐츠 없음)
+  // 아지랑이 리플: 화면 전체(카드/UI 포함) 왜곡 — 사용자 요청
   const f = on ? 'url(#ripple)' : 'none';
-  if ($('#table').style.filter !== f) $('#table').style.filter = f;
+  if ($('#screen-game').style.filter !== f) $('#screen-game').style.filter = f;
   if (on) {
     const sc = iw * 14;
     if (Math.abs(sc - FX.sc) > 0.5) { FX.sc = sc; $('#fx-disp').setAttribute('scale', sc.toFixed(1)); }
