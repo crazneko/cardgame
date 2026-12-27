@@ -2853,8 +2853,16 @@ $('#btn-restart').addEventListener('click', () => {
   if (confirm(T('게임을 재시작하고 메뉴로 돌아갈까요?'))) backToMenu();
 });
 buildMenu();
-const BUILD = 'v7';
+const BUILD = 'v8';
 try { $('#build-tag').textContent = 'build ' + BUILD; } catch {}
+/* Pages 캐시(max-age=600)로 eski HTML이 떠 있을 때 자기 치유: no-store로 최신 버전 확인, 다르면 캐시 우회 URL로 재로드 */
+(async () => {
+  try {
+    const res = await fetch(location.pathname + '?v=' + BUILD + Math.random(), { cache: 'no-store' });
+    const m = (await res.text()).match(/const BUILD = '(v\d+)'/);
+    if (m && m[1] !== BUILD) location.replace(location.pathname + '?v=' + m[1]);
+  } catch {}
+})();
 playMenuMusic();
 /* 메뉴: 배지 초기화 버튼 */
 $('#btn-reset-badges').onclick = () => {
