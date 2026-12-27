@@ -279,7 +279,6 @@
   .stat-row { color: var(--muted); font-size: 12px; margin: 2px 0; }
   .lobby-stats { margin: 4px 0 8px; }
   .bot-line { color: var(--muted); font-size: 12px; font-style: italic; margin: 4px 0; }
-  .fortune-box { color: var(--fg); font-size: 13px; margin: 6px 0; padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px; }
   .gal-tabs { display: flex; gap: 6px; margin: 8px 0; }
   .gal-tab.on { border-color: var(--accent); color: var(--fg); }
   .gal-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 8px 0; }
@@ -996,11 +995,6 @@ const BOT_LINES = [
   '오늘 손이 좋다 — 네 쪽은 모르겠음.', '재대결 세 번째면 내 승리로 간주.',
   '아이템 12장 채워도 소용없어.', '로비에 앉아 이기는 게 실력이지.', '봇의 과묵함은 실력의 증거.',
 ];
-const FORTUNE_LINES = [
-  '큰 판은 내일, 작은 건 지금.', '물의 기운이 먼저 찾아온다 — 조심해.', '아이템이 오늘 너를 도와줄 것이다.',
-  '상한과 한 뼘 — 오늘만큼은 운이 따른다.', '재대결의 기운이 감지된다.', '5점 카드의 손이 높은 날.',
-  '조용히 쌓아 올리면 이긴다.', '봇이 방심 중이다 — 지금이 타이밍.',
-];
 function enterLobby(L) { S.phase = 'lobby'; S.lobbyIdx = L; S.lobbyLine = BOT_LINES[Math.floor(Math.random() * BOT_LINES.length)]; playLobbyMusic(L); render(); }
 function enterPrep() {
   // 준비 BGM: 난이도 1~6 = 준비1 루프, 7~12 = 준비2 루프(BGM.loop=true)
@@ -1533,22 +1527,6 @@ function showGallery() {
   $('#modal-close').onclick = closeModal;
 }
 
-/* 오늘의 운세: 하루 1회 랜덤 카드 + 문장 */
-function showFortune() {
-  const d = new Date();
-  const key = `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
-  let f = null;
-  try { f = JSON.parse(localStorage.getItem('burst.fortune')); } catch {}
-  if (!f || f.d !== key) {
-    const c = CARD_POOL[Math.floor(Math.random() * CARD_POOL.length)];
-    f = { d: key, card: c.name, score: c.score, line: FORTUNE_LINES[Math.floor(Math.random() * FORTUNE_LINES.length)] };
-    try { localStorage.setItem('burst.fortune', JSON.stringify(f)); } catch {}
-  }
-  const el = $('#fortune-box');
-  el.classList.remove('hidden');
-  el.innerHTML = `🔮 오늘의 행운 카드: <b>${f.card}</b>(${f.score}점) — ${f.line}`;
-}
-
 /* 룰북 모달: 카드 풀/아이템 표(데이터에서 생성) */
 function showRulebook() {
   const cards = CARD_POOL.map(c => `<tr><td>${c.name}</td><td>${c.score}</td><td>${c.item || '-'}</td></tr>`).join('');
@@ -1756,8 +1734,7 @@ function render() {
       <button class="primary" id="stage-btn">다음 라운드 준비</button>
       <div class="lobby-codex"><h4>보유 아이템 도감 (${S.hand.length})</h4><div class="codex-row">${codex}</div></div>
       <div class="bot-line">${S.lobbyLine || ''}</div>
-      <div id="fortune-box" class="fortune-box hidden"></div>
-      <div class="lobby-set"><button class="gear-btn" id="rule-btn">📖 룰북</button> <button class="gear-btn" id="gallery-btn">🎴 도감</button> <button class="gear-btn" id="fortune-btn">🔮 운세</button> <button class="gear-btn" id="gear-btn">⚙ 설정</button>
+      <div class="lobby-set"><button class="gear-btn" id="rule-btn">📖 룰북</button> <button class="gear-btn" id="gallery-btn">🎴 도감</button> <button class="gear-btn" id="gear-btn">⚙ 설정</button>
         <div id="set-panel" class="hidden">
           <label><input type="checkbox" id="set-tapsfx" ${st.tapSfx ? 'checked' : ''}> 테이블 인터랙션 소리</label>
           <label>효과 강도 <input type="range" id="set-fxgain" min="0" max="150" step="5" value="${st.fxGain ?? 100}" style="width:90px;accent-color:var(--accent)"> <span id="fxgain-val">${st.fxGain ?? 100}%</span></label>
@@ -1774,7 +1751,6 @@ function render() {
     $('#set-sfxpct').oninput = e => { SFXP = +e.target.value / 100; $('#sfxpct-val').textContent = e.target.value + '%'; setSettings({ sfxPct: +e.target.value }); };
     $('#rule-btn').onclick = showRulebook;
     $('#gallery-btn').onclick = showGallery;
-    $('#fortune-btn').onclick = showFortune;
   } else if (S.phase === 'prep') {
     ov.innerHTML = `<button class="primary" id="stage-btn">게임 시작</button>`;
     $('#stage-btn').onclick = startRound;
