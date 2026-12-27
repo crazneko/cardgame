@@ -315,6 +315,9 @@
       radial-gradient(46% 38% at 55% 55%, rgba(52, 58, 76, .35), transparent 75%);
     animation: fx-smoke-drift 15s ease-in-out infinite;
   }
+  /* 화면 워프 가시화 그레인: 필터 안 전체화면 점 노이즈 -> displacement가 화면 전체 일렁임으로 읽히게 */
+  #fx-grain { position: absolute; inset: 0; pointer-events: none; z-index: 30; opacity: 0;
+    background: radial-gradient(rgba(255,255,255,.55) .6px, transparent .8px) 0 0 / 3px 3px; }
   #fx-vignette {
     position: fixed; inset: 0; pointer-events: none; z-index: 40;
     /* 주변부 비네트: 그라데이션만(블러 컴포짓 제거) */
@@ -574,6 +577,7 @@
 
   <div id="mid">
     <div id="scene">
+    <div id="fx-grain"></div>
       <div id="cam">
         <div id="world">
           <div id="table">
@@ -761,6 +765,8 @@ let pendRAF = null, pendPrev = 0;
 function pendTick(now) {
   const dt = Math.min(0.033, (now - pendPrev) / 1000);
   pendPrev = now;
+  // FF: 카드 동결(일렁임은 화면 레벨: 펠트 wobble+연기로), 필터 안 정적
+  if (IS_FF) { pendRAF = requestAnimationFrame(pendTick); return; }
   document.querySelectorAll('#cards .slot.hanging').forEach((slot, i) => {
     const el = slot.querySelector('.hangwrap');
     if (!el) return;
@@ -881,6 +887,8 @@ function fxTick(t) {
   // 안개 강도
   $('#fx-fog').style.opacity = on ? (0.45 + iw * 0.25).toFixed(2) : '0';
   $('#fx-smoke').style.opacity = on ? (0.7 + iw * 0.3).toFixed(2) : '0';
+  // 그레인: Chromium만(필터 워프 가시화); FF는 필터 off라 정적 점 무의미 -> 0
+  $('#fx-grain').style.opacity = (on && !IS_FF) ? '0.35' : '0';
   // 아지랑이 리플(렌즈 굴절): displacement 필터
   // Chromium: 전체화면 상시 + per-frame 플로우. FF: 필터 완전 off
   // proof: 콘텐츠 동결(정적)로 재래스터 1회 만들었는데도 끊김 = FF 필터 무효화가 문서 애니메이션마다
@@ -890,6 +898,11 @@ function fxTick(t) {
   if (FXRegion !== region) { if (FXRegion) FXRegion.style.filter = 'none'; FXRegion = region; }
   const f = (on && !IS_FF) ? 'url(#ripple)' : 'none';
   if (region.style.filter !== f) region.style.filter = f;
+  if (on && IS_FF) {
+    // FF 화면 레벨 일렁임: 펠트 wobble(컴포짓) - 카드 동결 상태에서 화면 전체가 출렁이게
+    $('#table').style.transform =
+      `skewX(${(0.5 * iw * Math.sin(t / 700)).toFixed(3)}deg) translateY(${(3 * iw * Math.sin(t / 950)).toFixed(2)}px)`;
+  }
   if (on && !IS_FF) {
     // 반복잡 주파수 합(1730/2710/4170ms, 서로소) -> 흐름 속도가 계속 바뀌어 반복감 제거
       const f1 = Math.sin(t / 1730), f2 = Math.sin(t / 2710 + 1.7), f3 = Math.sin(t / 4170 + 4.2);
