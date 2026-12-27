@@ -1000,6 +1000,7 @@ const BOT_LINES = [
 function enterLobby(L) { S.phase = 'lobby'; S.lobbyIdx = L; S.lobbyLine = BOT_LINES[Math.floor(Math.random() * BOT_LINES.length)]; playLobbyMusic(L); render(); }
 function enterPrep() {
   // 준비 BGM: 난이도 1~6 = 준비1 루프, 7~12 = 준비2 루프(BGM.loop=true)
+  if (RADIO) toggleRadio(); // 라디오는 로비 전용: 게임 진입 시 정지
   S.phase = 'prep'; playTrack(S.diff <= 6 ? '라운드 준비1' : '라운드 준비2'); render();
 }
 function startRound() {
@@ -1014,6 +1015,7 @@ function startRound() {
 
 function newRound() {
   S.round++;
+  const dl = dailyLoad(); dl.rounds++; dailySave(dl);
   if (S.autoResolveTimer) { clearTimeout(S.autoResolveTimer); S.autoResolveTimer = null; }
   if (S.flowTimer) { clearTimeout(S.flowTimer); S.flowTimer = null; }
   S.flags = { twoHand: false, bell: false, doping: false, breakthrough: false };
@@ -1494,19 +1496,77 @@ function gameOver(win) {
   render();
   if (win) {
     markBadge(S.diff);
-    // 난이도별 통계 기록(전적 패널/최종 되돌아보기 합산용)
+    // 난이도별 통계 기록(전적 패널/최종 되돌아보기 합산용) + 연승/데일리/상세 히스토리
     const st = loadLS('burst.diffstats', {});
-    st[S.diff] = { rounds: S.round, pScore: S.pScore, bScore: S.bScore, w: 1, l: st[S.diff]?.l || 0 };
+    const hist = ((st[S.diff] || {}).hist || []).concat([{ w: 1, rounds: S.round, pScore: S.pScore, bScore: S.bScore }]).slice(-5);
+    st[S.diff] = { rounds: S.round, pScore: S.pScore, bScore: S.bScore, w: 1, l: st[S.diff]?.l || 0, hist };
     saveLS('burst.diffstats', st);
+    saveLS('burst.streak', (+loadLS('burst.streak', 0) || 0) + 1);
+    const dl = dailyLoad(); dl.wins++; dailySave(dl);
     // 승리: 끝.mp3 재생 종료 후 되돌아보기
     playSfxEnd('끝', () => { if (S && S.phase === 'over') showReviewFinal(true); });
     return;
   }
   // 패배: 즉시 되돌아보기 표
   const st = loadLS('burst.diffstats', {});
-  st[S.diff] = { rounds: S.round, pScore: S.pScore, bScore: S.bScore, w: st[S.diff]?.w || 0, l: (st[S.diff]?.l || 0) + 1 };
+  const hist = ((st[S.diff] || {}).hist || []).concat([{ w: 0, rounds: S.round, pScore: S.pScore, bScore: S.bScore }]).slice(-5);
+  st[S.diff] = { rounds: S.round, pScore: S.pScore, bScore: S.bScore, w: st[S.diff]?.w || 0, l: (st[S.diff]?.l || 0) + 1, hist };
   saveLS('burst.diffstats', st);
+  saveLS('burst.streak', 0);
   showReviewFinal(false);
+}
+
+/* 연승/데일리 미션 */
+function dailyLoad() {
+  const d = new Date();
+  const key = `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+  let v = null;
+  try { v = JSON.parse(localStorage.getItem('burst.daily')); } catch {}
+  if (!v || v.d !== key) v = { d: key, rounds: 0, wins: 0 };
+  return v;
+}
+function dailySave(v) { try { localStorage.setItem('burst.daily', JSON.stringify(v)); } catch {} }
+const MISSIONS = [
+  { t: '오늘 라운드 {n}판 플레이', n: 3, prog: v => v.rounds },
+  { t: '오늘 1판 승리', n: 1, prog: v => v.wins },
+];
+function dailyMission() {
+  const doy = Math.floor((Date.now() - new Date(new Date().getFullYear(), 0, 0).getTime()) / 864e5);
+  const m = MISSIONS[doy % MISSIONS.length];
+  return { t: m.t, n: m.n, prog: m.prog(dailyLoad()) };
+}
+
+/* 로비 라디오: 트랙 랜덤 순회(루프 off), 버튼으로 on/off */
+let RADIO = false;
+const RADIO_TRACKS = ['로비0~3', '로비4~6', '로비7~9', '로비10~12', '라운드 준비1', '라운드 준비2', '라운드 되돌아보기', '난이도 선택'];
+function nextRadio() {
+  BGM.src = `음악/${RADIO_TRACKS[Math.floor(Math.random() * RADIO_TRACKS.length)]}.mp3`;
+  BGM.play().catch(() => {});
+}
+function toggleRadio() {
+  RADIO = !RADIO;
+  BGM.loop = !RADIO;
+  if (RADIO) nextRadio();
+  else if (S) playLobbyMusic(S.lobbyIdx);
+  const rb = $('#radio-btn');
+  if (rb) rb.classList.toggle('on', RADIO);
+}
+BGM.addEventListener('ended', () => { if (RADIO) nextRadio(); });
+
+/* 전적 상세 모달: 난이도별 최근 5판 */
+function showStatsDetail(d) {
+  const st = loadLS('burst.diffstats', {});
+  const hist = (st[d] && st[d].hist) || [];
+  const rows = hist.map((h, i) => `<tr><td>${hist.length - i}</td><td>${h.w ? '승' : '패'}</td><td>${h.rounds}턴</td><td>${h.pScore}</td><td>${h.bScore}</td></tr>`).join('') || '<tr><td colspan="5">기록 없음</td></tr>';
+  const box = $('#modal-box');
+  box.innerHTML = `
+    <div id="modal-result">
+      <h2>난이도 ${d} 전적</h2>
+      <table class="rev-table"><tr><th>#</th><th>결과</th><th>라운드</th><th>내 점수</th><th>봇 점수</th></tr>${rows}</table>
+      <button class="primary" id="modal-close">닫기</button>
+    </div>`;
+  $('#modal-overlay').classList.remove('hidden');
+  $('#modal-close').onclick = closeModal;
 }
 
 /* 카드 도감: 아트 레벨 탭 + 카드 그리드 */
@@ -1636,6 +1696,7 @@ function showFinalSummary() {
 }
 
 function backToMenu() {
+  if (RADIO) toggleRadio();
   if (S && S.autoResolveTimer) clearTimeout(S.autoResolveTimer);
   if (S && S.flowTimer) clearTimeout(S.flowTimer);
   stopBgm();
@@ -1726,21 +1787,25 @@ function render() {
     ).join('') || '<span class="badge-empty">보유 아이템 없음</span>';
     const st = getSettings();
     ov.innerHTML = `<div class="lobby-col">
-      <div class="lobby-badges">${badges}</div>
+      <div class="lobby-badges">${badges}${(() => {
+      const n = + (loadLS('burst.streak', 0) || 0);
+      const m = dailyMission();
+      return (n >= 1 ? `<span class="stat-row" style="display:inline-block">🔥 연승 ${n}</span> ` : '') + (m ? `<span class="stat-row" style="display:inline-block">📋 ${m.t.replace('{n}', m.n)} (${m.prog}/${m.n})${m.prog >= m.n ? ' ✓' : ''}</span>` : '');
+    })()}</div>
     ${(() => {
       const dst = loadLS('burst.diffstats', {});
       const rows = Object.keys(dst).sort((a, b) => a - b)
         .map(d => {
           const w = dst[d].w || 0, l = dst[d].l || 0;
           const pct = w + l ? Math.round(w / (w + l) * 100) : 0;
-          return `<div class="stat-row">난이도 ${d} · ${w}승 ${l}패${dst[d].rounds ? ` · 최근 ${dst[d].rounds}턴` : ''} <span class="stat-bar"><i style="width:${pct}%"></i></span> ${pct}%</div>`;
+          return `<div class="stat-row" data-d="${d}">난이도 ${d} · ${w}승 ${l}패${dst[d].rounds ? ` · 최근 ${dst[d].rounds}턴` : ''} <span class="stat-bar"><i style="width:${pct}%"></i></span> ${pct}%</div>`;
         }).join('');
       return rows ? `<div class="lobby-stats">${rows}</div>` : '';
     })()}
       <button class="primary" id="stage-btn">다음 라운드 준비</button>
       <div class="lobby-codex"><h4>보유 아이템 도감 (${S.hand.length})</h4><div class="codex-row">${codex}</div></div>
       <div class="bot-line">${S.lobbyLine || ''}</div>
-      <div class="lobby-set"><button class="gear-btn" id="rule-btn">📖 룰북</button> <button class="gear-btn" id="gallery-btn">🎴 도감</button> <button class="gear-btn" id="gear-btn">⚙ 설정</button>
+      <div class="lobby-set"><button class="gear-btn" id="rule-btn">📖 룰북</button> <button class="gear-btn" id="gallery-btn">🎴 도감</button> <button class="gear-btn" id="radio-btn">📻 라디오</button> <button class="gear-btn" id="gear-btn">⚙ 설정</button>
         <div id="set-panel" class="hidden">
           <label><input type="checkbox" id="set-tapsfx" ${st.tapSfx ? 'checked' : ''}> 테이블 인터랙션 소리</label>
           <label>효과 강도 <input type="range" id="set-fxgain" min="0" max="150" step="5" value="${st.fxGain ?? 100}" style="width:90px;accent-color:var(--accent)"> <span id="fxgain-val">${st.fxGain ?? 100}%</span></label>
@@ -1757,6 +1822,8 @@ function render() {
     $('#set-sfxpct').oninput = e => { SFXP = +e.target.value / 100; $('#sfxpct-val').textContent = e.target.value + '%'; setSettings({ sfxPct: +e.target.value }); };
     $('#rule-btn').onclick = showRulebook;
     $('#gallery-btn').onclick = showGallery;
+    ov.querySelectorAll('.stat-row[data-d]').forEach(r => r.onclick = () => showStatsDetail(+r.dataset.d));
+    $('#radio-btn').onclick = toggleRadio;
   } else if (S.phase === 'prep') {
     ov.innerHTML = `<button class="primary" id="stage-btn">게임 시작</button>`;
     $('#stage-btn').onclick = startRound;
