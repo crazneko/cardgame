@@ -881,27 +881,36 @@ function fxTick(t) {
   // 안개 강도
   $('#fx-fog').style.opacity = on ? (0.45 + iw * 0.25).toFixed(2) : '0';
   $('#fx-smoke').style.opacity = on ? (0.7 + iw * 0.3).toFixed(2) : '0';
-  // 아지랑이 리플(렌즈 굴절): 전체화면 displacement 필터, 모든 페이즈/브라우저 공통
-  // 프레임 중과(>22ms) 시 플레이 영역(카드 포함)으로 강등
+  // 아지랑이 리플(렌즈 굴절): displacement 필터
+  // Chromium: 전체화면 상시. FF: animate 콘텐츠 위 per-frame 재래스터 = 끊김 proof ->
+  //          정적 페이즈(로비/리뷰)만 필터(래스터 1회; 준비는 행마 진자라 animate),
+  //          animate 페이즈는 필터 off+컴포짓 모션(행마/펠트)+연기 레이어로 대체
   FX.iw = iw;
-  const region = FXQ.mode ? $('#scene') : $('#screen-game');
+  const ffStatic = IS_FF && S && ['lobby', 'review'].includes(S.phase);
+  const region = (IS_FF && !ffStatic) ? $('#screen-game') : (FXQ.mode ? $('#scene') : $('#screen-game'));
   if (FXRegion !== region) { if (FXRegion) FXRegion.style.filter = 'none'; FXRegion = region; }
-  const f = on ? 'url(#ripple)' : 'none';
+  const f = (on && (!IS_FF || ffStatic)) ? 'url(#ripple)' : 'none';
   if (region.style.filter !== f) region.style.filter = f;
   if (on) {
     if (IS_FF) {
       // 펠트 일렁임: 필터 재래스터 보조 모션(컴포짓)
       $('#table').style.transform =
         `skewX(${(0.5 * iw * Math.sin(t / 700)).toFixed(3)}deg) translateY(${(3 * iw * Math.sin(t / 950)).toFixed(2)}px)`;
-    }
-    // 반복잡 주파수 합(1730/2710/4170ms, 서로소) -> 흐름 속도가 계속 바뀌어 반복감 제거
-    const f1 = Math.sin(t / 1730), f2 = Math.sin(t / 2710 + 1.7), f3 = Math.sin(t / 4170 + 4.2);
-    $('#fx-off').setAttribute('dx', (t * 0.018 + 26 * f1 + 14 * f2).toFixed(1));
-    $('#fx-off').setAttribute('dy', (t * 0.007 + 18 * f2 + 10 * f3).toFixed(1));
-    $('#fx-disp').setAttribute('scale', (iw * 14 * (1 + 0.25 * f3)).toFixed(1));
-    if (!FXQ.done) {
-      if (FXLastT) { FXQ.n++; FXQ.acc += t - FXLastT; }
-      if (FXQ.n >= 20) { FXQ.done = true; if (FXQ.acc / FXQ.n > 22) FXQ.mode = 1; }
+      if (ffStatic) {
+        // 정적 콘텐츠: scale 임계치 기록만(재래스터 스파이크 최소화), 시프트 쓰기 없음
+        const sc = iw * 24;
+        if (Math.abs(sc - FXQ.scQ) > 6) { FXQ.scQ = sc; $('#fx-disp').setAttribute('scale', sc.toFixed(1)); }
+      }
+    } else {
+      // 반복잡 주파수 합(1730/2710/4170ms, 서로소) -> 흐름 속도가 계속 바뀌어 반복감 제거
+      const f1 = Math.sin(t / 1730), f2 = Math.sin(t / 2710 + 1.7), f3 = Math.sin(t / 4170 + 4.2);
+      $('#fx-off').setAttribute('dx', (t * 0.018 + 26 * f1 + 14 * f2).toFixed(1));
+      $('#fx-off').setAttribute('dy', (t * 0.007 + 18 * f2 + 10 * f3).toFixed(1));
+      $('#fx-disp').setAttribute('scale', (iw * 14 * (1 + 0.25 * f3)).toFixed(1));
+      if (!FXQ.done) {
+        if (FXLastT) { FXQ.n++; FXQ.acc += t - FXLastT; }
+        if (FXQ.n >= 20) { FXQ.done = true; if (FXQ.acc / FXQ.n > 22) FXQ.mode = 1; }
+      }
     }
   }
   FXLastT = t;
