@@ -286,6 +286,9 @@
   .gal-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 8px 0; }
   .gal-card { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; }
   .gal-card img { width: 100%; border-radius: 8px; border: 1px solid var(--border); }
+  .gal-card3d { position: relative; width: 100%; transform-style: preserve-3d; }
+  .gal-card3d .gal-face { backface-visibility: hidden; -webkit-backface-visibility: hidden; pointer-events: none; user-select: none; }
+  .gal-card3d .gal-back { position: absolute; inset: 0; transform: rotateY(180deg); }
   .gal-card em { color: var(--muted); font-style: normal; }
   .gal-bar { height: 6px; background: var(--border); border-radius: 3px; margin: 2px 0 6px; }
   .gal-bar i { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
@@ -1951,7 +1954,7 @@ function showGallery(L = galLevel) {
     return CARD_POOL
       .filter(c => galFilter === 'all' || (galFilter === 'own' ? g[c.name] : !g[c.name]))
       .filter(c => !q || c.name.includes(q) || (/^-?\d+$/.test(q) && c.score === +q))
-      .map(c => `<div class="gal-card" data-n="${c.name}" style="cursor:pointer"><img src="카드/LEVEL${l}/앞면/${c.name}.png" alt="${c.name}" onerror="this.remove()"><span>${c.name}${g[c.name] ? ` ×${g[c.name].n}` : ''}</span><em>${c.score}점 · ${c.item || '-'}</em></div>`).join('');
+      .map(c => `<div class="gal-card" data-n="${c.name}" style="cursor:pointer"><div class="gal-card3d"><img class="gal-face" src="카드/LEVEL${l}/앞면/${c.name}.png" alt="${c.name}" onerror="this.remove()"><img class="gal-face gal-back" src="카드/LEVEL${l}/뒷면.png" alt="" onerror="this.remove()"></div><span>${c.name}${g[c.name] ? ` ×${g[c.name].n}` : ''}</span><em>${c.score}점 · ${c.item || '-'}</em></div>`).join('');
   };
   const allOwned = [1, 2, 3, 4, 5, 6].reduce((s, l) => s + ownedN(l), 0);
   const mdAll = loadLS('burst.galmedal', {});
@@ -1976,7 +1979,22 @@ function showGallery(L = galLevel) {
   box.querySelectorAll('#gal-filter .gal-f').forEach(b => b.onclick = () => { galFilter = b.dataset.f; showGallery(L); });
   const gs = $('#gal-search');
   gs.oninput = () => { galSearch = gs.value; $('#gal-grid').innerHTML = grid(L); gs.focus(); };
-  box.querySelectorAll('#gal-grid .gal-card').forEach(el => el.onclick = () => showCardDetail(L, el.dataset.n));
+  box.querySelectorAll('#gal-grid .gal-card').forEach(el => el.onclick = () => { if (el.dataset.dragged) { delete el.dataset.dragged; return; } showCardDetail(L, el.dataset.n); });
+  const rot3d = {};
+  const gg = $('#gal-grid');
+  gg.addEventListener('pointerdown', e => {
+    const card = e.target.closest('.gal-card'); if (!card) return;
+    delete card.dataset.dragged;
+    const key = card.dataset.n + ':' + galLevel;
+    const st = rot3d[key] || (rot3d[key] = { x: 0, y: 0 });
+    const box3 = card.querySelector('.gal-card3d');
+    const sx = e.clientX, sy = e.clientY, ox = st.x, oy = st.y;
+    let moved = 0;
+    const apply = () => { box3.style.transform = `rotateX(${st.x}deg) rotateY(${st.y}deg)`; };
+    const mv = ev => { st.x = ox - (ev.clientY - sy) * 0.5; st.y = oy + (ev.clientX - sx) * 0.5; moved = Math.max(moved, Math.abs(ev.clientX - sx) + Math.abs(ev.clientY - sy)); apply(); };
+    const up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); if (moved > 5) card.dataset.dragged = '1'; };
+    addEventListener('pointermove', mv); addEventListener('pointerup', up);
+  });
   $('#modal-close').onclick = closeModal;
 }
 /* 도감 상세: 카드 정보 + 획득 타임라인 */
