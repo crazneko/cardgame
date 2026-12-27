@@ -895,13 +895,15 @@ function fxTick(t) {
   FX.spike *= 0.95;
   const on = FX.cur > 0.03 || (S && S.lobbyIdx > 0 && FX.spike > 0.03);
   document.body.classList.toggle('no-fx', !on);
-  $('#fx-vignette').style.opacity = on ? '1' : '0';
+  // 앰비언트(비네트/안개/ 연기)도 강도에 비례해 페이드: 난이도1=0 -> 12=풀
+  const vis = Math.min(1, FX.cur);
+  $('#fx-vignette').style.opacity = on ? vis.toFixed(2) : '0';
   // 일렁임 모션: 컴포짓 전용 transform 흔들림(재래스터 없음, 60fps)
   // 하한 제거: 강도는 난이도에 비례해 0(난이도1)~1.8(난이도12)로 연속 증가
   const iw = on ? Math.min(FX.cur, 1.8) : 0;
-  // 안개 강도
-  $('#fx-fog').style.opacity = on ? (0.45 + iw * 0.25).toFixed(2) : '0';
-  $('#fx-smoke').style.opacity = on ? (0.7 + iw * 0.3).toFixed(2) : '0';
+  // 안개/ 연기 강도: vis 게이트로 저난이도에서 서서히
+  $('#fx-fog').style.opacity = on ? ((0.45 + iw * 0.25) * vis).toFixed(2) : '0';
+  $('#fx-smoke').style.opacity = on ? ((0.7 + iw * 0.3) * vis).toFixed(2) : '0';
   // 아지랑이 리플(렌즈 굴절): 전 브라우저 전체화면 필터(룩 통일 결정)
   // FF calm-warp: 문서 애니메이션 동결 + 쓰기 80ms 스로틀(재래스터 12/s 수준) + 프로브 데드 폴백
   FX.iw = iw;
