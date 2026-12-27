@@ -280,6 +280,16 @@
   @keyframes tap-pulse { 0% { filter: brightness(1); } 40% { filter: brightness(1.35); } 100% { filter: brightness(1); } }
   #table.tap-bounce { animation: tap-pulse .25s ease-out; }
 
+  /* 주변부 시야 흐림: 가장자리 블러+비네트(중앙 가독성 유지) */
+  #fx-vignette {
+    position: fixed; inset: 0; pointer-events: none; z-index: 40;
+    backdrop-filter: blur(3px);
+    -webkit-backdrop-filter: blur(3px);
+    -webkit-mask-image: radial-gradient(ellipse at center, transparent 42%, black 78%);
+    mask-image: radial-gradient(ellipse at center, transparent 42%, black 78%);
+    background: radial-gradient(ellipse at center, transparent 55%, rgba(5,6,10,.55) 100%);
+  }
+
   /* 툴팁 */
   .tip { position: relative; }
   .tip:hover::after {
@@ -502,6 +512,24 @@
 </head>
 <body>
 
+<!-- 화면 효과 필터: 열파 왜곡 + 크로마 잔상 + 고스트 -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="fx" x="-5%" y="-5%" width="110%" height="110%">
+    <feTurbulence id="fx-turb" type="fractalNoise" baseFrequency="0.006 0.009" numOctaves="2" seed="7" result="noise"/>
+    <feDisplacementMap id="fx-disp" in="SourceGraphic" in2="noise" scale="0" xChannelSelector="R" yChannelSelector="G" result="disp"/>
+    <feColorMatrix in="disp" type="matrix" values="1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0" result="cr"/>
+    <feOffset id="fx-ro" in="cr" dx="0" dy="0" result="cro"/>
+    <feColorMatrix in="disp" type="matrix" values="0 0 0 0 0 0 1 0 0 0 0 0 0 0 0 0 0 0 1 0" result="cg"/>
+    <feColorMatrix in="disp" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0 1 0" result="cb"/>
+    <feOffset id="fx-bo" in="cb" dx="0" dy="0" result="cbo"/>
+    <feBlend in="cro" in2="cg" mode="screen" result="crg"/>
+    <feBlend in="crg" in2="cbo" mode="screen" result="chroma"/>
+    <feOffset id="fx-gh" in="chroma" dx="0" dy="0" result="gh"/>
+    <feComponentTransfer in="gh" result="gha"><feFuncA type="linear" slope="0.25"/></feComponentTransfer>
+    <feBlend in="chroma" in2="gha" mode="screen"/>
+  </filter>
+</svg>
+
 <!-- ================= 메뉴 ================= -->
 <section id="screen-menu">
   <h1>🎴 버스트 카드 게임</h1>
@@ -594,6 +622,7 @@
 </section>
 
 <!-- ================= 모달 ================= -->
+<div id="fx-vignette"></div>
 <div id="modal-overlay" class="hidden">
   <div id="modal-box"></div>
 </div>
@@ -842,6 +871,37 @@ function playLobbyMusic(L) {
 
 /* 효과음: 단발 재생(실패 무시) */
 function playSfx(name) { const a = new Audio(`효과음/${name}.mp3`); a.play().catch(() => {}); }
+/* ===== 화면 효과: 아지랑이/크로마 잔상/고스트 (로비 번호↑ = 강도↑) ===== */
+const FX = { cur: 0.3, spike: 0, frame: 0 };
+function fxSpike(v) { FX.spike = Math.min(2.5, FX.spike + v); }
+function fxCapNear() {
+  if (!S) return 0;
+  return (S.pCap - S.pScore <= 10 || S.bCap - S.bScore <= 3) ? 1 : 0;
+}
+function fxTick(t) {
+  requestAnimationFrame(fxTick);
+  if (++FX.frame % 3) return; // 필터attribute 갱신 스로틀(~20fps)
+  const breathe = 0.7 + 0.3 * Math.sin(t / 1100);
+  const lobby = S ? 1 + S.lobbyIdx * 0.06 : 0.5;
+  const target = lobby * (0.45 + 0.55 * breathe) + FX.spike + fxCapNear() * 0.9;
+  FX.cur += (target - FX.cur) * 0.06;
+  FX.spike *= 0.95;
+  // 효과 항상 적용(필터 켜짐/끄기 없음)
+  if ($('#screen-menu').style.filter !== 'url(#fx)') {
+    $('#screen-menu').style.filter = 'url(#fx)';
+    $('#screen-game').style.filter = 'url(#fx)';
+  }
+  const i = Math.max(0.12, Math.min(FX.cur, 1.8));
+  $('#fx-turb').setAttribute('baseFrequency', `${(0.004 + 0.004 * breathe).toFixed(4)} ${(0.007 + 0.006 * breathe).toFixed(4)}`);
+  $('#fx-disp').setAttribute('scale', (i * 3).toFixed(2));
+  const d = (i * 0.9).toFixed(2), g = (i * 3.5).toFixed(1);
+  $('#fx-ro').setAttribute('dx', -d);
+  $('#fx-bo').setAttribute('dx', d);
+  $('#fx-gh').setAttribute('dx', g);
+  $('#fx-gh').setAttribute('dy', (-g * 0.5).toFixed(1));
+}
+requestAnimationFrame(fxTick);
+
 /* 효과음: 재생 종료 후 콜백(재생 실패 시 즉시 콜백) */
 function playSfxEnd(name, onEnd) {
   const a = new Audio(`효과음/${name}.mp3`);
@@ -1008,6 +1068,7 @@ function useItem(name) {
     case '착란의 종':
       consumeHand('착란의 종');
       S.flags.bell = true;
+      fxSpike(1.2);
       break;
     case '브레이크스루':
       S.targeting = { type: 'card', item: '브레이크스루' };
@@ -1047,6 +1108,7 @@ function onCardClick(uid) {
       card.blessed = Math.round(card.score / card.def.score); // 누적 배수(배지 표시용)
       consumeHand('악마의 축복');
       card.revealed = true; // 사용 즉시 공개 (증가된 점수 확인)
+      fxSpike(0.8);
       showToast(`😈 악마의 축복! [${card.def.name}] → ${card.score}점 (×${card.blessed})!`);
     } else if (t.item === '브레이크스루') {
       if (card.torn) return;
@@ -1060,6 +1122,7 @@ function onCardClick(uid) {
       card.changed = true;
       consumeHand('천국·지옥');
       card.revealed = true; // 사용 즉시 공개 (변경된 카드 확인)
+      fxSpike(0.9);
       showToast(heaven ? '🌈 천국! 카드가 변했습니다!' : '🔥 지옥! 카드가 변했습니다!');
     }
     S.targeting = null;
