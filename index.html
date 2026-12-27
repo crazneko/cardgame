@@ -146,6 +146,7 @@
   #table {
     position: absolute; left: 50%; top: 50%; width: 1000px; height: 470px;
     margin: -235px 0 0 -500px; transform-style: preserve-3d;
+    transform: skewY(var(--txw, 0deg));
     background:
       radial-gradient(80% 60% at 50% 40%, rgba(108,140,255,.08), transparent 70%),
       linear-gradient(180deg, #232a3c, #171c29);
@@ -283,6 +284,29 @@
   /* 크로마 잔상: 정적 요소에만 저비용 drop-shadow fringe */
   #p-score img, #b-score img, #stage-btn, .diff-btn {
     filter: drop-shadow(-1px 0 rgba(255,40,80,.45)) drop-shadow(1px 0 rgba(40,255,255,.35));
+  }
+
+  /* 검은 안개: 느리게 표류하는 어두운 그라데이션 blobs (컴포짓 전용) */
+  @keyframes fx-fog-drift {
+    from { transform: translate3d(-4%, -2%, 0) scale(1); }
+    to { transform: translate3d(4%, 3%, 0) scale(1.15); }
+  }
+  #fx-fog {
+    position: fixed; inset: -10%; pointer-events: none; z-index: 39;
+    opacity: 0; transition: opacity .8s;
+    background:
+      radial-gradient(45% 40% at 22% 30%, rgba(0,0,0,.55), transparent 70%),
+      radial-gradient(50% 45% at 76% 68%, rgba(0,0,0,.5), transparent 70%),
+      radial-gradient(38% 34% at 55% 15%, rgba(0,0,0,.4), transparent 70%);
+    animation: fx-fog-drift 26s ease-in-out infinite alternate;
+  }
+  /* 아지랑이: 세로 bands가 위로 흐르는 shimmer (컴포짓 전용) */
+  @keyframes fx-shimmer-rise { from { transform: translateY(0); } to { transform: translateY(10px); } }
+  #fx-shimmer {
+    position: absolute; inset: 0; pointer-events: none; z-index: 5;
+    opacity: 0; mix-blend-mode: overlay;
+    background: repeating-linear-gradient(180deg, transparent 0 7px, rgba(255,255,255,.06) 7px 9px, transparent 9px 16px);
+    animation: fx-shimmer-rise 1.4s linear infinite;
   }
 
   #fx-vignette {
@@ -559,6 +583,7 @@
           <div id="controls"></div>
         </div>
       </div>
+      <div id="fx-shimmer"></div>
     </div>
 
     <div id="side">
@@ -606,6 +631,7 @@
 </section>
 
 <!-- ================= 모달 ================= -->
+<div id="fx-fog"></div>
 <div id="fx-vignette"></div>
 <div id="modal-overlay" class="hidden">
   <div id="modal-box"></div>
@@ -878,6 +904,10 @@ function fxTick(t) {
   const w = $('#world');
   w.style.setProperty('--fxw', `${(0.18 * iw * Math.sin(t / 650)).toFixed(3)}deg`);
   w.style.setProperty('--fyw', `${(1.2 * iw * Math.sin(t / 900)).toFixed(2)}px`);
+  // 테이블 아지랑이 왜곡 + shimmer/안개 강도
+  $('#table').style.setProperty('--txw', `${(0.3 * iw * Math.sin(t / 500)).toFixed(3)}deg`);
+  $('#fx-shimmer').style.opacity = on ? (0.35 + iw * 0.3).toFixed(2) : '0';
+  $('#fx-fog').style.opacity = on ? (0.35 + iw * 0.2).toFixed(2) : '0';
 }
 requestAnimationFrame(fxTick);
 
