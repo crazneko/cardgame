@@ -861,7 +861,7 @@ const ITEM_DEFS = {
   '쿨다운':       { need: 2,  desc: '내 현재 점수 -8, 내 점수 상한 -3.' },
   '악마의 축복':   { need: 10, desc: '카드 1장의 점수가 2~3배 랜덤으로 상승합니다.\n한 카드에 여러 번 사용 가능 (최대 99점)\n(점수가 0 이하/99점 카드는 불가)' },
   '착란의 종':     { need: 10, desc: '내가 먼저 1장 선택 → 50% 성공: 봇이 남은 2장 모두 획득\n50% 실패: 봇이 1장만 획득(나머지 1장 폐기)\n사용 즉시 카드 선택 화면으로 이동' },
-  '브레이크스루':  { need: 2,  desc: '찢을 카드 1장을 선택해 찢습니다(선택 스킵).\n봇이 남은 2장 중 1장을 가져가고 내가 나머지 1장을 받습니다.\n50% 확률로 체크 1장 획득.' },
+  '브레이크스루':  { need: 2,  desc: '찢을 카드 1장을 선택해 찢어 폐기합니다.\n이후 선택 화면에서 남은 카드로 내가 1장, 봇이 1장을 가져갑니다.\n50% 확률로 체크 1장 획득.' },
   '도핑':         { need: 1,  desc: '이번 턴에 내가 가져간 카드 수만큼\n악마의 간을 획득합니다.' },
   '악마의 간':    { need: null, desc: '보유 중 매 턴 말에 내 점수 -1.\n획득 후 2턴이 지나면 소멸.' },
   '천국·지옥':     { need: 2,  desc: '동전 던지기로 카드 1장을 -3 또는 9로 변경합니다.' },
@@ -895,7 +895,7 @@ function newState(diff) {
     bScore: 0, bCap: BOT_CAPS[diff - 1],
     hand: [],            // {iid, name, turns?}  turns: 악마의 간만
     cards: [],           // {uid, def, score, faceDown, revealed, blessed, changed, owner, torn}
-    flags: { twoHand: false, bell: false, doping: false, breakthrough: false, lock: false },
+    flags: { twoHand: false, bell: false, doping: false, lock: false },
     targeting: null,     // {type:'card', item}
     sel: [],             // 선택된 카드 uid
     endless: false, spec: false, practice: false, tutorial: false, tutStep: 0,
@@ -1295,7 +1295,7 @@ function newRound() {
   if (S.autoResolveTimer) { clearTimeout(S.autoResolveTimer); S.autoResolveTimer = null; }
   if (S.flowTimer) { clearTimeout(S.flowTimer); S.flowTimer = null; }
   if (S.scoreGateTimer) { clearTimeout(S.scoreGateTimer); S.scoreGateTimer = null; }
-  S.flags = { twoHand: false, bell: false, doping: false, breakthrough: false, lock: false };
+  S.flags = { twoHand: false, bell: false, doping: false, lock: false };
   S.targeting = null;
   S.sel = [];
   S.roundItems = [];
@@ -1517,7 +1517,7 @@ function unusableReason(name) {
 }
 
 /* =========================================================
- *  브레이크스루: 내가 고른 카드 찢기 → 선택 스킵, 봇만 선택(내가 남은 1장 자동)
+ *  브레이크스루: 카드 1장 찢어 폐기 → 선택 화면 유지(내가 남은 카드에서 선택)
  * ========================================================= */
 function doBreakthrough(torn) {
   // 타게팅으로 고른 카드 1장을 찢음
@@ -1528,14 +1528,12 @@ function doBreakthrough(torn) {
   const checkBonus = Math.random() < 0.5;
   if (checkBonus) S.hand.push(makeItem('체크'));
 
-  S.flags.breakthrough = true;
   S.flags.lock = true;
   render();
   showToast(tf('💥 찢김: [{0}]', torn.def.name) + (checkBonus ? T(' · 체크 1장 획득 🎉') : ''));
-  // flip-in(0.45s) 종료 후 안정된 rect로 찢기 연출 -> 찢긴 카드는 제거 -> 배분(선택 단계 없음)
+  // flip-in(0.45s) 종료 후 안정된 rect로 찢기 연출 -> 찢긴 카드는 제거, 선택은 계속 진행
   setTimeout(() => tearFx(torn.uid), 500);
   setTimeout(() => { torn._tornGone = true; render(); }, 1200);
-  setTimeout(() => runDistribution(), 1500);
 }
 
 // 카드 찢기 효과: 카드를 두 조각으로 갈라 화면 공간으로 날려 보냄
@@ -1609,13 +1607,7 @@ function runDistribution() {
   const rest = S.cards.filter(c => !S.sel.includes(c.uid) && !c.torn);
   let botList = [], discList = [], note = '';
 
-  if (S.flags.breakthrough) {
-    // 선택 스킵: 봇이 남은 2장 중 1장, 내가 나머지 1장 자동 획득
-    const botCard = pick(rest);
-    botList = [botCard];
-    picked = rest.filter(c => c !== botCard);
-    note = T('💥 브레이크스루 — 찢긴 카드는 폐기, 봇이 1장을 선택합니다…');
-  } else if (S.flags.bell) {
+  if (S.flags.bell) {
     // 착란의 종: 50% 성공 → 봇이 남은 2장 모두 / 실패 → 1장만(1장 폐기)
     const success = Math.random() < 0.5;
     if (success) {
@@ -1634,7 +1626,7 @@ function runDistribution() {
     const botCard = pick(rest);
     botList = [botCard];
     discList = rest.filter(c => c !== botCard);
-    note = T('🤖 봇이 남은 2장 중 1장을 선택하는 중…');
+    note = rest.length > 1 ? T('🤖 봇이 남은 2장 중 1장을 선택하는 중…') : T('🤖 봇이 남은 카드를 가져갑니다…');
   }
   showBotPick({ player: picked, bot: botList, discarded: discList, note });
 }
