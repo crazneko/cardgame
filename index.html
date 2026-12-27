@@ -1170,6 +1170,11 @@ function confetti() {
 }
 function playBgm(diff) { playTrack(diff); }
 function playMenuMusic() { playTrack('난이도 선택'); }
+/* 엔들리스 BGM: 내 점수 밴드 루프(0-20 / 21-40 / 41-60) */
+function endlessBgm() {
+  const s = S.pScore;
+  playTrack(s <= 20 ? '엔들리스0~20' : s <= 40 ? '엔들리스21~40' : '엔들리스41~60');
+}
 function playLobbyMusic(L) {
   playTrack(L <= 3 ? '로비0~3' : L <= 6 ? '로비4~6' : L <= 9 ? '로비7~9' : '로비10~12');
 }
@@ -2357,6 +2362,8 @@ function sideFlip(name) {
 
 function render() {
   if (!S) return;
+  // 엔들리스: 라운드 중엔 점수 밴드 BGM 유지(점수 변경 시 setTrack가 다른 밴드로 전환); 준비/로비/결과는 제외
+  if (S.endless && ['reveal', 'confirm', 'select', 'botpick', 'resolve'].includes(S.phase)) endlessBgm();
   renderStatus();
   renderTable();
   renderHand();
@@ -2846,7 +2853,7 @@ $('#btn-restart').addEventListener('click', () => {
   if (confirm(T('게임을 재시작하고 메뉴로 돌아갈까요?'))) backToMenu();
 });
 buildMenu();
-const BUILD = 'v6';
+const BUILD = 'v7';
 try { $('#build-tag').textContent = 'build ' + BUILD; } catch {}
 playMenuMusic();
 /* 메뉴: 배지 초기화 버튼 */
