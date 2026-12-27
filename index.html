@@ -708,6 +708,7 @@
     <div id="rank-search-out" style="flex-basis:100%;color:var(--accent)"></div>
   </div>
   <div id="diff-grid"></div>
+  <button id="endless-start" class="primary hidden" data-i18n="게임 시작">게임 시작</button>
   <button id="btn-reset-badges" class="danger" data-i18n="전체 기록 초기화">전체 기록 초기화</button>
   <div class="rules-box" data-i18n-html="rules">
     <b>기본 규칙:</b> 매 라운드 카드 3장 중 1장을 가져가고(투 핸드 시 2장), 봇이 나머지를 가져갑니다.
@@ -1203,8 +1204,8 @@ function fxProbeReset() { FXQ.acc = 0; FXQ.n = 0; FXQ.done = false; }
 function fxTick(t) {
   requestAnimationFrame(fxTick);
   const breathe = 0.85 + 0.15 * Math.sin(t / 1100);
-  // 강도: 난이도 전용 이차 램프: 1=0(없음) ~ 12=최강(2.2); 점수/이벤트 가산도 없음
-  const diff = S ? S.lobbyIdx / 11 : 0;
+  // 강도: 이차 램프(점수/이벤트 가산 없음): solo=난이도 1=0~12=최강, 엔들리스=내 점수 0=없음~60=최강
+  const diff = S ? (S.endless ? Math.max(0, Math.min(1, S.pScore / S.pCap)) : S.lobbyIdx / 11) : 0;
   const lobby = diff * diff * 2.2;
   const target = lobby * breathe * FXG;
   FX.cur += (target - FX.cur) * 0.06;
@@ -2094,6 +2095,7 @@ function applyMode() {
   $('#mode-endless').classList.toggle('on', MODE === 'endless');
   $('#mode-practice').classList.toggle('on', MODE === 'practice');
   $('#mode-tut').classList.toggle('on', MODE === 'tutorial');
+  buildMenu();
 }
 $('#mode-solo').onclick = () => { MODE = 'solo'; applyMode(); };
 $('#mode-endless').onclick = () => { MODE = 'endless'; applyMode(); };
@@ -2804,6 +2806,11 @@ function renderHand() {
 function buildMenu() {
   const grid = $('#diff-grid');
   grid.innerHTML = '';
+  // 엔들리스: 난이도 선택 없음 -> 게임 시작 버튼만
+  const endless = MODE === 'endless';
+  grid.classList.toggle('hidden', endless);
+  $('#endless-start').classList.toggle('hidden', !endless);
+  if (endless) return;
   for (let d = 1; d <= 12; d++) {
     const btn = document.createElement('button');
     btn.className = 'diff-btn';
@@ -2812,6 +2819,16 @@ function buildMenu() {
     grid.appendChild(btn);
   }
 }
+/* 엔들리스 시작: 난이도 선택/로비 없이 바로 준비 화면 */
+function enterEndless() {
+  S = newState(1);
+  S.endless = true;
+  S.bCap = Infinity; // 봇 상한 무제한
+  $('#screen-menu').classList.add('hidden');
+  $('#screen-game').classList.remove('hidden');
+  enterPrep();
+}
+$('#endless-start').onclick = enterEndless;
 $('#btn-restart').addEventListener('click', () => {
   if (confirm(T('게임을 재시작하고 메뉴로 돌아갈까요?'))) backToMenu();
 });
