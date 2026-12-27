@@ -617,8 +617,8 @@
   #cards .slot.landing .card { animation: land-down .5s ease-out forwards; }
   #cards .slot.confirming .chain, #cards .slot.landing .chain { display: none; }
   /* 정산 소멸: 내가 고른 카드만 — 저점(≤1)=하얗게, 고점(≥5)=빨개졌다 섬광으로 폭발 소멸 */
-  #cards .slot.vanish-white .card { animation: vanish-tint-white 1.4s ease-in forwards; }
-  #cards .slot.vanish-red .card { animation: vanish-tint-red 1.4s ease-in forwards; }
+  #cards .slot.vanish-white .card { animation: vanish-tint-white 1.4s ease-in forwards; animation-delay: var(--vd, 0ms); }
+  #cards .slot.vanish-red .card { animation: vanish-tint-red 1.4s ease-in forwards; animation-delay: var(--vd, 0ms); }
   @keyframes vanish-tint-white {
     0% { filter: none; opacity: 1; transform: translateY(0) scale(1); }
     45% { filter: grayscale(1) brightness(2.6); opacity: 1; transform: translateY(-4px) scale(1); }
@@ -637,7 +637,7 @@
   #cards .slot.vanish-white::after, #cards .slot.vanish-red::after {
     content: ''; position: absolute; inset: -40px; border-radius: 50%;
     pointer-events: none; opacity: 0; transform: scale(.4);
-    animation: flash-burst 1.4s ease-out forwards;
+    animation: flash-burst 1.4s ease-out forwards; animation-delay: var(--vd, 0ms);
   }
   #cards .slot.vanish-white::after {
     background: radial-gradient(circle, rgba(255,255,255,.95), rgba(255,255,255,0) 70%);
@@ -2664,13 +2664,16 @@ function renderTable() {
     }
     // 정산: 내가 고른 카드만 점수별 소멸 연출 (≤1 하얗게 / ≥5 빨개졌다 섬광)
     if (S.phase === 'resolve' && c.owner === 'me') {
-      const vb = S._vb || (S._vb = new Set());
+      const vb = S._vb || (S._vb = new Map()); // uid -> 연출 시작 시각(ms)
       const cls = c.score <= 1 ? 'white' : (c.score >= 5 ? 'red' : null);
       if (cls) {
-        // 정산 중 재렌더로 슬롯이 다시 만들어져도 연출은 1회만: 이미 재생한 uid는 최종 상태(숨김)로 직결
-        const done = vb.has(c.uid);
-        slot.classList.add(done ? 'vanish-done-' + cls : 'vanish-' + cls);
-        if (!done) { vb.add(c.uid); burstParticles(slot, cls === 'white' ? 'w' : 'r'); }
+        // 정산 중 재렌더로 슬롯 재빌드 시 애니메이션 재시작 방지:
+        // 재생 중이면 시작 경과만큼 음의 delay로 이어재생, 종료 후면 소멸 상태 유지
+        let t = vb.get(c.uid);
+        if (t === undefined) { t = performance.now(); vb.set(c.uid, t); burstParticles(slot, cls === 'white' ? 'w' : 'r'); }
+        const el = performance.now() - t;
+        if (el >= 1400) slot.classList.add('vanish-done-' + cls);
+        else { slot.classList.add('vanish-' + cls); slot.style.setProperty('--vd', `-${Math.floor(el)}ms`); }
       }
     }
     hang.appendChild(renderCard(c));
