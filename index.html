@@ -1687,6 +1687,7 @@ function showStatsDetail(d) {
 /* 카드 도감: 아트 레벨 탭 + 카드 그리드 */
 let galFilter = 'all';
 let galLevel = 1;
+let galSearch = '';
 function showGallery(L = galLevel) {
   galLevel = L;
   const box = $('#modal-box');
@@ -1696,10 +1697,13 @@ function showGallery(L = galLevel) {
   const ownedN = l => Object.keys(gal[l] || {}).length;
   const bar = n => `<div class="gal-bar"><i style="width:${Math.round(n / total * 100)}%"></i></div>`;
   const medal = l => ownedN(l) >= total;
+  const top = Object.entries(cc).sort((a, b) => b[1] - a[1])[0];
   const grid = l => {
+    const q = galSearch.trim();
     const g = gal[l] || {};
     return CARD_POOL
       .filter(c => galFilter === 'all' || (galFilter === 'own' ? g[c.name] : !g[c.name]))
+      .filter(c => !q || c.name.includes(q) || (/^-?\d+$/.test(q) && c.score === +q))
       .map(c => `<div class="gal-card" data-n="${c.name}" style="cursor:pointer"><img src="카드/LEVEL${l}/앞면/${c.name}.png" alt="${c.name}" onerror="this.remove()"><span>${c.name}${g[c.name] ? ` ×${g[c.name].n}` : ''}</span><em>${c.score}점 · ${c.item || '-'}</em></div>`).join('');
   };
   const allOwned = [1, 2, 3, 4, 5, 6].reduce((s, l) => s + ownedN(l), 0);
@@ -1708,10 +1712,11 @@ function showGallery(L = galLevel) {
   box.innerHTML = `
     <div id="modal-result">
       <h2>카드 도감</h2>
-      <div class="detail">전체 ${allOwned}/${total * 6} (${Math.round(allOwned / (total * 6) * 100)}%) · 획득 ${Object.values(cc).reduce((s, n) => s + n, 0)}장</div>
+      <div class="detail">전체 ${allOwned}/${total * 6} (${Math.round(allOwned / (total * 6) * 100)}%) · 획득 ${Object.values(cc).reduce((s, n) => s + n, 0)}장 · 최다: ${top ? `${top[0]} ×${top[1]}` : '-'}</div>
       <div class="gal-tabs">${[1, 2, 3, 4, 5, 6].map(l => `<button class="gear-btn gal-tab${l === L ? ' on' : ''}" data-l="${l}">${l}${medal(l) ? '🥇' : ''}</button>`).join('')}</div>
       <div class="gal-tabs" id="gal-filter">
         ${[['all', '전체'], ['own', '보유'], ['miss', '미보유']].map(([k, t]) => `<button class="gear-btn gal-f${galFilter === k ? ' on' : ''}" data-f="${k}">${t}</button>`).join('')}
+        <input id="gal-search" placeholder="카드 검색" value="${galSearch}" style="width:90px;background:none;border:1px solid var(--border);color:var(--fg);border-radius:6px;padding:3px 6px">
       </div>
       ${prog}
       <div class="gal-grid" id="gal-grid">${grid(L)}</div>
@@ -1720,6 +1725,8 @@ function showGallery(L = galLevel) {
   $('#modal-overlay').classList.remove('hidden');
   box.querySelectorAll('.gal-tab').forEach(b => b.onclick = () => showGallery(+b.dataset.l));
   box.querySelectorAll('#gal-filter .gal-f').forEach(b => b.onclick = () => { galFilter = b.dataset.f; showGallery(L); });
+  const gs = $('#gal-search');
+  gs.oninput = () => { galSearch = gs.value; $('#gal-grid').innerHTML = grid(L); gs.focus(); };
   box.querySelectorAll('#gal-grid .gal-card').forEach(el => el.onclick = () => showCardDetail(L, el.dataset.n));
   $('#modal-close').onclick = closeModal;
 }
