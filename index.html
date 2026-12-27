@@ -813,7 +813,10 @@
   <div id="console-overlay" class="hidden">
     <div id="console-box">
       <div id="console-log"></div>
-      <input id="console-input" type="text" placeholder="score 30 / bscore 12 / item 체크 / JS식" autocomplete="off">
+      <div style="display:flex;gap:6px">
+        <input id="console-input" type="text" placeholder="score 30 / bscore 12 / item 체크 / JS식" autocomplete="off" style="flex:1">
+        <button id="console-send" class="dev-btn">전송</button>
+      </div>
     </div>
   </div>
   <div id="nick-gate" class="hidden">
@@ -2230,8 +2233,8 @@ renderRank();
   btn.onclick = () => show(!open);
   ov.addEventListener('pointerdown', e => { if (e.target === ov) show(false); });
   const names = Object.keys(ITEM_DEFS);
-  inp.addEventListener('keydown', e => {
-    if (e.key !== 'Enter' || !S) return;
+  const run = () => {
+    if (!S) return;
     const raw = inp.value.trim();
     if (!raw) return;
     inp.value = '';
@@ -2239,9 +2242,8 @@ renderRank();
     let out;
     try {
       if (cmd === 'score' || cmd === 'bscore') {
-        const n = args.length ? +args[0] : (cmd === 'score' ? 10 : 10);
-        if (cmd === 'score') S.pScore = Math.max(0, args.length ? n : S.pScore + 10);
-        else S.bScore = Math.max(0, args.length ? n : S.bScore + 10);
+        if (cmd === 'score') S.pScore = args.length ? Math.max(0, +args[0]) : S.pScore + 10;
+        else S.bScore = args.length ? Math.max(0, +args[0]) : S.bScore + 10;
         out = `${cmd}=${cmd === 'score' ? S.pScore : S.bScore}`;
       } else if (cmd === 'item') {
         const nm = args[0] && ITEM_DEFS[args[0]] ? args[0] : names[itemIdx++ % names.length];
@@ -2255,7 +2257,9 @@ renderRank();
     render();
     log.textContent += '> ' + raw + '\n' + out + '\n';
     log.scrollTop = log.scrollHeight;
-  });
+  };
+  $('#console-send').onclick = run;
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') run(); });
   // 표시 조건: 모바일 + 게임 화면 + 라운드 준비 이후 진행 페이즈
   window.cmdSync = () => {
     const on = DEVICE === 'mobile' && S && ['reveal', 'confirm', 'select', 'botpick', 'resolve'].includes(S.phase);
@@ -2913,7 +2917,7 @@ $('#btn-restart').addEventListener('click', () => {
   if (confirm(T('게임을 재시작하고 메뉴로 돌아갈까요?'))) backToMenu();
 });
 buildMenu();
-const BUILD = 'v15';
+const BUILD = 'v16';
 try { $('#build-tag').textContent = 'build ' + BUILD; } catch {}
 /* Pages 캐시(max-age=600)로 eski HTML이 떠 있을 때 자기 치유: no-store로 최신 버전 확인, 다르면 캐시 우회 URL로 재로드 */
 (async () => {
