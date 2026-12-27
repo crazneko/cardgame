@@ -280,6 +280,8 @@
   #set-panel label { display: flex; gap: 6px; align-items: center; }
   @keyframes tap-pulse { 0% { filter: brightness(1); } 40% { filter: brightness(1.35); } 100% { filter: brightness(1); } }
   #table.tap-bounce { animation: tap-pulse .25s ease-out; }
+  /* 이중상 off(로비0): 고스트 terms 제거 */
+  body.no-fx .card { box-shadow: 0 1px 0 rgba(255,255,255,.07) inset, 0 14px 30px rgba(0,0,0,.5), 0 3px 8px rgba(0,0,0,.4); }
 
   /* 크로마 잔상: 정적 요소에만 저비용 drop-shadow fringe */
   #p-score img, #b-score img, #stage-btn, .diff-btn {
@@ -305,8 +307,8 @@
   #fx-shimmer {
     position: absolute; inset: 0; pointer-events: none; z-index: 5;
     opacity: 0; mix-blend-mode: overlay;
-    background: repeating-linear-gradient(180deg, transparent 0 7px, rgba(255,255,255,.06) 7px 9px, transparent 9px 16px);
-    animation: fx-shimmer-rise 1.4s linear infinite;
+    background: repeating-linear-gradient(180deg, transparent 0 8px, rgba(255,255,255,.13) 8px 10px, transparent 10px 18px);
+    animation: fx-shimmer-rise 1.8s linear infinite;
   }
 
   #fx-vignette {
@@ -406,7 +408,8 @@
   .stat { box-shadow: 0 1px 0 rgba(255,255,255,.06) inset, 0 12px 30px rgba(0,0,0,.4); }
   .card {
     transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
-    box-shadow: 0 1px 0 rgba(255,255,255,.07) inset, 0 14px 30px rgba(0,0,0,.5), 0 3px 8px rgba(0,0,0,.4);
+    box-shadow: 0 1px 0 rgba(255,255,255,.07) inset, 0 14px 30px rgba(0,0,0,.5), 0 3px 8px rgba(0,0,0,.4),
+      calc(var(--gx, 0px)) 0 0 rgba(255,40,90,.3), calc(var(--gx, 0px) * -1) 0 0 rgba(40,255,255,.24);
   }
   /* 클릭 히트 영역 확대 (엣지 오클릭 방지) */
   .card::before { content: ''; position: absolute; inset: -12px; }
@@ -882,7 +885,7 @@ function playLobbyMusic(L) {
 /* 효과음: 단발 재생(실패 무시) */
 function playSfx(name) { const a = new Audio(`효과음/${name}.mp3`); a.play().catch(() => {}); }
 /* ===== 화면 효과: 아지랑이/크로마 잔상/고스트 (로비 번호↑ = 강도↑) ===== */
-const FX = { cur: 0, spike: 0 };
+const FX = { cur: 0, spike: 0, gx: -1 };
 function fxSpike(v) { FX.spike = Math.min(2.5, FX.spike + v); }
 function fxCapNear() {
   if (!S) return 0;
@@ -898,16 +901,20 @@ function fxTick(t) {
   FX.cur += (target - FX.cur) * 0.06;
   FX.spike *= 0.95;
   const on = FX.cur > 0.03 || (S && S.lobbyIdx > 0 && FX.spike > 0.03);
+  document.body.classList.toggle('no-fx', !on);
   $('#fx-vignette').style.opacity = on ? '1' : '0';
   // 일렁임 모션: 컴포짓 전용 transform 흔들림(재래스터 없음, 60fps)
   const iw = on ? Math.min(FX.cur, 1.8) : 0;
   const w = $('#world');
-  w.style.setProperty('--fxw', `${(0.18 * iw * Math.sin(t / 650)).toFixed(3)}deg`);
-  w.style.setProperty('--fyw', `${(1.2 * iw * Math.sin(t / 900)).toFixed(2)}px`);
+  w.style.setProperty('--fxw', `${(0.32 * iw * Math.sin(t / 650)).toFixed(3)}deg`);
+  w.style.setProperty('--fyw', `${(2 * iw * Math.sin(t / 900)).toFixed(2)}px`);
   // 테이블 아지랑이 왜곡 + shimmer/안개 강도
-  $('#table').style.setProperty('--txw', `${(0.3 * iw * Math.sin(t / 500)).toFixed(3)}deg`);
-  $('#fx-shimmer').style.opacity = on ? (0.35 + iw * 0.3).toFixed(2) : '0';
-  $('#fx-fog').style.opacity = on ? (0.35 + iw * 0.2).toFixed(2) : '0';
+  $('#table').style.setProperty('--txw', `${(0.55 * iw * Math.sin(t / 500)).toFixed(3)}deg`);
+  $('#fx-shimmer').style.opacity = on ? (0.5 + iw * 0.35).toFixed(2) : '0';
+  $('#fx-fog').style.opacity = on ? (0.45 + iw * 0.25).toFixed(2) : '0';
+  // 이중상 offset: 임계치 넘을 때만 기록
+  const gx = iw * 4;
+  if (Math.abs(gx - FX.gx) > 0.4) { FX.gx = gx; document.body.style.setProperty('--gx', `${gx.toFixed(1)}px`); }
 }
 requestAnimationFrame(fxTick);
 
