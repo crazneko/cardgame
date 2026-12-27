@@ -132,7 +132,7 @@
   #scene.view-top { --cvx: 40deg; --czm: 0.96; --cty: -20px; }
   #world {
     position: absolute; inset: 0; transform-style: preserve-3d;
-    transform: rotateX(26deg);
+    transform: rotateX(26deg) skewX(var(--fxw, 0deg)) translateY(var(--fyw, 0px));
     transform-origin: 50% 55%;
   }
   .leg {
@@ -283,11 +283,7 @@
   /* 주변부 시야 흐림: 가장자리 블러+비네트(중앙 가독성 유지) */
   #fx-vignette {
     position: fixed; inset: 0; pointer-events: none; z-index: 40;
-    backdrop-filter: blur(2px);
-    -webkit-backdrop-filter: blur(2px);
-    -webkit-mask-image: radial-gradient(ellipse at center, transparent 42%, black 78%);
-    mask-image: radial-gradient(ellipse at center, transparent 42%, black 78%);
-    background: radial-gradient(ellipse at center, transparent 55%, rgba(5,6,10,.55) 100%);
+    background: radial-gradient(ellipse at center, transparent 48%, rgba(5,6,10,.34) 78%, rgba(5,6,10,.62) 100%);
     transition: opacity .8s;
   }
 
@@ -873,15 +869,15 @@ function playLobbyMusic(L) {
 /* 효과음: 단발 재생(실패 무시) */
 function playSfx(name) { const a = new Audio(`효과음/${name}.mp3`); a.play().catch(() => {}); }
 /* ===== 화면 효과: 아지랑이/크로마 잔상/고스트 (로비 번호↑ = 강도↑) ===== */
-const FX = { cur: 0, spike: 0, frame: 0 };
+const FX = { cur: 0, spike: 0 };
 function fxSpike(v) { FX.spike = Math.min(2.5, FX.spike + v); }
 function fxCapNear() {
   if (!S) return 0;
   return (S.pCap - S.pScore <= 10 || S.bCap - S.bScore <= 3) ? 1 : 0;
 }
+const fxL = { s: -1, d: -1, g: -1, bf: -1 };
 function fxTick(t) {
   requestAnimationFrame(fxTick);
-  if (++FX.frame % 6) return; // 필터attribute 갱신 스로틀(~10fps): 래스터 비용 절감
   const breathe = 0.7 + 0.3 * Math.sin(t / 1100);
   // 로비0=효과 없음, 로비1부터 점증, 번호↑ 강도↑; 이벤트 가산은 로비1부터
   const lobby = S ? S.lobbyIdx * 0.15 : 0;
@@ -893,15 +889,31 @@ function fxTick(t) {
   const f = on ? 'url(#fx)' : 'none';
   if ($('#scene').style.filter !== f) $('#scene').style.filter = f; // 3D 무대 영역만: 래스터 지역 축소
   $('#fx-vignette').style.opacity = on ? '1' : '0';
+  // 일렁임 모션: 컴포짓 전용 transform 흔들림(필터 재래스터 없이 60fps)
+  const iw = Math.min(FX.cur, 1.8);
+  const w = $('#world');
+  w.style.setProperty('--fxw', `${(0.18 * iw * Math.sin(t / 650)).toFixed(3)}deg`);
+  w.style.setProperty('--fyw', `${(1.2 * iw * Math.sin(t / 900)).toFixed(2)}px`);
   if (!on) return;
-  const i = Math.min(FX.cur, 1.8);
-  $('#fx-turb').setAttribute('baseFrequency', `${(0.004 + 0.004 * breathe).toFixed(4)} ${(0.007 + 0.006 * breathe).toFixed(4)}`);
-  $('#fx-disp').setAttribute('scale', (i * 3).toFixed(2));
-  const d = (i * 0.9).toFixed(2), g = (i * 3.5).toFixed(1);
-  $('#fx-ro').setAttribute('dx', -d);
-  $('#fx-bo').setAttribute('dx', d);
-  $('#fx-gh').setAttribute('dx', g);
-  $('#fx-gh').setAttribute('dy', (-g * 0.5).toFixed(1));
+  // 필터 attribute: 변할 때만 기록(재래스터 스파이크 최소화)
+  const i = iw;
+  const s = i * 3, d = i * 0.9, g = i * 3.5;
+  const bf = 0.004 + 0.004 * breathe;
+  if (Math.abs(s - fxL.s) > 0.25) { $('#fx-disp').setAttribute('scale', s.toFixed(2)); fxL.s = s; }
+  if (Math.abs(d - fxL.d) > 0.15) {
+    $('#fx-ro').setAttribute('dx', -d.toFixed(2));
+    $('#fx-bo').setAttribute('dx', d.toFixed(2));
+    fxL.d = d;
+  }
+  if (Math.abs(g - fxL.g) > 1) {
+    $('#fx-gh').setAttribute('dx', g.toFixed(1));
+    $('#fx-gh').setAttribute('dy', (-g * 0.5).toFixed(1));
+    fxL.g = g;
+  }
+  if (Math.abs(bf - fxL.bf) > 0.0006) {
+    $('#fx-turb').setAttribute('baseFrequency', `${bf.toFixed(4)} ${(bf * 1.5).toFixed(4)}`);
+    fxL.bf = bf;
+  }
 }
 requestAnimationFrame(fxTick);
 
