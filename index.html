@@ -520,17 +520,11 @@
 </head>
 <body>
 
-<!-- 아지랑이 리플: 노이즈는 feImage로 1회 래스터화 후 시프트만(매 프레임 노이즈 생성 제거) -->
-<svg id="fx-noise-src" width="2080" height="1240" style="position:absolute;left:-9999px;top:0" aria-hidden="true">
-  <filter id="fx-noise-f" x="0" y="0" width="100%" height="100%">
-    <feTurbulence type="fractalNoise" baseFrequency="0.008 0.013" numOctaves="1" seed="3"/>
-  </filter>
-  <rect width="2080" height="1240" filter="url(#fx-noise-f)"/>
-</svg>
+<!-- 아지랑이 리플: 물결치듯 왜곡(turbulence 노이즈 + 시프트 + 변위) -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <filter id="ripple" x="-2%" y="-2%" width="104%" height="104%">
-    <feImage href="#fx-noise-src" x="0" y="0" width="2080" height="1240" result="n"/>
-    <feOffset id="fx-off" in="n" dx="-40" dy="-20" result="no"/>
+    <feTurbulence type="fractalNoise" baseFrequency="0.008 0.013" numOctaves="1" seed="3" result="n"/>
+    <feOffset id="fx-off" in="n" dx="0" dy="0" result="no"/>
     <feDisplacementMap id="fx-disp" in="SourceGraphic" in2="no" scale="0" xChannelSelector="R" yChannelSelector="G"/>
   </filter>
 </svg>
@@ -863,10 +857,10 @@ function fxTick(t) {
   const f = on ? 'url(#ripple)' : 'none';
   if ($('#screen-game').style.filter !== f) $('#screen-game').style.filter = f;
   if (on) {
-    // 경계 내 스웨이(이미지 마진 -40/-20 안에서만): 노이즈 이미지 밖 노출 없음
+    // 반복잡 주파수 합(1730/2710/4170ms, 서로소) -> 흐름 속도가 계속 바뀌어 반복감 제거
     const f1 = Math.sin(t / 1730), f2 = Math.sin(t / 2710 + 1.7), f3 = Math.sin(t / 4170 + 4.2);
-    $('#fx-off').setAttribute('dx', (-40 + 26 * f1 + 14 * f2).toFixed(1));
-    $('#fx-off').setAttribute('dy', (-20 + 18 * f2 + 10 * f3).toFixed(1));
+    $('#fx-off').setAttribute('dx', (t * 0.018 + 26 * f1 + 14 * f2).toFixed(1));
+    $('#fx-off').setAttribute('dy', (t * 0.007 + 18 * f2 + 10 * f3).toFixed(1));
     $('#fx-disp').setAttribute('scale', (iw * 14 * (1 + 0.25 * f3)).toFixed(1));
   }
   // 이중상 offset: 임계치 넘을 때만 기록
