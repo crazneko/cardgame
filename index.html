@@ -290,6 +290,13 @@
   .gal-card3d .gal-face { backface-visibility: hidden; -webkit-backface-visibility: hidden; pointer-events: none; user-select: none; }
   .gal-card3d .gal-back { position: absolute; inset: 0; transform: rotateY(180deg); }
   #cd-3d .gal-face { width: 100%; display: block; border-radius: 10px; border: 1px solid var(--border); }
+  #coin-flip { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 60; pointer-events: none; }
+  #coin-flip.hidden { display: none; }
+  #coin-flip img { width: 150px; height: 150px; }
+  #coin-flip.spin img { animation: coin-spin .7s linear infinite; }
+  @keyframes coin-spin { from { transform: rotateY(0deg); } to { transform: rotateY(360deg); } }
+  #coin-flip.land img { animation: coin-land .35s ease-out both; }
+  @keyframes coin-land { from { transform: scale(1.3); } to { transform: scale(1); } }
   .gal-card em { color: var(--muted); font-style: normal; }
   .gal-bar { height: 6px; background: var(--border); border-radius: 3px; margin: 2px 0 6px; }
   .gal-bar i { display: block; height: 100%; background: var(--accent); border-radius: 3px; }
@@ -1456,15 +1463,19 @@ function onCardClick(uid) {
       consumeHand('브레이크스루');
       doBreakthrough(card);
     } else if (t.item === '천국·지옥') {
-      const heaven = Math.random() < 0.5;
-      const def = CARD_POOL.find(c => c.name === (heaven ? '헬스피리터스' : '물'));
-      card.def = def;
-      card.score = def.score;
-      card.changed = true;
+      const head = Math.random() < 0.5; // 앞 -> 물, 뒤 -> 헬스피리터스
       consumeHand('천국·지옥');
-      card.revealed = true; // 사용 즉시 공개 (변경된 카드 확인)
-      fxSpike(0.9);
-      showToast(heaven ? T('🌈 천국! 카드가 변했습니다!') : T('🔥 지옥! 카드가 변했습니다!'));
+      coinFlip(head, () => {
+        if (!S) return;
+        const def = CARD_POOL.find(c => c.name === (head ? '물' : '헬스피리터스'));
+        card.def = def;
+        card.score = def.score;
+        card.changed = true;
+        card.revealed = true; // 사용 즉시 공개 (변경된 카드 확인)
+        fxSpike(0.9);
+        render();
+        showToast(head ? T('🔥 지옥! 카드가 변했습니다!') : T('🌈 천국! 카드가 변했습니다!'));
+      });
     }
     S.targeting = null;
     // 타게팅 적용 클릭이 곧바로 카드 선택되지 않게 가드 (체크와 동일 400ms)
@@ -2814,6 +2825,26 @@ function tiltHover(e) {
 }
 $('#cards').addEventListener('mousemove', tiltHover);
 $('#cards').addEventListener('mouseleave', () => tiltHover({ clientX: -1, clientY: -1 }));
+
+/* 동전 던지기: 동전이 회전하며 나타나고, 다음 클릭에서 멈추며 결과 결정 */
+function coinFlip(head, cb) {
+  let el = $('#coin-flip');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'coin-flip';
+    document.body.appendChild(el);
+  }
+  el.innerHTML = `<img src="동전/${head ? '앞' : '뒤'}.png" alt="">`;
+  el.classList.remove('hidden', 'spin', 'land'); void el.offsetWidth; el.classList.add('spin');
+  const resolve = e => {
+    e.stopPropagation(); e.preventDefault();
+    window.removeEventListener('pointerdown', resolve, true);
+    if (!S) { el.classList.add('hidden'); return; }
+    el.classList.remove('spin'); el.classList.add('land');
+    setTimeout(() => { el.classList.add('hidden'); cb(); }, 400);
+  };
+  window.addEventListener('pointerdown', resolve, true);
+}
 
 /* ===== 임시 디버그 콘솔 ===== */
 function dbgRun(cmd) {
