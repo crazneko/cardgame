@@ -289,6 +289,7 @@
   .gal-card em { color: var(--muted); font-style: normal; }
   #set-panel { position: absolute; top: calc(100% + 8px); left: 50%; transform: translateX(-50%); background: #0d0f16; border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; display: flex; flex-direction: column; gap: 6px; font-size: 12px; white-space: nowrap; z-index: 7; }
   #set-panel label { display: flex; gap: 6px; align-items: center; }
+  .tut-glow { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 10px; }
   @keyframes tap-pulse { 0% { filter: brightness(1); } 40% { filter: brightness(1.35); } 100% { filter: brightness(1); } }
   #table.tap-bounce { animation: tap-pulse .25s ease-out; }
   /* 이중상 off(로비0): 고스트 terms 제거 */
@@ -591,6 +592,7 @@
     <button id="mode-endless" class="dev-btn">엔들리스</button>
     <button id="mode-spec" class="dev-btn">관전</button>
     <button id="mode-practice" class="dev-btn">연습</button>
+    <button id="mode-tut" class="dev-btn">튜토리얼</button>
   </div>
   <div id="rank-wrap" style="display:flex;align-items:center;gap:8px;margin-bottom:14px;color:var(--muted);font-size:13px;flex-wrap:wrap">
     <span>엔들리스 랭킹:</span>
@@ -766,7 +768,7 @@ function newState(diff) {
     flags: { twoHand: false, bell: false, doping: false, breakthrough: false },
     targeting: null,     // {type:'card', item}
     sel: [],             // 선택된 카드 uid
-    endless: false, spec: false, practice: false,
+    endless: false, spec: false, practice: false, tutorial: false, tutStep: 0,
     autoResolveTimer: null,
     lobbyIdx: 0,         // 로비 번호(난이도-1 ~ 난이도)
     roundItems: [],      // 이번 라운드에 쓴 아이템 이름
@@ -1003,7 +1005,7 @@ function enterDifficulty(d) {
   S = newState(d);
   S.endless = MODE === 'endless'; S.spec = MODE === 'spec';
   if (S.spec) S.bCap = S.pCap; // 관전: 양 봇 동일 상한
-  S.practice = MODE === 'practice';
+  S.practice = MODE === 'practice'; S.tutorial = MODE === 'tutorial';
   scoreSnap();
   $('#screen-menu').classList.add('hidden');
   $('#screen-game').classList.remove('hidden');
@@ -1033,6 +1035,12 @@ function startRound() {
 function newRound() {
   S.round++;
   if (S._specPend) { clearTimeout(S._specPend); S._specPend = null; }
+  // 튜토리얼: 2라운드 진입 시 완료
+  if (S.tutorial && S.tutStep === 4 && S.round >= 2) {
+    S.tutStep = 5;
+    showToast('⑤ 점수가 상한을 넘지 않게 주의! 튜토리얼 완료, 행운을 빈다');
+    setTimeout(() => { if (S) S.tutorial = false; }, 4000);
+  }
   if (!S.practice) { const dl = dailyLoad(); dl.rounds++; dailySave(dl); }
   if (S.autoResolveTimer) { clearTimeout(S.autoResolveTimer); S.autoResolveTimer = null; }
   if (S.flowTimer) { clearTimeout(S.flowTimer); S.flowTimer = null; }
@@ -1315,6 +1323,7 @@ function selectQuota() {
 function toggleSelect(card) {
   if (S.busy || card.owner) return;
   const quota = selectQuota();
+  if (S.tutorial && S.tutStep === 2 && !S.sel.includes(card.uid)) { S.tutStep = 3; showToast('③ 선택 완료! 취소는 선택한 카드를 다시 클릭'); }
   const idx = S.sel.indexOf(card.uid);
   if (idx >= 0) {
     S.sel.splice(idx, 1); // 선택 취소
@@ -1405,6 +1414,8 @@ function finishDistribution(dist) {
     bcards: dist.bot.map(c => ({ name: c.def.name, score: c.score })),
     items: S.roundItems.slice(),
   });
+  // 튜토리얼: 아이템 지급 안내
+  if (S.tutorial && S.tutStep === 3) { S.tutStep = 4; showToast('④ 아이템 획득! 하단 손패에서 클릭해 사용하세요'); }
   // 도감 달성 추적: 획득 카드 카운트
   const cc = loadLS('burst.cardcount', {});
   dist.player.forEach(c => { cc[c.def.name] = (cc[c.def.name] || 0) + 1; });
@@ -1713,11 +1724,13 @@ function applyMode() {
   $('#mode-solo').classList.toggle('on', MODE === 'solo');
   $('#mode-endless').classList.toggle('on', MODE === 'endless');
   $('#mode-practice').classList.toggle('on', MODE === 'practice');
+  $('#mode-tut').classList.toggle('on', MODE === 'tutorial');
 }
 $('#mode-solo').onclick = () => { MODE = 'solo'; applyMode(); };
 $('#mode-endless').onclick = () => { MODE = 'endless'; applyMode(); };
 $('#mode-spec').onclick = () => { MODE = 'spec'; applyMode(); };
 $('#mode-practice').onclick = () => { MODE = 'practice'; applyMode(); };
+$('#mode-tut').onclick = () => { MODE = 'tutorial'; applyMode(); enterDifficulty(1); };
 applyMode();
 
 /* 엔들리스 랭킹: 온라인(ntfy 공개 토픽, 닉네임만) + 오프라인 로컬 폴백 */
@@ -1974,6 +1987,7 @@ function render() {
           <label>효과 강도 <input type="range" id="set-fxgain" min="0" max="150" step="5" value="${st.fxGain ?? 100}" style="width:90px;accent-color:var(--accent)"> <span id="fxgain-val">${st.fxGain ?? 100}%</span></label>
           <label>BGM 볼륨 <input type="range" id="set-bgmpct" min="0" max="100" value="${st.bgmPct ?? 100}" style="width:90px;accent-color:var(--accent)"> <span id="bgmpct-val">${st.bgmPct ?? 100}%</span></label>
           <label>효과음 볼륨 <input type="range" id="set-sfxpct" min="0" max="100" value="${st.sfxPct ?? 100}" style="width:90px;accent-color:var(--accent)"> <span id="sfxpct-val">${st.sfxPct ?? 100}%</span></label>
+          <label>카메라 각도 <select id="set-cam" style="background:none;border:1px solid var(--border);color:var(--fg);border-radius:6px;padding:2px 4px"><option value="auto">자동</option><option value="top">상향</option><option value="close">근접</option></select></label>
         </div>
       </div>
     </div>`;
@@ -1983,6 +1997,11 @@ function render() {
     $('#set-fxgain').oninput = e => { FXG = +e.target.value / 100; $('#fxgain-val').textContent = e.target.value + '%'; setSettings({ fxGain: +e.target.value }); };
     $('#set-bgmpct').oninput = e => { BGMP = +e.target.value / 100; $('#bgmpct-val').textContent = e.target.value + '%'; setSettings({ bgmPct: +e.target.value }); applyVol(); };
     $('#set-sfxpct').oninput = e => { SFXP = +e.target.value / 100; $('#sfxpct-val').textContent = e.target.value + '%'; setSettings({ sfxPct: +e.target.value }); };
+    const camSel = $('#set-cam');
+    if (camSel) {
+      camSel.value = loadLS('burst.camOpt', 'auto');
+      camSel.onchange = () => { saveLS('burst.camOpt', camSel.value); render(); };
+    }
     $('#rule-btn').onclick = showRulebook;
     $('#gallery-btn').onclick = showGallery;
     ov.querySelectorAll('.stat-row[data-d]').forEach(r => r.onclick = () => showStatsDetail(+r.dataset.d));
@@ -2135,8 +2154,14 @@ function renderTable() {
 
   // 뷰 전환: 매달림(확정 전)=상향 근접, 안착(확정 후)=정면
   const sceneEl = $('#scene');
-  sceneEl.classList.toggle('view-top', S.phase === 'reveal' || S.phase === 'confirm');
-  sceneEl.classList.toggle('view-hang', S.phase !== 'reveal');
+  // 튜토리얼 단계 안내: 공개/선택 페이즈 진입 시
+  if (S.tutorial && S.phase === 'reveal' && S.tutStep === 0) { S.tutStep = 1; showToast('① [확정] 버튼을 눌러 카드를 공개하세요'); }
+  if (S.tutorial && S.phase === 'select' && S.tutStep === 1) { S.tutStep = 2; showToast('② 카드를 클릭해 선택하세요 (재클릭 시 취소)'); }
+  // 카메라 각도 옵션: 자동=연출 따라감 / 상향=항상 view-top / 근접=항상 view-hang
+  const camOpt = loadLS('burst.camOpt', 'auto');
+  const topView = camOpt === 'top' ? true : camOpt === 'close' ? false : (S.phase === 'reveal' || S.phase === 'confirm');
+  sceneEl.classList.toggle('view-top', topView);
+  sceneEl.classList.toggle('view-hang', !topView);
   // 매달림(공개/확정) 구간만 진자 물리 가동
   (S.phase === 'reveal' || S.phase === 'confirm') ? pendStart() : pendStop();
 
@@ -2192,6 +2217,7 @@ function renderCard(c) {
   const div = document.createElement('div');
   div.className = 'card';
   div.dataset.uid = c.uid;
+  if (S.tutorial && S.phase === 'select' && !c.owner) div.classList.add('tut-glow');
 
   const showFace = !c.faceDown || c.revealed || c.owner;
   // 연출: 앞면으로 전환된 카드는 flip-in (로직 상태 불변)
