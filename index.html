@@ -948,7 +948,7 @@ function playSfxEnd(name, onEnd) {
 document.addEventListener('click', e => {
   if (e.target.closest('button, .item-chip')) playSfx('버튼_클릭');
 }, true);
-function stopBgm() { BGM.pause(); stopBeatSync(); }
+function stopBgm() { BGM.pause(); }
 
 function makeItem(name) {
   const it = { iid: ++S.iidSeq, name };
@@ -968,10 +968,11 @@ function enterDifficulty(d) {
   enterLobby(d - 1);
 }
 function enterLobby(L) { S.phase = 'lobby'; S.lobbyIdx = L; playLobbyMusic(L); render(); }
-function enterPrep() { S.phase = 'prep'; playTrack('라운드 준비'); render(); }
+function enterPrep() {
+  // 준비 BGM: 난이도 1~6 = 준비1 루프, 7~12 = 준비2 루프(BGM.loop=true)
+  S.phase = 'prep'; playTrack(S.diff <= 6 ? '라운드 준비1' : '라운드 준비2'); render();
+}
 function startRound() {
-  // 난이도12를 플레이한 후(라운드≥1)에만 최종 되돌아보기: 첫 진입은 라운드 재생
-  if (S.diff === 12 && S.round >= 1) { enterReview(); return; }
   // 다음 라운드: 점수 초기화
   S.pScore = 0; S.bScore = 0;
   scoreSnap();
@@ -980,7 +981,6 @@ function startRound() {
   fxProbeReset(); // 라운드(진자 animate) 진입 시 품질 프로브 재시작
   newRound();
 }
-function enterReview() { S.phase = 'review'; playTrack('라운드 되돌아보기'); render(); showReviewFinal(); }
 
 function newRound() {
   S.round++;
@@ -1399,6 +1399,7 @@ function finishDistribution(dist) {
       render();
       await sleep(T_RESOLVE);
       await awaitScoreSettled();
+      await awaitRoundReview();
       newRound();
       return;
     }
@@ -1409,8 +1410,36 @@ function finishDistribution(dist) {
 
     await sleep(T_RESOLVE);
     await awaitScoreSettled();
+    await awaitRoundReview();
     newRound();
   })();
+}
+
+/* 라운드 끝마다: 그 라운드 되돌아보기 모달 -> 다음 라운드 버튼으로 진행 */
+function awaitRoundReview() {
+  return new Promise(res => {
+    const r = (S.log || [])[S.log.length - 1];
+    const rows = r ? `<tr>
+      <td>${r.round}</td>
+      <td>${r.cards.map(c => `${c.name}(${c.score})`).join(', ') || '-'}</td>
+      <td>${r.cards.length}</td>
+      <td>${r.items.join(', ') || '-'}</td>
+      <td>${r.items.length}</td>
+      <td>${r.cards.reduce((s, c) => s + c.score, 0)}</td>
+    </tr>` : '';
+    const box = $('#modal-box');
+    box.innerHTML = `
+      <div id="modal-result">
+        <h2>라운드 되돌아보기</h2>
+        <table class="rev-table">
+          <tr><th>라운드</th><th>쓴 카드</th><th>카드 수</th><th>쓴 아이템</th><th>아이템 수</th><th>카드 점수</th></tr>
+          ${rows}
+        </table>
+        <button class="primary" id="modal-cont">다음 라운드</button>
+      </div>`;
+    $('#modal-overlay').classList.remove('hidden');
+    $('#modal-cont').onclick = () => { closeModal(); res(); };
+  });
 }
 
 /* 점수 롤 완료 대기: 게이트 만료+모든 롤 종료까지 폴링 */
@@ -1461,34 +1490,13 @@ function gameOver(win) {
   S.phase = 'over';
   stopBgm();
   render();
-  // 승리: 점수 반영 완료 후 음악 정지 -> 1.5초 뒤 끝.mp3 + 로비
-  if (win) {
-    setTimeout(() => {
-      if (!S || S.phase !== 'over') return; // 중도 이탈 가드
-      markBadge(S.diff);
-      // 끝.mp3 재생 종료 후 로비로
-      playSfxEnd('끝', () => { if (S) enterLobby(S.diff); });
-    }, 1500);
-    return;
-  }
-  const box = $('#modal-box');
-  box.innerHTML = `
-    <div id="modal-result">
-      <h2>게임 종료</h2>
-      <div class="big ${win ? 'win' : 'lose'}">${win ? '🏆 올 난이도 클리어!' : '💀 패배...'}</div>
-      <div class="detail">
-        ${win
-          ? `봇이 상한(${S.bCap}점)을 초과했습니다!<br>생존 라운드: <b>${S.round}</b>턴 / 내 최종 점수: <b>${S.pScore}점</b> / 봇: ${S.bScore}점`
-          : `내 점수(${S.pScore}점)가 상한(${S.pCap}점)에 도달했습니다.<br>생존 라운드: <b>${S.round}</b>턴 / 봇 점수: ${S.bScore}점 (상한 ${S.bCap}점)`}
-      </div>
-      <button class="primary" id="modal-restart">재시작 (메뉴로)</button>
-    </div>`;
-  $('#modal-overlay').classList.remove('hidden');
-  $('#modal-restart').onclick = backToMenu;
+  if (win) markBadge(S.diff);
+  // 모든 라운드 종료: 최종 되돌아보기(전 난이도 공통 제공)
+  showReviewFinal(win);
 }
 
-/* 최종: 모든 라운드 되돌아보기 */
-function showReviewFinal() {
+/* 최종: 모든 라운드 되돌아보기(승/패 공통, 난이도 무관) */
+function showReviewFinal(win) {
   const log = S.log || [];
   const rows = log.map(r => `
     <tr>
@@ -1504,16 +1512,24 @@ function showReviewFinal() {
   box.innerHTML = `
     <div id="modal-result">
       <h2>최종 라운드 되돌아보기</h2>
-      <div class="detail">올 난이도 클리어! 🏆 총 ${log.length}라운드</div>
+      <div class="big ${win ? 'win' : 'lose'}">${win ? '🏆 올 난이도 클리어!' : '💀 패배...'}</div>
+      <div class="detail">
+        ${win
+          ? `봇이 상한(${S.bCap}점)을 초과했습니다!<br>생존 라운드: <b>${S.round}</b>턴 / 내 최종 점수: <b>${S.pScore}점</b> / 봇: ${S.bScore}점`
+          : `내 점수(${S.pScore}점)가 상한(${S.pCap}점)에 도달했습니다.<br>생존 라운드: <b>${S.round}</b>턴 / 봇 점수: ${S.bScore}점 (상한 ${S.bCap}점)`}
+      </div>
       <table class="rev-table">
         <tr><th>라운드</th><th>쓴 카드</th><th>카드 수</th><th>쓴 아이템</th><th>아이템 수</th><th>카드 점수</th></tr>
         ${rows}
         <tr class="rev-total"><td>합계</td><td></td><td>${tot(r => r.cards.length)}</td><td></td><td>${tot(r => r.items.length)}</td><td>${tot(r => r.cards.reduce((s, c) => s + c.score, 0))}</td></tr>
       </table>
-      <button class="primary" id="modal-next">메뉴로</button>
+      <button class="primary" id="modal-next">${win ? '끝' : '재시작 (메뉴로)'}</button>
     </div>`;
   $('#modal-overlay').classList.remove('hidden');
-  $('#modal-next').onclick = backToMenu;
+  $('#modal-next').onclick = () => {
+    if (win) { closeModal(); playSfxEnd('끝', () => { if (S) enterLobby(S.diff); }); }
+    else backToMenu();
+  };
 }
 
 function backToMenu() {
