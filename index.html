@@ -299,6 +299,8 @@
       radial-gradient(38% 34% at 55% 15%, rgba(0,0,0,.4), transparent 70%);
     animation: fx-fog-drift 26s ease-in-out infinite alternate;
   }
+  /* FF calm-warp: 연기/안개 드리프트 동결(필터 재래스터 유발 금지) */
+  .ff-calm #fx-smoke, .ff-calm #fx-fog { animation: none; }
   /* 검은 연기/안개 플룸(컴포짓 transform만) */
   @keyframes fx-smoke-drift {
     0% { transform: translate3d(-3%, 2%, 0) rotate(-2deg) scale(1); }
@@ -776,6 +778,8 @@ let pendRAF = null, pendPrev = 0;
 function pendTick(now) {
   const dt = Math.min(0.033, (now - pendPrev) / 1000);
   pendPrev = now;
+  // FF calm-warp: 행마 스웨이 동결(필터 안 animate 금지)
+  if (IS_FF) { pendRAF = requestAnimationFrame(pendTick); return; }
   document.querySelectorAll('#cards .slot.hanging').forEach((slot, i) => {
     const el = slot.querySelector('.hangwrap');
     if (!el) return;
@@ -867,10 +871,12 @@ function playLobbyMusic(L) {
 function playSfx(name) { const a = new Audio(`효과음/${name}.mp3`); a.play().catch(() => {}); }
 /* ===== 화면 효과: 아지랑이/크로마 잔상/고스트 (로비 번호↑ = 강도↑) ===== */
 const FX = { cur: 0, spike: 0, gx: -1, iw: 0 };
-/* Firefox는 SVG 필터 CPU 래스터라 매 프레임 재래스터 불가 -> 필터 대신 카드 행파(컴포짓) */
+/* Firefox UA 감지: calm-warp 모드(문서 애니메이션 동결 + 필터 쓰기 스로틀)on/off 용 */
 const IS_FF = /firefox/i.test(navigator.userAgent);
+// FF calm-warp: 필터 안/주변 애니메이션 동결 + 필터 쓰기 스로틀(재래스터 횟수 절감)
+if (IS_FF) document.body.classList.add('ff-calm');
 /* 적응형 품질: 프레임 중과 시 리플 영역 전체화면->플레이 영역(카드 포함)으로 강등(FF는 SVG 필터 CPU 래스터) */
-const FXQ = { acc: 0, n: 0, done: false, mode: 0, scQ: -1 };
+const FXQ = { acc: 0, n: 0, done: false, mode: 0, scQ: -1, lastW: 0 };
 let FXLastT = 0, FXRegion = null;
 function fxProbeReset() { FXQ.acc = 0; FXQ.n = 0; FXQ.done = false; }
 function fxSpike(v) { FX.spike = Math.min(2.5, FX.spike + v); }
@@ -896,29 +902,33 @@ function fxTick(t) {
   // 안개 강도
   $('#fx-fog').style.opacity = on ? (0.45 + iw * 0.25).toFixed(2) : '0';
   $('#fx-smoke').style.opacity = on ? (0.7 + iw * 0.3).toFixed(2) : '0';
-  // 아지랑이 리플(렌즈 굴절): 전 브라우저 전체화면 필터(사용자 결정: 스크린샷 비교로 FF도 워프 룩 요청)
-  // FF 렉 리스크 감수; 끊김 재보고 시 설정 토글로 폴백 가능
+  // 아지랑이 리플(렌즈 굴절): 전 브라우저 전체화면 필터(룩 통일 결정)
+  // FF calm-warp: 문서 애니메이션 동결 + 쓰기 80ms 스로틀(재래스터 12/s 수준) + 프로브 데드 폴백
   FX.iw = iw;
+  const ffDead = IS_FF && FXQ.mode === 2;
   const region = FXQ.mode ? $('#scene') : $('#screen-game');
   if (FXRegion !== region) { if (FXRegion) FXRegion.style.filter = 'none'; FXRegion = region; }
-  const f = on ? 'url(#ripple)' : 'none';
+  const f = (on && !ffDead) ? 'url(#ripple)' : 'none';
   if (region.style.filter !== f) region.style.filter = f;
-  if (on) {
-    // 펠트 wobble(컴포짓 보조): 화면 레벨 일렁감
+  if (on && !IS_FF) {
+    // 펠트 wobble(컴포짓 보조): 화면 레벨 일렁감(FF는 동결 유지)
     $('#table').style.transform =
       `skewX(${(3.5 * iw * Math.sin(t / 700)).toFixed(3)}deg) translateY(${(14 * iw * Math.sin(t / 950)).toFixed(2)}px)`;
   }
-  if (on) {
+  if (on && !ffDead) {
     // 반복잡 주파수 합(서로소 주기, ~1.25x 빠르게) -> 흐름 속도가 계속 바뀌어 반복감 제거
     const f1 = Math.sin(t / 1380), f2 = Math.sin(t / 2170 + 1.7), f3 = Math.sin(t / 3340 + 4.2);
-    // 유한 범위만(t 드리프트 제거: 필터 영역 밖 노이즈 유출 = 네모 아티팩트 원인), 서로소 주기 합으로 비반복 유지
-    $('#fx-off').setAttribute('dx', (26 * f1 + 14 * f2).toFixed(1));
-    $('#fx-off').setAttribute('dy', (18 * f2 + 10 * f3).toFixed(1));
+    if (!IS_FF || t - FXQ.lastW > 80) {
+      if (IS_FF) FXQ.lastW = t;
+      // 유한 범위만(t 드리프트 제거: 필터 영역 밖 노이즈 유출 = 네모 아티팩트 원인)
+      $('#fx-off').setAttribute('dx', (26 * f1 + 14 * f2).toFixed(1));
+      $('#fx-off').setAttribute('dy', (18 * f2 + 10 * f3).toFixed(1));
       $('#fx-disp').setAttribute('scale', (iw * 28 * (1 + 0.25 * f3)).toFixed(1));
-      if (!FXQ.done) {
-        if (FXLastT) { FXQ.n++; FXQ.acc += t - FXLastT; }
-        if (FXQ.n >= 20) { FXQ.done = true; if (FXQ.acc / FXQ.n > 22) FXQ.mode = 1; }
-      }
+    }
+    if (!FXQ.done) {
+      if (FXLastT) { FXQ.n++; FXQ.acc += t - FXLastT; }
+      if (FXQ.n >= 20) { FXQ.done = true; const avg = FXQ.acc / FXQ.n; if (avg > 22) { if (IS_FF) FXQ.mode = 2; else FXQ.mode = 1; } }
+    }
   }
   FXLastT = t;
   // 이중상 offset: 임계치 넘을 때만 기록
