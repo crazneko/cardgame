@@ -314,8 +314,8 @@
   #fx-ripple::before, #fx-ripple::after {
     content: ''; position: absolute; inset: -35%;
     background:
-      repeating-linear-gradient(104deg, rgba(190,210,255,.12) 0 46px, transparent 46px 128px),
-      repeating-linear-gradient(68deg, rgba(140,170,255,.09) 0 74px, transparent 74px 190px);
+      repeating-linear-gradient(104deg, rgba(190,210,255,.18) 0 46px, transparent 46px 128px),
+      repeating-linear-gradient(68deg, rgba(140,170,255,.14) 0 74px, transparent 74px 190px);
     animation: fx-rip-a 11s ease-in-out infinite;
   }
   #fx-ripple::after {
@@ -340,17 +340,18 @@
   #fx-smoke::before {
     content: ''; position: absolute; inset: -35%;
     background:
-      radial-gradient(38% 30% at 28% 68%, rgba(0, 0, 0, .55), transparent 70%),
-      radial-gradient(30% 26% at 62% 40%, rgba(0, 0, 0, .45), transparent 70%),
-      radial-gradient(34% 28% at 82% 72%, rgba(0, 0, 0, .5), transparent 70%);
+      radial-gradient(40% 32% at 28% 68%, rgba(0, 0, 0, .7), transparent 72%),
+      radial-gradient(32% 28% at 62% 40%, rgba(0, 0, 0, .6), transparent 72%),
+      radial-gradient(36% 30% at 82% 72%, rgba(0, 0, 0, .65), transparent 72%),
+      radial-gradient(46% 38% at 55% 55%, rgba(52, 58, 76, .35), transparent 75%);
     animation: fx-smoke-drift 15s ease-in-out infinite;
   }
   #fx-smoke::after {
     content: ''; position: absolute; inset: -35%;
     background:
-      radial-gradient(16% 55% at 38% 58%, rgba(200, 220, 255, .08), transparent 70%),
-      radial-gradient(13% 48% at 64% 42%, rgba(170, 200, 255, .06), transparent 70%),
-      radial-gradient(18% 60% at 84% 66%, rgba(200, 220, 255, .07), transparent 70%);
+      radial-gradient(16% 55% at 38% 58%, rgba(200, 220, 255, .16), transparent 70%),
+      radial-gradient(13% 48% at 64% 42%, rgba(170, 200, 255, .12), transparent 70%),
+      radial-gradient(18% 60% at 84% 66%, rgba(200, 220, 255, .14), transparent 70%);
     animation: fx-shimmer-waver 6s ease-in-out infinite;
   }
   #fx-vignette {
@@ -920,7 +921,7 @@ function fxTick(t) {
   // 안개 강도
   $('#fx-fog').style.opacity = on ? (0.45 + iw * 0.25).toFixed(2) : '0';
   $('#fx-ripple').style.opacity = on ? (0.35 + iw * 0.5).toFixed(2) : '0';
-  $('#fx-smoke').style.opacity = on ? (0.5 + iw * 0.35).toFixed(2) : '0';
+  $('#fx-smoke').style.opacity = on ? (0.7 + iw * 0.3).toFixed(2) : '0';
   // 아지랑이 리플: 전체화면 기본, 프레임 중과(>22ms) 시 플레이 영역(카드 포함)으로 강등
   FX.iw = iw;
   // FF: 정적 페이즈(로비/준비/리뷰)만 #scene 필터(래스터 1회); 라운드/confirm은 필터 off+카드 젤리 모션
