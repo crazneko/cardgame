@@ -1735,6 +1735,8 @@ function renderTable() {
   // 로비/라운드 준비/되돌아보기: 3D 배경만 + 오버레이 버튼
   if (S.phase === 'lobby' || S.phase === 'prep' || S.phase === 'review') {
     $('#cards').innerHTML = '';
+    // 카메라 뷰 초기화: 게임 중 view-hang(줌1.3) 잔류 -> 로비 복귀 시 확대 잔상 방지
+    $('#scene').classList.remove('view-hang', 'view-top');
     return;
   }
 
