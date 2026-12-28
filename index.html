@@ -958,8 +958,18 @@ function shuffle(arr) {
 }
 /* ===== 에셋: 카드 아트 레벨 = ceil(난이도/2), BGM = 난이도 구간별 루프 ===== */
 function cardLevel() { return Math.min(6, Math.ceil(S.diff / 2)); }
-const BGM = new Audio();
-BGM.loop = true;
+/* 트랙별 오디오 요소 풀: 밴드 전환 등 src 재할당(릴로드 뚝) 없이 요소 교대로 전환 */
+const BGM_EL = {};
+let curBgm = null;
+function bgmEl(name) {
+  let a = BGM_EL[name];
+  if (!a) {
+    a = BGM_EL[name] = new Audio(`음악/${name}.mp3`);
+    a.preload = 'auto';
+    a.addEventListener('ended', () => { if (RADIO && !a.loop) nextRadio(); });
+  }
+  return a;
+}
 let VOL = 0.55, MUTED = false;
 let BGMP = 1, SFXP = 1; // 볼륨 분리: BGM/효과음 비율(설정 슬라이더)
 try {
@@ -968,7 +978,7 @@ try {
   MUTED = localStorage.getItem('bgm-mute') === '1';
 } catch {}
 function applyVol() {
-  BGM.volume = MUTED ? 0 : VOL * BGMP;
+  Object.values(BGM_EL).forEach(a => { a.volume = MUTED ? 0 : VOL * BGMP; });
   $('#btn-mute').textContent = MUTED ? '🔇' : '🔊';
 }
 /* ===== 중력 진자: 매달린 카드(사슬 꼭대기 기준) =====
@@ -1056,14 +1066,18 @@ function resetBadges() { saveLS('burst.badges', []); }
 function getSettings() { return loadLS('burst.settings', { tapSfx: true, fxGain: 100, bgmPct: 100, sfxPct: 100 }); }
 function setSettings(p) { saveLS('burst.settings', { ...getSettings(), ...p }); }
 
-/* 트랙 재생(루프): 같은 곡 재설정 금지(src 재할당 = 재생 중단+리로드 -> 뚝뚝 끊김) */
-function setTrack(file) {
-  const src = `음악/${file}.mp3`;
-  if (BGM._src !== src) { BGM._src = src; BGM.src = src; }
+/* 트랙 재생(루프): 곡별 요소 유지 - src 재할당 리로드 없이 전환 */
+function setTrack(file, loop = true) {
+  const a = bgmEl(file);
+  a.loop = loop;
+  if (curBgm && curBgm !== a) curBgm.pause();
+  curBgm = a;
+  a.volume = MUTED ? 0 : VOL * BGMP;
+  return a;
 }
-function playTrack(file) {
-  setTrack(file);
-  BGM.play().catch(() => {});
+function playTrack(file, loop = true) {
+  const a = setTrack(file, loop);
+  if (a.paused || a.ended) a.play().catch(() => {});
 }
 function applyTheme() {
   const tt = loadLS('burst.themeTT', ''), ut = loadLS('burst.themeUT', '');
@@ -1296,7 +1310,7 @@ function playSfxEnd(name, onEnd) {
 document.addEventListener('click', e => {
   if (e.target.closest('button, .item-chip')) playSfx('버튼_클릭');
 }, true);
-function stopBgm() { BGM.pause(); }
+function stopBgm() { if (curBgm) curBgm.pause(); }
 
 function makeItem(name) {
   const it = { iid: ++S.iidSeq, name };
@@ -1953,18 +1967,15 @@ const RADIO_ALL = RADIO_TRACKS.concat(['1', '2', '3', '4', '5', '6', '7', '8', '
 function nextRadio() {
   // 선택 곡이 있으면 고정, 없으면 랜덤(로비/라운드 트랙 풀)
   const t = (radioPick && RADIO_ALL.includes(radioPick)) ? radioPick : RADIO_TRACKS[Math.floor(Math.random() * RADIO_TRACKS.length)];
-  setTrack(t);
-  BGM.play().catch(() => {});
+  playTrack(t, false);
 }
 function toggleRadio() {
   RADIO = !RADIO;
-  BGM.loop = !RADIO;
   if (RADIO) nextRadio();
   else if (S) playLobbyMusic(S.lobbyIdx);
   const rb = $('#radio-btn');
   if (rb) rb.classList.toggle('on', RADIO);
 }
-BGM.addEventListener('ended', () => { if (RADIO) nextRadio(); });
 
 /* 라운드 리플레이: log를 라운드별 스텝으로 넘겨보기 */
 function showReplay() {
@@ -2907,6 +2918,8 @@ function buildMenu() {
 }
 /* 엔들리스 시작: 난이도 선택/로비 없이 바로 준비 화면 */
 function enterEndless() {
+  // 밴드 3곡 사전 로드: 점수 밴드 전환 시 릴로드 갭 방지
+  ['엔들리스0~20', '엔들리스21~40', '엔들리스41~60'].forEach(f => bgmEl(f));
   S = newState(1);
   S.endless = true;
   S.bCap = Infinity; // 봇 상한 무제한
@@ -2920,7 +2933,7 @@ $('#btn-restart').addEventListener('click', () => {
   if (confirm(T('게임을 재시작하고 메뉴로 돌아갈까요?'))) backToMenu();
 });
 buildMenu();
-const BUILD = 'v18';
+const BUILD = 'v19';
 try { $('#build-tag').textContent = 'build ' + BUILD; } catch {}
 /* Pages 캐시(max-age=600)로 eski HTML이 떠 있을 때 자기 치유: no-store로 최신 버전 확인, 다르면 캐시 우회 URL로 재로드 */
 (async () => {
@@ -2959,8 +2972,9 @@ $('#table').addEventListener('click', () => {
 });
 // 첫 사용자 제스처까지 autoplay 차단 -> 제스처마다 재생 성공할 때까지 재시도(pointerdown/touchstart/keydown)
 function bgmUnlock() {
-  if (!BGM.paused) return stopUnlock();
-  BGM.play().then(stopUnlock).catch(() => {});
+  const a = curBgm;
+  if (a && !a.paused) return stopUnlock();
+  if (a) a.play().then(stopUnlock).catch(() => {});
 }
 function stopUnlock() {
   ['pointerdown', 'touchstart', 'keydown'].forEach(ev => document.removeEventListener(ev, bgmUnlock, true));
