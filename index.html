@@ -1963,9 +1963,10 @@ function dailyMission() {
 
 /* 로비 라디오: 트랙 랜덤 순회(루프 off), 버튼으로 on/off */
 let RADIO = false;
-let radioPick = loadLS('burst.radioTrack', '');
 const RADIO_TRACKS = ['VELVET WAKE', 'GRIM WAKE', 'MAD WAKE', 'LAST WAKE', 'OMEN', 'RECKONING', 'IDLE', 'PANDEMONIUM'];
 const RADIO_ALL = RADIO_TRACKS.concat(DIFF_TRACKS);
+let radioPick = loadLS('burst.radioTrack', '');
+if (radioPick && !RADIO_ALL.includes(radioPick)) radioPick = ''; // 구 이름 저장값 정리
 function nextRadio() {
   // 선택 곡이 있으면 고정, 없으면 랜덤(로비/라운드 트랙 풀)
   const t = (radioPick && RADIO_ALL.includes(radioPick)) ? radioPick : RADIO_TRACKS[Math.floor(Math.random() * RADIO_TRACKS.length)];
@@ -2502,7 +2503,7 @@ function render() {
       <button class="primary" id="stage-btn">${T('다음 라운드 준비')}</button>
       <div class="lobby-codex"><h4>${tf('보유 아이템 도감 ({0})', S.hand.length)}</h4><div class="codex-row">${codex}</div></div>
       <div class="bot-line">${T(S.lobbyLine || '')}</div>
-      <div class="lobby-set"><button class="gear-btn" id="rule-btn">📖 ${T('룰북')}</button> <button class="gear-btn" id="gallery-btn">🎴 ${T('도감')}</button> <button class="gear-btn" id="replay-btn">⏪ ${T('리플레이')}</button> <button class="gear-btn" id="radio-btn">📻 ${T('라디오')}</button> <select id="radio-pick" style="background:none;border:1px solid var(--border);color:var(--fg);border-radius:6px;padding:2px 4px;font-size:12px"><option value="">${T('자동')}</option><option>로비0~3</option><option>로비4~6</option><option>로비7~9</option><option>로비10~12</option><option>라운드 준비1</option><option>라운드 준비2</option><option>라운드 되돌아보기</option><option>난이도 선택</option>${[1,2,3,4,5,6,7,8,9,10,11,12].map(d => `<option value="${d}">${tf('난이도 {0}', d)}</option>`).join('')}</select> <button class="gear-btn" id="gear-btn">⚙ ${T('설정')}</button>
+      <div class="lobby-set"><button class="gear-btn" id="rule-btn">📖 ${T('룰북')}</button> <button class="gear-btn" id="gallery-btn">🎴 ${T('도감')}</button> <button class="gear-btn" id="replay-btn">⏪ ${T('리플레이')}</button> <button class="gear-btn" id="radio-btn">📻 ${T('라디오')}</button> <select id="radio-pick" style="background:none;border:1px solid var(--border);color:var(--fg);border-radius:6px;padding:2px 4px;font-size:12px"><option value="">${T('자동')}</option>${RADIO_TRACKS.map(t => `<option value="${t}">${t}</option>`).join('')}${DIFF_TRACKS.map((t, i) => `<option value="${t}">${tf('난이도 {0}', i + 1)}</option>`).join('')}</select> <button class="gear-btn" id="gear-btn">⚙ ${T('설정')}</button>
         <div id="set-panel" class="hidden">
           <label><input type="checkbox" id="set-tapsfx" ${st.tapSfx ? 'checked' : ''}> ${T('테이블 인터랙션 소리')}</label>
           <label>${T('효과 강도')} <input type="range" id="set-fxgain" min="0" max="150" step="5" value="${st.fxGain ?? 100}" style="width:90px;accent-color:var(--accent)"> <span id="fxgain-val">${st.fxGain ?? 100}%</span></label>
@@ -2956,7 +2957,7 @@ $('#btn-restart').addEventListener('click', () => {
   if (confirm(T('게임을 재시작하고 메뉴로 돌아갈까요?'))) backToMenu();
 });
 buildMenu();
-const BUILD = 'v23';
+const BUILD = 'v24';
 try { $('#build-tag').textContent = 'build ' + BUILD; } catch {}
 /* Pages 캐시(max-age=600)로 eski HTML이 떠 있을 때 자기 치유: no-store로 최신 버전 확인, 다르면 캐시 우회 URL로 재로드 */
 (async () => {
