@@ -2509,7 +2509,7 @@ function render() {
       <button class="primary" id="stage-btn">${T('다음 라운드 준비')}</button>
       <div class="lobby-codex"><h4>${tf('보유 아이템 도감 ({0})', S.hand.length)}</h4><div class="codex-row">${codex}</div></div>
       <div class="bot-line">${T(S.lobbyLine || '')}</div>
-      <div class="lobby-set"><button class="gear-btn" id="rule-btn">📖 ${T('룰북')}</button> <button class="gear-btn" id="gallery-btn">🎴 ${T('도감')}</button> <button class="gear-btn" id="replay-btn">⏪ ${T('리플레이')}</button> <button class="gear-btn" id="radio-btn">📻 ${T('라디오')}</button> <select id="radio-pick" style="background:none;border:1px solid var(--border);color:var(--fg);border-radius:6px;padding:2px 4px;font-size:12px"><option value="">${T('자동')}</option>${RADIO_TRACKS.map(t => `<option value="${t}">${t}</option>`).join('')}${DIFF_TRACKS.map((t, i) => `<option value="${t}">${tf('난이도 {0}', i + 1)}</option>`).join('')}</select> <button class="gear-btn" id="gear-btn">⚙ ${T('설정')}</button>
+      <div class="lobby-set"><button class="gear-btn" id="rule-btn">📖 ${T('룰북')}</button> <button class="gear-btn" id="gallery-btn">🎴 ${T('도감')}</button> <button class="gear-btn" id="replay-btn">⏪ ${T('리플레이')}</button> <button class="gear-btn" id="radio-btn">📻 ${T('라디오')}</button> <select id="radio-pick" style="background:none;border:1px solid var(--border);color:var(--fg);border-radius:6px;padding:2px 4px;font-size:12px"><option value="">${T('자동')}</option>${RADIO_TRACKS.map(t => `<option value="${t}">${t}</option>`).join('')}${DIFF_TRACKS.map(t => `<option value="${t}">${t}</option>`).join('')}</select> <button class="gear-btn" id="gear-btn">⚙ ${T('설정')}</button>
         <div id="set-panel" class="hidden">
           <label><input type="checkbox" id="set-tapsfx" ${st.tapSfx ? 'checked' : ''}> ${T('테이블 인터랙션 소리')}</label>
           <label>${T('효과 강도')} <input type="range" id="set-fxgain" min="0" max="150" step="5" value="${st.fxGain ?? 100}" style="width:90px;accent-color:var(--accent)"> <span id="fxgain-val">${st.fxGain ?? 100}%</span></label>
@@ -2963,7 +2963,7 @@ $('#btn-restart').addEventListener('click', () => {
   if (confirm(T('게임을 재시작하고 메뉴로 돌아갈까요?'))) backToMenu();
 });
 buildMenu();
-const BUILD = 'v26';
+const BUILD = 'v27';
 try { $('#build-tag').textContent = 'build ' + BUILD; } catch {}
 /* Pages 캐시(max-age=600)로 eski HTML이 떠 있을 때 자기 치유: no-store로 최신 버전 확인, 다르면 캐시 우회 URL로 재로드 */
 (async () => {
