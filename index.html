@@ -1313,10 +1313,10 @@ function fxTick(t) {
     const frac = (((t - (S._prepT0 || 0)) % per) + per) % per / per;
     const d = Math.exp(-6 * frac); // 비트마다 급감소하는 임펄스
     const d2 = Math.exp(-14 * frac); // 초당 타격감: 첫 프레임 스파이크
-    // 헤비 궁궁: 비트마다 아래로 찍히는 낙하 + 스케일 팽창(컴포짓 전용 transform)
-    // 비트 동기 줌: 박마다 팽창 후 수축(준비 화면 전용)
-    so.style.transform = `translateY(${(7 * d2 + 4 * d).toFixed(1)}px) scale(${(1 + 0.03 * d + 0.02 * d2).toFixed(4)}) rotate(${(0.5 * d2 * Math.sin(frac * 6.28)).toFixed(2)}deg)`;
-  } else if (so.style.transform) so.style.transform = '';
+    // 헤비 궁궁: 비트마다 낙하+스케일+비트 줌 - 화면 전체가 아니라 버튼에만 적용
+    const tf = `translateY(${(7 * d2 + 4 * d).toFixed(1)}px) scale(${(1 + 0.03 * d + 0.02 * d2).toFixed(4)}) rotate(${(0.5 * d2 * Math.sin(frac * 6.28)).toFixed(2)}deg)`;
+    so.querySelectorAll('button').forEach(b => { b.style.transform = tf; });
+  } else so.querySelectorAll('button').forEach(b => { if (b.style.transform) b.style.transform = ''; });
   FXLastT = t;
   // 이중상 offset: 임계치 넘을 때만 기록
   const gx = iw * 4;
@@ -2984,7 +2984,7 @@ $('#btn-restart').addEventListener('click', () => {
   if (confirm(T('게임을 재시작하고 메뉴로 돌아갈까요?'))) backToMenu();
 });
 buildMenu();
-const BUILD = 'v32';
+const BUILD = 'v33';
 try { $('#build-tag').textContent = 'build ' + BUILD; } catch {}
 /* Pages 캐시(max-age=600)로 eski HTML이 떠 있을 때 자기 치유: no-store로 최신 버전 확인, 다르면 캐시 우회 URL로 재로드 */
 (async () => {
