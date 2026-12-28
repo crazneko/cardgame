@@ -514,6 +514,24 @@
     #diff-grid { grid-template-columns: repeat(3, 1fr); }
     .card { width: 120px; height: 170px; }
   }
+  /* 갤럭시 탭 S6 라이트 세로(600x1000): 폰 규칙(120px)은 작아서 중간 크기 */
+  @media (max-width: 720px) and (min-height: 850px) {
+    .card { width: 140px; height: 187px; }
+    #cards .slot.hanging .hangwrap .card { margin-top: 48px; }
+    #cards .slot .chain { height: 68px; }
+    #scene { perspective: 2400px; } /* 원근 확장 완화: 세로 좁은 뷰포트에서 외측 카드 잘림 방지 */
+    #mid { position: relative; }
+    #side { position: absolute; right: 8px; top: 20px; width: 220px; zoom: 0.75; }
+  }
+  /* 갤럭시 탭 S6 라이트급 가로(1000x600): 세로가 짧은 뷰포트는 카드 축소로 fitting */
+  @media (max-height: 700px) and (min-width: 721px) {
+    .card { width: 220px; height: 295px; }
+    #cards .slot.hanging .hangwrap .card { margin-top: 50px; }
+    #cards .slot .chain { height: 70px; }
+    /* 사이드 패널을 오버레이로: scene 전체 폭 -> 카드 행 중앙 정렬 */
+    #mid { position: relative; }
+    #side { position: absolute; right: 0; top: 0; width: 250px; zoom: 0.85; }
+  }
 
   /* ===== 2.5D 리뉴얼 (연출 전용 — 로직 불변) ===== */
   body {
@@ -2984,7 +3002,7 @@ $('#btn-restart').addEventListener('click', () => {
   if (confirm(T('게임을 재시작하고 메뉴로 돌아갈까요?'))) backToMenu();
 });
 buildMenu();
-const BUILD = 'v34';
+const BUILD = 'v35';
 try { $('#build-tag').textContent = 'build ' + BUILD; } catch {}
 /* Pages 캐시(max-age=600)로 eski HTML이 떠 있을 때 자기 치유: no-store로 최신 버전 확인, 다르면 캐시 우회 URL로 재로드 */
 (async () => {
