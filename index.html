@@ -809,7 +809,8 @@
 <div id="fx-fog"></div>
 <div id="fx-smoke"></div>
 <div id="fx-vignette"></div>
-  <button id="dev-cmd-btn" class="dev-btn hidden" style="position:fixed;top:8px;right:8px;z-index:95">명령어</button>
+  <button id="dev-fs-btn" class="dev-btn hidden" style="position:fixed;top:8px;right:8px;z-index:95;font-size:16px" title="전체화면">⛶</button>
+  <button id="dev-cmd-btn" class="dev-btn hidden" style="position:fixed;top:52px;right:8px;z-index:95" title="명령어">명령어</button>
   <div id="console-overlay" class="hidden">
     <div id="console-box">
       <div id="console-log"></div>
@@ -2239,6 +2240,8 @@ try { const nk = loadLS('burst.nick', ''); if (nk) $('#rank-nick').value = nk; }
   $('#nick-gate-input').onkeydown = e => { if (e.key === 'Enter') ok(); };
 })();
 renderRank();
+/* 모바일 전체화면 토글 + 명령어 콘솔 */
+const FS_OK = !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);
 /* 모바일 + 게임 중(라운드 준비 이후) 전용 명령어 콘솔: 타이핑 입력(컴퓨터 콘솔식) */
 (function cmdConsole() {
   const btn = $('#dev-cmd-btn'), ov = $('#console-overlay'), log = $('#console-log'), inp = $('#console-input');
@@ -2279,9 +2282,27 @@ renderRank();
     const on = DEVICE === 'mobile' && S && ['reveal', 'confirm', 'select', 'botpick', 'resolve'].includes(S.phase);
     btn.classList.toggle('hidden', !on);
     if (!on) show(false);
+    const fs = $('#dev-fs-btn');
+    fs.classList.toggle('hidden', !(DEVICE === 'mobile' && FS_OK));
   };
   window.cmdSync();
 })();
+/* 모바일 전체화면 토글: Fullscreen API 미지원(iOS Safari 등)이면 버튼 숨김 */
+$('#dev-fs-btn').onclick = () => {
+  const d = document;
+  try {
+    if (d.fullscreenElement || d.webkitFullscreenElement) {
+      const r = (d.exitFullscreen || d.webkitExitFullscreen).call(d);
+      if (r && r.catch) r.catch(() => {});
+    } else {
+      const r = (d.documentElement.requestFullscreen || d.webkitRequestFullscreen).call(d.documentElement);
+      if (r && r.catch) r.catch(() => {});
+    }
+  } catch {}
+};
+const fsSync = () => { $('#dev-fs-btn').textContent = (document.fullscreenElement || document.webkitFullscreenElement) ? '⤡' : '⛶'; };
+document.addEventListener('fullscreenchange', fsSync);
+document.addEventListener('webkitfullscreenchange', fsSync);
 $('#dev-pc').onclick = () => { DEVICE = 'pc'; try { localStorage.setItem('burst.device', 'pc'); } catch {} applyDevice(); };
 $('#dev-mobile').onclick = () => { DEVICE = 'mobile'; try { localStorage.setItem('burst.device', 'mobile'); } catch {} applyDevice(); };
 applyDevice();
@@ -2933,7 +2954,7 @@ $('#btn-restart').addEventListener('click', () => {
   if (confirm(T('게임을 재시작하고 메뉴로 돌아갈까요?'))) backToMenu();
 });
 buildMenu();
-const BUILD = 'v19';
+const BUILD = 'v20';
 try { $('#build-tag').textContent = 'build ' + BUILD; } catch {}
 /* Pages 캐시(max-age=600)로 eski HTML이 떠 있을 때 자기 치유: no-store로 최신 버전 확인, 다르면 캐시 우회 URL로 재로드 */
 (async () => {
