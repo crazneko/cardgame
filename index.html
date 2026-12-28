@@ -164,8 +164,9 @@
   #hud > div { pointer-events: auto; display: flex; flex-direction: column; align-items: center; gap: 6px; }
   #hud-bottom { margin-top: auto; } /* hud-top 제거 후 버튼이 위로 밀리는 것 방지 */
   #cards {
-    position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%);
+    position: absolute; left: 0; right: 0; top: 50%;
     display: flex; gap: 12px; justify-content: center; transform-style: preserve-3d;
+    transform: translateY(-50%) scale(var(--fs, 1));
   }
 
   .card {
@@ -514,6 +515,9 @@
     width: clamp(120px, min(36vh, 28vw), 300px);
     height: auto; aspect-ratio: 3 / 4;
   }
+  /* 모바일은 점수판 오버레이: scene 전체 폭 -> 카드 행 fitting 여유 */
+  body.device-mobile #mid { position: relative; }
+  body.device-mobile #side { position: absolute; right: 8px; top: 20px; width: 220px; zoom: 0.8; }
   @media (max-width: 720px) {
     #status { flex-direction: column; }
     #diff-grid { grid-template-columns: repeat(3, 1fr); }
@@ -525,17 +529,12 @@
     #cards .slot.hanging .hangwrap .card { margin-top: 48px; }
     #cards .slot .chain { height: 68px; }
     #scene { perspective: 2400px; } /* 원근 확장 완화: 세로 좁은 뷰포트에서 외측 카드 잘림 방지 */
-    #mid { position: relative; }
-    #side { position: absolute; right: 8px; top: 20px; width: 220px; zoom: 0.75; }
   }
   /* 갤럭시 탭 S6 라이트급 가로(1000x600): 세로가 짧은 뷰포트는 카드 축소로 fitting */
   @media (max-height: 700px) and (min-width: 721px) {
     .card { width: 220px; height: 295px; }
     #cards .slot.hanging .hangwrap .card { margin-top: 50px; }
     #cards .slot .chain { height: 70px; }
-    /* 사이드 패널을 오버레이로: scene 전체 폭 -> 카드 행 중앙 정렬 */
-    #mid { position: relative; }
-    #side { position: absolute; right: 0; top: 0; width: 250px; zoom: 0.85; }
   }
 
   /* ===== 2.5D 리뉴얼 (연출 전용 — 로직 불변) ===== */
@@ -2509,6 +2508,31 @@ function sideFlip(name) {
   }
 }
 
+/* 카드 행 자동 fitting: 뷰포트(전체화면 포함) 폭/높이에 맞춰 #cards 스케일 */
+function fitCards() {
+  const c = $('#cards');
+  const slots = c.querySelectorAll('.slot');
+  if (!slots.length) return;
+  const first = slots[0], last = slots[slots.length - 1];
+  const scene = c.closest('#scene');
+  const sceneH = scene ? scene.clientHeight : innerHeight;
+  const needW = last.offsetLeft + last.offsetWidth - first.offsetLeft;
+  const hw = first.querySelector('.hangwrap .card');
+  const needH = first.offsetHeight + (hw ? parseFloat(getComputedStyle(hw).marginTop) || 0 : 0);
+  let s = Math.min(1, c.clientWidth / Math.max(1, needW), sceneH / Math.max(1, needH));
+  // 원근 스윙 확산은 레이아웃에 안 잡힘 -> rect 피드백 루프로 수렴
+  for (let i = 0; i < 3; i++) {
+    c.style.setProperty('--fs', s.toFixed(3));
+    const r0 = first.getBoundingClientRect(), r1 = last.getBoundingClientRect();
+    const f = Math.min(1, (c.clientWidth - 12) / Math.max(1, r1.right - r0.left), (sceneH - 12) / Math.max(1, r1.bottom - r0.top));
+    if (f >= 0.999) break;
+    s *= f;
+  }
+  c.style.setProperty('--fs', s.toFixed(3));
+}
+window.addEventListener('resize', fitCards);
+document.addEventListener('fullscreenchange', () => setTimeout(fitCards, 60));
+document.addEventListener('webkitfullscreenchange', () => setTimeout(fitCards, 60));
 function render() {
   if (!S) return;
   try { if (window.cmdSync) window.cmdSync(); } catch {}
@@ -2516,6 +2540,7 @@ function render() {
   if (['reveal', 'confirm', 'select', 'botpick', 'resolve'].includes(S.phase)) { if (S.endless) endlessBgm(); else playRoundBgm(); }
   renderStatus();
   renderTable();
+  fitCards();
   renderHand();
   $('#round-label').textContent = S.phase === 'lobby' ? tf('로비 {0}', S.lobbyIdx)
     : S.phase === 'prep' ? T('라운드 준비')
@@ -3007,7 +3032,7 @@ $('#btn-restart').addEventListener('click', () => {
   if (confirm(T('게임을 재시작하고 메뉴로 돌아갈까요?'))) backToMenu();
 });
 buildMenu();
-const BUILD = 'v36';
+const BUILD = 'v37';
 try { $('#build-tag').textContent = 'build ' + BUILD; } catch {}
 /* Pages 캐시(max-age=600)로 eski HTML이 떠 있을 때 자기 치유: no-store로 최신 버전 확인, 다르면 캐시 우회 URL로 재로드 */
 (async () => {
