@@ -1199,15 +1199,16 @@ function confetti() {
     setTimeout(() => c.remove(), 3500);
   }
 }
-function playBgm(diff) { playTrack(diff); }
-function playMenuMusic() { playTrack('난이도 선택'); }
+const DIFF_TRACKS = ['WELCOME SHOT', 'WELCOME SHOT2', 'WELCOME SHOT3', 'VICE', 'VICE2', 'VICE3', 'BLACK MASS', 'BLACK MASS2', 'BLACK MASS3', 'DELIRIUM', 'DELIRIUM2', 'DELIRIUM3'];
+function playBgm(diff) { playTrack(DIFF_TRACKS[diff - 1]); }
+function playMenuMusic() { playTrack('PANDEMONIUM'); }
 /* 엔들리스 BGM: 내 점수 밴드 루프(0-20 / 21-40 / 41-60) */
 function endlessBgm() {
   const s = S.pScore;
-  playTrack(s <= 20 ? '엔들리스0~20' : s <= 40 ? '엔들리스21~40' : '엔들리스41~60');
+  playTrack(s <= 20 ? 'BACCHANAL' : s <= 40 ? 'BACCHANAL2' : 'BACCHANAL3');
 }
 function playLobbyMusic(L) {
-  playTrack(L <= 3 ? '로비0~3' : L <= 6 ? '로비4~6' : L <= 9 ? '로비7~9' : '로비10~12');
+  playTrack(L <= 3 ? 'VELVET WAKE' : L <= 6 ? 'GRIM WAKE' : L <= 9 ? 'MAD WAKE' : 'LAST WAKE');
 }
 
 /* 효과음: 단발 재생(실패 무시) */
@@ -1344,7 +1345,7 @@ function enterLobby(L) { S.phase = 'lobby'; S.lobbyIdx = L; S.lobbyLine = BOT_LI
 function enterPrep() {
   // 준비 BGM: 난이도 1~6 = 준비1 루프, 7~12 = 준비2 루프(BGM.loop=true); 엔들리스는 무관하게 준비2
   if (RADIO) toggleRadio(); // 라디오는 로비 전용: 게임 진입 시 정지
-  S.phase = 'prep'; playTrack(S.endless || S.diff > 6 ? '라운드 준비2' : '라운드 준비1'); render();
+  S.phase = 'prep'; playTrack(S.endless || S.diff > 6 ? 'RECKONING' : 'OMEN'); render();
 }
 function startRound() {
   // 다음 라운드: 점수 초기화(엔들리스는 누적 = 생존 라운드가 점수)
@@ -1963,8 +1964,8 @@ function dailyMission() {
 /* 로비 라디오: 트랙 랜덤 순회(루프 off), 버튼으로 on/off */
 let RADIO = false;
 let radioPick = loadLS('burst.radioTrack', '');
-const RADIO_TRACKS = ['로비0~3', '로비4~6', '로비7~9', '로비10~12', '라운드 준비1', '라운드 준비2', '라운드 되돌아보기', '난이도 선택'];
-const RADIO_ALL = RADIO_TRACKS.concat(['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12']);
+const RADIO_TRACKS = ['VELVET WAKE', 'GRIM WAKE', 'MAD WAKE', 'LAST WAKE', 'OMEN', 'RECKONING', 'IDLE', 'PANDEMONIUM'];
+const RADIO_ALL = RADIO_TRACKS.concat(DIFF_TRACKS);
 function nextRadio() {
   // 선택 곡이 있으면 고정, 없으면 랜덤(로비/라운드 트랙 풀)
   const t = (radioPick && RADIO_ALL.includes(radioPick)) ? radioPick : RADIO_TRACKS[Math.floor(Math.random() * RADIO_TRACKS.length)];
@@ -2323,7 +2324,7 @@ document.addEventListener('keydown', e => {
 /* 최종: 모든 라운드 되돌아보기(승/패 공통, 난이도 무관) */
 function showReviewFinal(win) {
   // 되돌아보기 화면 BGM: 라운드 되돌아보기.mp3 루프
-  playTrack('라운드 되돌아보기');
+  playTrack('IDLE');
   const log = S.log || [];
   const rows = log.map(r => `
     <tr>
@@ -2955,7 +2956,7 @@ $('#btn-restart').addEventListener('click', () => {
   if (confirm(T('게임을 재시작하고 메뉴로 돌아갈까요?'))) backToMenu();
 });
 buildMenu();
-const BUILD = 'v22';
+const BUILD = 'v23';
 try { $('#build-tag').textContent = 'build ' + BUILD; } catch {}
 /* Pages 캐시(max-age=600)로 eski HTML이 떠 있을 때 자기 치유: no-store로 최신 버전 확인, 다르면 캐시 우회 URL로 재로드 */
 (async () => {
