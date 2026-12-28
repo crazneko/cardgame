@@ -1306,6 +1306,14 @@ function fxTick(t) {
       if (FXQ.n >= 20) { FXQ.done = true; const avg = FXQ.acc / FXQ.n; if (avg > 22) { if (IS_FF) FXQ.mode = 2; else FXQ.mode = 1; } }
     }
   }
+  // 라운드 준비 화면: BGM 비트 동기 펄스(OMEN 129.9 / RECKONING 120 BPM) - 준비 화면에서만
+  const so = $('#stage-overlay');
+  if (S && S.phase === 'prep') {
+    const per = 60000 / (curBgm && curBgm.src.includes('RECKONING') ? 120 : 129.9);
+    const frac = (((t - (S._prepT0 || 0)) % per) + per) % per / per;
+    const d = Math.exp(-5 * frac); // 비트마다 감소하는 임펄스
+    so.style.transform = `scale(${(1 + 0.014 * d).toFixed(4)})`;
+  } else if (so.style.transform) so.style.transform = '';
   FXLastT = t;
   // 이중상 offset: 임계치 넘을 때만 기록
   const gx = iw * 4;
@@ -1359,7 +1367,7 @@ function enterLobby(L) { S.phase = 'lobby'; S.lobbyIdx = L; S.lobbyLine = BOT_LI
 function enterPrep() {
   // 준비 BGM: 난이도 1~6 = 준비1 루프, 7~12 = 준비2 루프(BGM.loop=true); 엔들리스는 무관하게 준비2
   if (RADIO) toggleRadio(); // 라디오는 로비 전용: 게임 진입 시 정지
-  S.phase = 'prep'; playTrack(S.endless || S.diff > 6 ? 'RECKONING' : 'OMEN');
+  S.phase = 'prep'; S._prepT0 = performance.now(); playTrack(S.endless || S.diff > 6 ? 'RECKONING' : 'OMEN');
   preloadImgs(CARD_POOL.map(c => `카드/LEVEL${cardLevel()}/앞면/${c.name}.png`).concat([`카드/LEVEL${cardLevel()}/뒷면.png`]));
   render();
 }
@@ -2973,7 +2981,7 @@ $('#btn-restart').addEventListener('click', () => {
   if (confirm(T('게임을 재시작하고 메뉴로 돌아갈까요?'))) backToMenu();
 });
 buildMenu();
-const BUILD = 'v28';
+const BUILD = 'v29';
 try { $('#build-tag').textContent = 'build ' + BUILD; } catch {}
 /* Pages 캐시(max-age=600)로 eski HTML이 떠 있을 때 자기 치유: no-store로 최신 버전 확인, 다르면 캐시 우회 URL로 재로드 */
 (async () => {
