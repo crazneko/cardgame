@@ -1273,7 +1273,8 @@ function fxTick(t) {
   // FF calm-warp: 문서 애니메이션 동결 + 쓰기 80ms 스로틀(재래스터 12/s 수준) + 프로브 데드 폴백
   FX.iw = iw;
   const ffDead = IS_FF && FXQ.mode === 2;
-  const region = FXQ.mode ? $('#scene') : $('#screen-game');
+  // 로비는 풀스크린 필터 유지(오버레이 뒤 배경 일렁임): 성능 모드(1)도 로비엔 #screen-game
+  const region = (FXQ.mode && S && S.phase !== 'lobby') ? $('#scene') : $('#screen-game');
   if (FXRegion !== region) { if (FXRegion) FXRegion.style.filter = 'none'; FXRegion = region; }
   const f = (on && !ffDead) ? 'url(#ripple)' : 'none';
   if (region.style.filter !== f) region.style.filter = f;
@@ -2962,7 +2963,7 @@ $('#btn-restart').addEventListener('click', () => {
   if (confirm(T('게임을 재시작하고 메뉴로 돌아갈까요?'))) backToMenu();
 });
 buildMenu();
-const BUILD = 'v25';
+const BUILD = 'v26';
 try { $('#build-tag').textContent = 'build ' + BUILD; } catch {}
 /* Pages 캐시(max-age=600)로 eski HTML이 떠 있을 때 자기 치유: no-store로 최신 버전 확인, 다르면 캐시 우회 URL로 재로드 */
 (async () => {
