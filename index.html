@@ -1256,7 +1256,9 @@ const SFX_POOL = {};
 function sfxEl(name) {
   let pair = SFX_POOL[name];
   if (!pair) {
-    pair = SFX_POOL[name] = [new Audio(`효과음/${name}.mp3`), new Audio(`효과음/${name}.mp3`)];
+    // 9는 롤에서 반복 재생되므로 넉넉한 풀(6), 나머지는 2
+    const n = /9$/.test(name) ? 6 : 2;
+    pair = SFX_POOL[name] = Array.from({ length: n }, () => new Audio(`효과음/${name}.mp3`));
     pair.forEach(a => a.addEventListener('ended', () => { const cb = a._onEnd; a._onEnd = null; if (cb) cb(); }));
   }
   return pair.find(a => a.paused || a.ended) || null;
@@ -2717,7 +2719,7 @@ function animDigits(sel, target, onDone) {
   const delta = Math.abs(target - a.cur);
   const fast = delta > 10;
   const mob = DEVICE === 'mobile';
-  const stepMs = fast ? (mob ? 80 : 20) : Math.max(90, Math.min(360, Math.round(360 / delta))); // 모바일 빠른 롤은 80ms: 업/다운 음이 잘리지 않고 모두 재생
+  const stepMs = fast ? (mob ? 100 : 20) : Math.max(90, Math.min(360, Math.round(360 / delta))); // 모바일 빠른 롤은 100ms: 업/다운 음이 잘리지 않고 모두 재생
   a.step = 0;
   a.timer = setInterval(() => {
     if (a.cur === a.target) {
@@ -2731,8 +2733,8 @@ function animDigits(sel, target, onDone) {
     a.cur += dir;
     a.step++;
     digits(sel, a.cur);
-    // 1점마다 업1~업9 / 다운1~다운9 순환(9 초과분도 순환 - 같은 이름 버스트로 소리 스킵 방지)
-    if (!fast || mob || a.step % 5 === 1) playSfx(`${dir > 0 ? '업' : '다운'}${((a.step - 1) % 9) + 1}`);
+    // 1점마다 업1~업9, 9 초과분은 9 반복 - 모바일 빠른 롤은 매 스텝 재생(9는 6요소 풀로 버스트 커버)
+    if (!fast || mob || a.step % 5 === 1) playSfx(`${dir > 0 ? '업' : '다운'}${Math.min(a.step, 9)}`);
   }, stepMs);
 }
 // 게임 시작 등: 롤링 없이 즉시 맞춤
@@ -3033,7 +3035,7 @@ $('#btn-restart').addEventListener('click', () => {
   if (confirm(T('게임을 재시작하고 메뉴로 돌아갈까요?'))) backToMenu();
 });
 buildMenu();
-const BUILD = 'v40';
+const BUILD = 'v41';
 try { $('#build-tag').textContent = 'build ' + BUILD; } catch {}
 /* Pages 캐시(max-age=600)로 eski HTML이 떠 있을 때 자기 치유: no-store로 최신 버전 확인, 다르면 캐시 우회 URL로 재로드 */
 (async () => {
