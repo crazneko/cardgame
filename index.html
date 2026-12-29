@@ -510,10 +510,10 @@
   #cards .slot.hanging .hangwrap .card { margin-top: 86px; } /* 체인 끝(112) - 오버랩 26 */
   #cards .slot.hanging .hangwrap { transform-origin: 50% 0%; }
 
-  /* 모바일(전체화면 포함) 유동 카드: 뷰포트 비례로 어떤 해상도든 fitting */
-  body.device-mobile .card {
+  /* 유동 카드(모바일/PC 공통): 뷰포트 비례로 어떤 해상도든 fitting, 3:4 유지 */
+  .card {
     width: clamp(120px, min(36vh, 28vw), 300px);
-    height: clamp(160px, min(48vh, 37.333vw), 400px); /* width와 동일 비례(3:4) - aspect-ratio 대신 명시 */
+    height: clamp(160px, min(48vh, 37.333vw), 400px); /* width와 동일 비례(3:4) */
   }
   /* 모바일은 점수판 오버레이: scene 전체 폭 -> 카드 행 fitting 여유 */
   body.device-mobile #mid { position: relative; }
@@ -3032,7 +3032,7 @@ $('#btn-restart').addEventListener('click', () => {
   if (confirm(T('게임을 재시작하고 메뉴로 돌아갈까요?'))) backToMenu();
 });
 buildMenu();
-const BUILD = 'v38';
+const BUILD = 'v39';
 try { $('#build-tag').textContent = 'build ' + BUILD; } catch {}
 /* Pages 캐시(max-age=600)로 eski HTML이 떠 있을 때 자기 치유: no-store로 최신 버전 확인, 다르면 캐시 우회 URL로 재로드 */
 (async () => {
