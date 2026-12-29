@@ -98,7 +98,7 @@
   }
   .sb-col { flex: 1; display: flex; align-items: stretch; min-width: 0; }
   .sb-col + .sb-col { border-left: 2px solid var(--border); }
-  .sb-mid { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 10px 6px 8px; }
+  .sb-mid { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; padding: 10px 6px 8px; }
   .sb-who { font-size: 19px; font-weight: 800; margin-bottom: 6px; }
   .sb-frac { display: flex; flex-direction: column; align-items: center; gap: 5px; }
   .sb-num { display: flex; gap: 2px; min-height: 34px; align-items: center; }
@@ -107,7 +107,7 @@
   .sb-capmod { font-size: 11px; color: var(--purple); font-weight: 700; }
   .sb-capmod:empty { display: none; }
   .sb-bar {
-    width: 14px; margin: 10px 6px; background: #12141c;
+    width: 14px; flex-shrink: 0; margin: 10px 6px; background: #12141c;
     border: 1px solid var(--border); border-radius: 3px; overflow: hidden;
     display: flex; align-items: flex-end;
   }
@@ -641,8 +641,7 @@
     position: relative; transform-style: preserve-3d;
     transition: transform .5s cubic-bezier(.3, .7, .3, 1);
   }
-  /* 플립 대신 면 전환만: rotateY 플립 시 좌우 바(봇/플레이어 게이지) 투영 두께가 달라 보였음 */
-  #side.nameflip #status-in { transform: none; }
+  #side.nameflip #status-in { transform: rotateY(180deg); }
   #status, #status-back { backface-visibility: hidden; }
   /* 플립 중면(0.25s)에 면 전환: 앞면(점수)과 뒷면(이름) 동시 노출 방지 */
   #status { transition: visibility 0s 0s; }
@@ -650,7 +649,7 @@
   #status-back { visibility: hidden; transition: visibility 0s 0s; }
   #side.nameflip #status-back { visibility: visible; transition: visibility 0s .25s; }
   #status-back {
-    position: absolute; inset: 0; transform: none;
+    position: absolute; inset: 0; transform: rotateY(180deg);
     display: flex; align-items: center; justify-content: center;
     background: #101425; border: 2px solid var(--gold); border-radius: 14px;
     color: var(--gold); font-size: 30px; font-weight: 800; text-align: center; padding: 12px;
@@ -3060,7 +3059,7 @@ $('#btn-restart').addEventListener('click', () => {
   if (confirm(T('게임을 재시작하고 메뉴로 돌아갈까요?'))) backToMenu();
 });
 buildMenu();
-const BUILD = 'v51';
+const BUILD = 'v52';
 try { $('#build-tag').textContent = 'build ' + BUILD; } catch {}
 /* Pages 캐시(max-age=600)로 eski HTML이 떠 있을 때 자기 치유: no-store로 최신 버전 확인, 다르면 캐시 우회 URL로 재로드 */
 (async () => {
