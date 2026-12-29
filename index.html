@@ -111,9 +111,23 @@
     border: 1px solid var(--border); border-radius: 3px; overflow: hidden;
     display: flex; align-items: flex-end;
   }
-  .sb-bar .fill { width: 100%; height: 0%; transition: height .4s, background .4s; }
+  .sb-bar .fill { width: 100%; height: 0%; transition: height .4s, background .4s; position: relative; overflow: hidden; }
   .fill.safe { background: var(--green); }
   .fill.warn { background: var(--gold); }
+  /* 점수 게이지 액체 효과: fill 안에 물방울 상승 */
+  .sb-bar .fill .bub {
+    position: absolute; bottom: -6px; left: 50%; width: 5px; height: 5px; margin-left: -2px;
+    background: rgba(255,255,255,.6); border-radius: 50%;
+    animation: bub-rise 2.6s linear infinite;
+  }
+  .sb-bar .fill .bub:nth-child(2) { left: 28%; width: 4px; height: 4px; animation-duration: 3.4s; animation-delay: -1.3s; }
+  .sb-bar .fill .bub:nth-child(3) { left: 68%; width: 6px; height: 6px; animation-duration: 2.9s; animation-delay: -2.1s; }
+  @keyframes bub-rise {
+    0% { transform: translateY(0); opacity: 0; }
+    15% { opacity: .85; }
+    85% { opacity: .55; }
+    100% { transform: translateY(-240px); opacity: 0; }
+  }
   .fill.danger { background: var(--red); }
   .sb-col .hint { margin-top: 6px; font-size: 11px; color: var(--muted); min-height: 14px; text-align: center; }
   .sb-col.bust .hint { color: var(--red); font-weight: 700; }
@@ -789,7 +803,7 @@
       <div id="status-back">?</div>
       <div id="status">
         <div class="sb-col" id="stat-bot">
-          <div class="sb-bar"><div class="fill safe" id="b-gauge"></div></div>
+          <div class="sb-bar"><div class="fill safe" id="b-gauge"><i class="bub"></i><i class="bub"></i><i class="bub"></i></div></div>
           <div class="sb-mid">
             <div class="sb-who">봇</div>
             <div class="sb-frac">
@@ -811,7 +825,7 @@
             <div class="sb-capmod" id="p-cap-mod"></div>
             <div class="hint" id="p-hint"></div>
           </div>
-          <div class="sb-bar"><div class="fill safe" id="p-gauge"></div></div>
+          <div class="sb-bar"><div class="fill safe" id="p-gauge"><i class="bub"></i><i class="bub"></i><i class="bub"></i></div></div>
         </div>
       </div>
       </div>
@@ -3035,7 +3049,7 @@ $('#btn-restart').addEventListener('click', () => {
   if (confirm(T('게임을 재시작하고 메뉴로 돌아갈까요?'))) backToMenu();
 });
 buildMenu();
-const BUILD = 'v43';
+const BUILD = 'v44';
 try { $('#build-tag').textContent = 'build ' + BUILD; } catch {}
 /* Pages 캐시(max-age=600)로 eski HTML이 떠 있을 때 자기 치유: no-store로 최신 버전 확인, 다르면 캐시 우회 URL로 재로드 */
 (async () => {
