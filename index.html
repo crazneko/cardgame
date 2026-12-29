@@ -902,7 +902,7 @@ const BOT_CAPS = [6, 12, 18, 36, 42, 48, 66, 72, 78, 108, 138, 168];
 /* 텍스처 프리로드: 등장 시점 지연 방지 - 작은 애들은 메뉴 로드 시, 레벨 카드아트는 라운드 진입 시 */
 function preloadImgs(urls) { urls.forEach(u => { const i = new Image(); i.src = u; }); }
 const CARD_POOL = [
-  { name: '물',          score: -3, item: null },
+  { name: '물',          score: -3, item: '체크' },
   { name: '루시퍼생트',   score: 1,  item: '천국·지옥' },
   { name: '벨페미드',     score: 1,  item: '착란의 종' },
   { name: '헬무트',       score: 1,  item: '체크' },
@@ -3035,7 +3035,7 @@ $('#btn-restart').addEventListener('click', () => {
   if (confirm(T('게임을 재시작하고 메뉴로 돌아갈까요?'))) backToMenu();
 });
 buildMenu();
-const BUILD = 'v42';
+const BUILD = 'v43';
 try { $('#build-tag').textContent = 'build ' + BUILD; } catch {}
 /* Pages 캐시(max-age=600)로 eski HTML이 떠 있을 때 자기 치유: no-store로 최신 버전 확인, 다르면 캐시 우회 URL로 재로드 */
 (async () => {
