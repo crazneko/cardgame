@@ -945,6 +945,10 @@ const PRELOAD_SMALL = [
   ...Object.keys(ITEM_DEFS).map(n => `아이템/${n.replace(/[ ·]/g, '_')}.png`),
 ];
 preloadImgs(PRELOAD_SMALL);
+// 난이도 선택(메뉴) 진입 시 모든 레벨 카드 아트 미리 로딩: 라운드 진입 카드 지연 해소
+for (let L = 1; L <= 6; L++) {
+  preloadImgs(CARD_POOL.map(c => `카드/LEVEL${L}/앞면/${c.name}.png`).concat([`카드/LEVEL${L}/뒷면.png`]));
+}
 const ITEM_NAMES = Object.keys(ITEM_DEFS);
 // 리셋 샷의 무작위 교체 풀: 악마의 간(토큰) 제외 9종
 const REPLACE_POOL = ITEM_NAMES.filter(n => n !== '악마의 간');
@@ -3055,7 +3059,7 @@ $('#btn-restart').addEventListener('click', () => {
   if (confirm(T('게임을 재시작하고 메뉴로 돌아갈까요?'))) backToMenu();
 });
 buildMenu();
-const BUILD = 'v49';
+const BUILD = 'v50';
 try { $('#build-tag').textContent = 'build ' + BUILD; } catch {}
 /* Pages 캐시(max-age=600)로 eski HTML이 떠 있을 때 자기 치유: no-store로 최신 버전 확인, 다르면 캐시 우회 URL로 재로드 */
 (async () => {
